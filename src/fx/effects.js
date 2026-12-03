@@ -115,6 +115,7 @@ export function rollDice3D(value, { who = "", color = "#e8283a", bonus = 0 } = {
     <div class="dice-who">${who}</div>
     <div class="dice-shadow"></div>
     <div class="dice-move"><div class="dice-cube" style="--pip:${color}">
+      <div class="dcore"></div><div class="dcore x"></div><div class="dcore y"></div>
       ${faceHtml(1, "f1")}${faceHtml(6, "f6")}${faceHtml(2, "f2")}${faceHtml(5, "f5")}${faceHtml(3, "f3")}${faceHtml(4, "f4")}
     </div></div>
     <div class="dice-result"></div>
