@@ -1,0 +1,47 @@
+import { h, show, toast, confirmBox } from "../ui.js";
+import { backend, isLocalMode } from "../net/backend.js";
+import { app, settings, saveSettings } from "../store.js";
+import { jungleBg, topBar } from "./common.js";
+import { homeScreen } from "./home.js";
+import { sfx } from "../fx/sound.js";
+import { APP_NAME } from "../config.js";
+import { QUESTION_COUNT } from "../data/questions.js";
+
+export function settingsScreen() {
+  const sw = (k) => `<div class="switch ${settings[k] ? "on" : ""}" data-k="${k}"></div>`;
+  const el = h(`<div>${jungleBg()}<div class="page">
+    <div class="glass col" style="flex:1;padding:6px 20px;overflow:auto">
+      <div class="set-row"><span><span class="e">🔊</span> Sonidos</span>${sw("sound")}</div>
+      <div class="set-row"><span><span class="e">🎚️</span> Volumen</span><input type="range" min="0" max="1" step="0.05" value="${settings.volume}" id="vol"></div>
+      <div class="set-row"><span><span class="e">📳</span> Vibración</span>${sw("vibrate")}</div>
+      <div class="set-row"><span><span class="e">🔍</span> Zoom automático al mover</span>${sw("autoZoom")}</div>
+      <div class="set-row"><span><span class="e">✨</span> Efectos especiales</span>${sw("effects")}</div>
+    </div>
+    <div class="glass col" style="flex:1;padding:12px 20px;gap:10px">
+      <div class="set-row" style="border:none"><span>Nombre que ven los demás</span></div>
+      <div class="row gap"><input id="nm" maxlength="16" value=""><button class="btn sm" id="saveName">Guardar</button></div>
+      <div class="small muted" style="margin-top:6px">${APP_NAME} · versión 1.0 · ${QUESTION_COUNT}+ preguntas${isLocalMode() ? " · modo de prueba local" : ""}</div>
+      <div class="grow"></div>
+      <button class="btn red sm" id="out">Cerrar sesión</button>
+    </div>
+  </div></div>`);
+  el.appendChild(topBar("AJUSTES", () => homeScreen()));
+  el.querySelector("#nm").value = app.user.name;
+  el.querySelectorAll(".switch").forEach((s) => s.onclick = () => {
+    const k = s.dataset.k;
+    saveSettings({ [k]: !settings[k] });
+    s.classList.toggle("on", settings[k]);
+    if (k === "sound" && settings.sound) sfx.coin();
+  });
+  el.querySelector("#vol").oninput = (e) => { saveSettings({ volume: +e.target.value }); };
+  el.querySelector("#vol").onchange = () => sfx.coin();
+  el.querySelector("#saveName").onclick = async () => {
+    const n = el.querySelector("#nm").value.trim();
+    if (n.length < 3) return toast("Mínimo 3 letras");
+    await backend.saveProfile(app.user.uid, { name: n });
+    app.user.name = n; app.profile.name = n;
+    toast("Nombre actualizado");
+  };
+  el.querySelector("#out").onclick = async () => { if (await confirmBox("¿Cerrar sesión?")) backend.signOut(); };
+  show(el);
+}
