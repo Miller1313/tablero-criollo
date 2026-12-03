@@ -8,7 +8,7 @@ import {
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const rint = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 
-export function newGame(playerList, rng = Math.random) {
+export function newGame(playerList, rng = Math.random, theme = "selva") {
   // playerList: [{uid, name, pawn}]
   const order = playerList.map((p) => p.uid);
   for (let i = order.length - 1; i > 0; i--) {
@@ -24,7 +24,7 @@ export function newGame(playerList, rng = Math.random) {
     };
   });
   return {
-    seq: 1, status: "playing", order, turn: 0, turnUid: order[0], round: 1,
+    seq: 1, status: "playing", order, turn: 0, turnUid: order[0], round: 1, theme,
     players, bananas: [], phase: "roll", pending: {}, question: null,
     winner: null, lastRoll: null, log: ["¡Comienza la partida!"],
     events: [{ t: "turn", uid: order[0] }],
@@ -94,9 +94,9 @@ function endTurn(s, ev) {
 function afterResolve(s, ev, rng) {
   if (s.status === "ended") return;
   const uid = s.turnUid, p = s.players[uid];
-  const pend = s.pending || {};
-  if (!pend.shortcutDone && pend.landed === p.pos) {
-    s.pending.shortcutDone = true;
+  s.pending = s.pending || {};
+  if (s.pending.shortcutAt !== p.pos && p.pos > 0 && p.pos < FINISH) {
+    s.pending.shortcutAt = p.pos;
     const lad = ladderFrom(p.pos);
     if (lad) { s.phase = "ladder"; s.pending.to = lad[1]; return; }
     const con = conductFrom(p.pos);
@@ -153,7 +153,7 @@ function drawCard(s, drawer, ev, rng) {
 function resolveLanding(s, ev, rng, q) {
   const uid = s.turnUid, p = s.players[uid];
   const n = p.pos;
-  s.pending = { landed: n };
+  s.pending = {};
   // banana
   const bi = s.bananas.indexOf(n);
   if (bi >= 0) {
@@ -165,7 +165,6 @@ function resolveLanding(s, ev, rng, q) {
       ev.push({ t: "slip", uid, cell: n });
       jump(s, uid, n - 5, "banana", ev);
       log(s, `🍌 ${nm(s, uid)} se resbaló con una banana y retrocede 5`);
-      s.pending.landed = -1;
       return afterResolve(s, ev, rng);
     }
   }
@@ -186,7 +185,7 @@ function resolveLanding(s, ev, rng, q) {
       break;
     case "P":
       s.phase = "question";
-      s.question = q ? { id: q.id, text: q.text, options: q.options, asker: uid } : null;
+      s.question = q ? { id: q.id, text: q.text, options: q.options, asker: uid, k: encodeAnswer(q.answer, q.id) } : null;
       ev.push({ t: "question", uid });
       return;
     case "B":
@@ -221,6 +220,24 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
   const s = clone(state);
   const ev = [];
   s.events = ev;
+  if (action.type === "auto") {
+    const t = state.turnUid, st = state.players[t];
+    let a;
+    switch (state.phase) {
+      case "roll": a = { type: "roll", v: action.v }; break;
+      case "ladder": a = { type: "ladder", v: action.v }; break;
+      case "conduct": a = { type: "conduct", pay: false }; break;
+      case "question": a = { type: "answer", ok: false, choice: -1 }; break;
+      case "bet": a = { type: "bet", amount: 0 }; break;
+      case "shop": a = { type: "shopDone" }; break;
+      case "pointsPick": a = { type: "pointsPick", target: (state.pending && state.pending.picker) || t }; break;
+      case "cardTarget": a = { type: "cardTarget", target: state.order.find((u) => u !== state.pending.drawer && !(state.players[u].star > 0)) }; break;
+      default: throw new Error("Nada que hacer");
+    }
+    const r = applyAction(state, t, a, rng, questionPicker);
+    r.events.unshift({ t: "timeout", uid: t });
+    return r;
+  }
   if (action.type === "skip") {
     log(s, `⏭️ Se saltó el turno de ${nm(s, s.turnUid)}`);
     endTurn(s, ev);
@@ -282,8 +299,15 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       p.hongo = false;
       s.lastRoll = { v, steps, uid };
       ev.push({ t: "dice", uid, v, bonus: steps - v });
+      if (p.pos + steps > FINISH) {
+        const need = FINISH - p.pos;
+        ev.push({ t: "noMove", uid, need, steps });
+        log(s, `🎯 ${nm(s, uid)} sacó ${steps} pero necesita exactamente ${need} para llegar`);
+        endTurn(s, ev);
+        break;
+      }
       const path = [];
-      for (let i = 1; i <= steps && p.pos + i <= FINISH; i++) path.push(p.pos + i);
+      for (let i = 1; i <= steps; i++) path.push(p.pos + i);
       const from = p.pos;
       p.pos = Math.min(FINISH, p.pos + steps);
       ev.push({ t: "move", uid, from, path });
@@ -399,7 +423,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       ev.push({ t: "pointsPick", uid: picker, target: t });
       log(s, `🪙 ${nm(s, picker)} usó 3 puntos: ${t === picker ? "se toca a sí mismo" : nm(s, t)} saca una tarjeta`);
       s.phase = "resolving";
-      s.pending = { shortcutDone: true };
+      s.pending = { shortcutAt: s.players[s.turnUid].pos };
       if (drawCard(s, t, ev, rng)) break;
       if (s.status === "ended") break;
       afterResolve(s, ev, rng);
@@ -432,4 +456,12 @@ export function removePlayer(state, uid) {
   }
   s.seq += 1;
   return s;
+}
+
+export function encodeAnswer(i, id) {
+  let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return (h * 4 + i) % 9973 + 10000 * ((h % 7) + 1);
+}
+export function checkAnswer(q, i) {
+  return q && encodeAnswer(i, q.id) === q.k;
 }
