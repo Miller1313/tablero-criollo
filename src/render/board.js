@@ -1,6 +1,16 @@
 import { GRID, ESCALERAS as ESC, CONDUCTOS as CON, DINERO as MON, PUNTOS as PTS, cellType, TUNNEL_COLORS } from "../data/board.js";
 import { PAWN_DEFS } from "./pawns.js";
 const ty = (n) => cellType(n);
+
+export const THEMES = {
+  selva: { name: "Selva de Canaima", ground: "#4f9a3a", frame: "#8a5326", road: ["#d9c49a", "#a98a5c"], pond: ["#5fd0e6", "#1d8fb0", "#0f5f78", "#8a7a55"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🦜", p1: "🪷", p2: "🦆" } },
+  playa: { name: "Playa de Los Roques", ground: "#e3c98a", frame: "#6b4a2c", road: ["#b98a55", "#7a5530"], pond: ["#9ff4f0", "#2cc6c8", "#11808f", "#d9c08a"], icons: { P: "🌴", T: "⛱️", F: "🐚", L: "🦀", A: "🐢", p1: "🐠", p2: "🐚" } },
+  andes: { name: "Páramo de Mérida", ground: "#7ea86a", frame: "#5c4636", road: ["#dcd8cf", "#9b958a"], pond: ["#b9ecff", "#5aa9d6", "#2b6d99", "#9b958a"], icons: { P: "🌲", T: "🌲", F: "🌼", L: "🪨", A: "🐑", p1: "🦆", p2: "❄️" } },
+  llanos: { name: "Llanos de Apure", ground: "#b4a24a", frame: "#7a4a1e", road: ["#e2c48c", "#9c7a44"], pond: ["#8fd6c8", "#3d9a8a", "#1f5e55", "#8a7046"], icons: { P: "🌳", T: "🐄", F: "🌾", L: "🌾", A: "🐎", p1: "🦩", p2: "🐊" } },
+};
+export const THEME_KEYS = Object.keys(THEMES);
+let TH = THEMES.selva;
+
 export const U = 100, M = 80;
 export const P = {};
 GRID.forEach(([x, y], i) => { P[i] = [(x - 1) * U + M + U / 2, y * U + M + U / 2]; });
@@ -119,8 +129,8 @@ function road() {
       : `<rect x="${x1 - w / 2}" y="${hy}" width="${w}" height="${Math.abs(y2 - y1)}" rx="6"/>`;
   }
   return `<g opacity=".55" transform="translate(5 9)" filter="url(#castS)" fill="#081a05">${segs}</g>
-  <g fill="#a98a5c" transform="translate(0 5)">${segs}</g>
-  <g fill="#d9c49a" filter="url(#stone)">${segs}</g>`;
+  <g fill="${TH.road[1]}" transform="translate(0 5)">${segs}</g>
+  <g fill="${TH.road[0]}" filter="url(#stone)">${segs}</g>`;
 }
 
 function ladder(a, b) {
@@ -247,31 +257,77 @@ function specials() {
   return st + fin;
 }
 
+function groundDecor() {
+  const k = Object.keys(THEMES).find((t) => THEMES[t] === TH);
+  let r = 11, out = "";
+  const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  if (k === "andes") {
+    for (let i = 0; i < 26; i++) out += `<ellipse cx="${(rnd() * BW).toFixed(0)}" cy="${(rnd() * BH).toFixed(0)}" rx="${(60 + rnd() * 140).toFixed(0)}" ry="${(30 + rnd() * 60).toFixed(0)}" fill="#ffffff" opacity="${(0.25 + rnd() * 0.35).toFixed(2)}" filter="url(#castL)"/>`;
+  } else if (k === "playa") {
+    for (let i = 0; i < 40; i++) out += `<path d="M${(rnd() * BW).toFixed(0)} ${(rnd() * BH).toFixed(0)} q30 -12 60 0 q30 12 60 0" stroke="#fff6dc" stroke-width="5" fill="none" opacity=".35"/>`;
+  } else if (k === "llanos") {
+    for (let i = 0; i < 70; i++) { const x = rnd() * BW, y = rnd() * BH; out += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l-8 -26 M${(x + 6).toFixed(0)} ${y.toFixed(0)} l4 -30 M${(x + 12).toFixed(0)} ${y.toFixed(0)} l12 -22" stroke="#e8d27a" stroke-width="3" opacity=".55"/>`; }
+  }
+  return `<g clip-path="url(#fieldClip)">${out}</g>`;
+}
+
+function bigFeature(x, y) {
+  const k = Object.keys(THEMES).find((t) => THEMES[t] === TH);
+  if (k === "selva") return tepuy(x, y);
+  if (k === "playa") return `<g transform="translate(${x} ${y})">
+    <ellipse cx="20" cy="70" rx="300" ry="120" fill="#d9c08a"/>
+    <ellipse cx="20" cy="70" rx="280" ry="104" fill="url(#seaG)" filter="url(#water)"/>
+    ${[-160, -60, 60, 170].map((dx, i) => `<path d="M${dx - 40} ${40 + (i % 2) * 40} q20 -10 40 0 q20 10 40 0" stroke="#ffffff" stroke-width="5" fill="none" opacity=".7"/>`).join("")}
+    <text x="-120" y="70" font-size="70" text-anchor="middle" font-family="Noto Color Emoji">⛵</text>
+    <text x="110" y="110" font-size="56" text-anchor="middle" font-family="Noto Color Emoji">🐬</text>
+    <text x="210" y="40" font-size="40" text-anchor="middle" font-family="Noto Color Emoji">🐟</text>
+    ${tree(-260, 150, .7, "🌴")}${tree(250, 170, .65, "🌴")}</g>`;
+  if (k === "andes") return `<g transform="translate(${x} ${y})">
+    <ellipse cx="20" cy="150" rx="280" ry="40" fill="#061505" opacity=".5" filter="url(#castL)"/>
+    <path d="M-250 150 L-110 -40 L20 150 Z" fill="url(#rockG)" filter="url(#bevel)"/>
+    <path d="M-120 150 L40 -90 L210 150 Z" fill="url(#rockG)" filter="url(#bevel)"/>
+    <path d="M90 150 L190 10 L280 150 Z" fill="url(#rockG)" filter="url(#bevel)"/>
+    <path d="M-110 -40 L-80 0 L-100 -5 L-120 10 L-140 -8 Z" fill="#ffffff"/>
+    <path d="M40 -90 L85 -25 L60 -32 L40 -10 L15 -35 L0 -30 Z" fill="#ffffff"/>
+    <path d="M190 10 L215 45 L195 40 L175 50 Z" fill="#ffffff"/>
+    <path d="M-200 60 L240 -70" stroke="#333" stroke-width="2.5"/><text x="20" y="-5" font-size="34" text-anchor="middle" font-family="Noto Color Emoji">🚡</text>
+    ${tree(-250, 175, .6, "🌲")}${tree(260, 180, .6, "🌲")}</g>`;
+  return `<g transform="translate(${x} ${y})">
+    <path d="M-290 120 C-180 40 -60 160 40 80 C140 0 220 90 300 40 L300 90 C220 140 140 50 40 130 C-60 210 -180 90 -290 170 Z" fill="url(#seaG)" filter="url(#water)"/>
+    <text x="-150" y="70" font-size="54" text-anchor="middle" font-family="Noto Color Emoji">🐄</text>
+    <text x="180" y="170" font-size="54" text-anchor="middle" font-family="Noto Color Emoji">🐎</text>
+    <text x="40" y="20" font-size="40" text-anchor="middle" font-family="Noto Color Emoji">🦩</text>
+    <text x="230" y="20" font-size="70" text-anchor="middle" font-family="Noto Color Emoji">🌞</text>
+    ${tree(-250, 180, .9, "🌳")}${tree(-30, 200, .6, "🌴")}</g>`;
+}
+
 function scenery() {
+  const I = TH.icons;
+  const [p1, p2, p3, rim] = TH.pond;
   return `
   <g>
     <ellipse cx="${gx(14.55)}" cy="${gy(2)}" rx="98" ry="118" fill="#0f3e2a" opacity=".6" transform="translate(6 10)" filter="url(#castS)"/>
-    <ellipse cx="${gx(14.55)}" cy="${gy(2)}" rx="98" ry="118" fill="#8a7a55"/>
-    <ellipse cx="${gx(14.55)}" cy="${gy(2)}" rx="86" ry="106" fill="url(#pondG)" filter="url(#water)"/>
-    <text x="${gx(14.55) - 46}" y="${gy(2) + 40}" font-size="34" font-family="Noto Color Emoji">🪷</text>
-    <text x="${gx(14.55) + 4}" y="${gy(2) - 26}" font-size="30" font-family="Noto Color Emoji">🦆</text>
+    <ellipse cx="${gx(14.55)}" cy="${gy(2)}" rx="98" ry="118" fill="${rim}"/>
+    <ellipse cx="${gx(14.55)}" cy="${gy(2)}" rx="86" ry="106" fill="url(#pondT)" filter="url(#water)"/>
+    <text x="${gx(14.55) - 46}" y="${gy(2) + 40}" font-size="34" font-family="Noto Color Emoji">${I.p1}</text>
+    <text x="${gx(14.55) + 4}" y="${gy(2) - 26}" font-size="30" font-family="Noto Color Emoji">${I.p2}</text>
   </g>
-  ${tepuy(gx(18.6), gy(10.2))}
+  ${bigFeature(gx(18.6), gy(10.2))}
   ${deck(gx(6.5), gy(2.4), "T")}
   ${deck(gx(14.6), gy(10.6), "P")}
-  ${tree(gx(1), gy(9.3), .95)}${tree(gx(1.1), gy(12.6), .8, "🌳")}
-  ${tree(gx(4.6), gy(7.9), .6, "🌺")}${tree(gx(1.6), gy(7.9), .8)}${rock(gx(5.7), gy(8.1), .6)}${tree(gx(7.3), gy(8.2), .7, "🌳")}${tree(gx(3.1), gy(7.8), .55, "🌿")}
-  ${tree(gx(12.2), gy(16.3), .95)}${tree(gx(13.4), gy(15.6), .7, "🌿")}
-  ${tree(gx(16.5), gy(16.2), .9)}${tree(gx(18.6), gy(15.9), .75, "🌳")}
+  ${tree(gx(1), gy(9.3), .95, I.P)}${tree(gx(1.1), gy(12.6), .8, I.T)}
+  ${tree(gx(4.6), gy(7.9), .6, I.F)}${tree(gx(1.6), gy(7.9), .8, I.P)}${rock(gx(5.7), gy(8.1), .6)}${tree(gx(7.3), gy(8.2), .7, I.T)}${tree(gx(3.1), gy(7.8), .55, I.L)}
+  ${tree(gx(12.2), gy(16.3), .95, I.P)}${tree(gx(13.4), gy(15.6), .7, I.L)}
+  ${tree(gx(16.5), gy(16.2), .9, I.P)}${tree(gx(18.6), gy(15.9), .75, I.T)}
   ${rock(gx(14.8), gy(15.4), .8)}
-  ${tree(gx(19.6), gy(5.35), .6, "🌺")}${rock(gx(20.5), gy(5.15), .5)}
-  ${tree(gx(7.6), gy(16.0), .55, "🌺")}
-  ${tree(gx(6.4), gy(7.9), .5, "🦜")}
-  
+  ${tree(gx(19.6), gy(5.35), .6, I.F)}${rock(gx(20.5), gy(5.15), .5)}
+  ${tree(gx(7.6), gy(16.0), .55, I.F)}
+  ${tree(gx(6.4), gy(7.9), .5, I.A)}
   `;
 }
 
-export function buildBoardSVG(fontCss = "") {
+export function buildBoardSVG(fontCss = "", theme = "selva") {
+  TH = THEMES[theme] || THEMES.selva;
   let tiles = "";
   for (let n = 1; n <= 154; n++) tiles += tile(n);
   const ladders = ESC.map((e) => ladder(...e)).join("");
@@ -279,11 +335,16 @@ export function buildBoardSVG(fontCss = "") {
   const tunnels = CON.map(([a, b, c], i) => tunnelMark(a, b, c, "in", TUNNEL_COLORS[i]) + tunnelMark(b, a, c, "out", TUNNEL_COLORS[i])).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}">
   <defs>${fontCss ? `<style>${fontCss}</style>` : ""}${PAWN_DEFS}${defs2()}
+  <radialGradient id="pondT" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="${TH.pond[0]}"/><stop offset=".7" stop-color="${TH.pond[1]}"/><stop offset="1" stop-color="${TH.pond[2]}"/></radialGradient>
+  <radialGradient id="seaG" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="${TH.pond[0]}"/><stop offset=".6" stop-color="${TH.pond[1]}"/><stop offset="1" stop-color="${TH.pond[2]}"/></radialGradient>
+  <linearGradient id="rockG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9088"/><stop offset=".5" stop-color="#6e655e"/><stop offset="1" stop-color="#3e3832"/></linearGradient>
+  <clipPath id="fieldClip"><rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28"/></clipPath>
   <radialGradient id="tunnelGlow" cx=".5" cy=".9" r=".7"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
   <rect x="0" y="14" width="${BW}" height="${BH - 14}" rx="60" fill="#1a0c04"/>
-  <rect x="0" y="0" width="${BW}" height="${BH - 10}" rx="60" fill="#8a5326" filter="url(#woodF)"/>
+  <rect x="0" y="0" width="${BW}" height="${BH - 10}" rx="60" fill="${TH.frame}" filter="url(#woodF)"/>
   <rect x="${M - 26}" y="${M - 26}" width="${BW - 2 * M + 52}" height="${BH - 2 * M + 52}" rx="34" fill="#3a1e0a"/>
-  <rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28" fill="#4f9a3a" filter="url(#grass)"/>
+  <rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28" fill="${TH.ground}" filter="url(#grass)"/>
+  ${groundDecor()}
   <rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28" fill="none" stroke="#1d0e04" stroke-width="10" opacity=".55"/>
   ${scenery()}
   ${road()}
@@ -292,6 +353,13 @@ export function buildBoardSVG(fontCss = "") {
   ${ladders}
   ${tunnels}
 </svg>`;
+}
+
+export function ensureTunnelSpots() {
+  if (Object.keys(TUNNEL_SPOTS).length) return TUNNEL_SPOTS;
+  PIPE_CELLS.length = 0;
+  CON.forEach(([a, b, c], i) => { tunnelMark(a, b, c, "in", TUNNEL_COLORS[i]); tunnelMark(b, a, c, "out", TUNNEL_COLORS[i]); });
+  return TUNNEL_SPOTS;
 }
 
 // Convierte el tablero en imagen una sola vez (mucho más fluido en el teléfono)
@@ -305,23 +373,30 @@ async function fontToCss(url, family) {
   } catch { return ""; }
 }
 
-let cached = null;
-export function renderBoardImage(scale = 1.5) {
-  if (cached) return cached;
-  cached = (async () => {
-    const css = await fontToCss("fonts/ArchivoBlack-Regular.ttf", "Archivo Black");
-    const svg = buildBoardSVG(css);
-    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+const cache = {};
+// El tablero viene ya dibujado como imagen dentro de la app (carga instantánea).
+// Si por algo faltara, se dibuja en el teléfono como plan B.
+export function boardImage(theme = "selva") {
+  if (cache[theme]) return cache[theme];
+  cache[theme] = new Promise((res) => {
     const img = new Image();
     img.decoding = "async";
-    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-    const cv = document.createElement("canvas");
-    cv.width = Math.round(BW * scale); cv.height = Math.round(BH * scale);
-    const ctx = cv.getContext("2d");
-    ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    URL.revokeObjectURL(url);
-    const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.9));
-    return URL.createObjectURL(blob);
-  })();
-  return cached;
+    img.onload = () => res(img.src);
+    img.onerror = () => res(rasterize(theme));
+    img.src = `boards/${theme}.jpg`;
+  });
+  return cache[theme];
+}
+async function rasterize(theme) {
+  const css = await fontToCss("fonts/ArchivoBlack-Regular.ttf", "Archivo Black");
+  const svg = buildBoardSVG(css, theme);
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+  const cv = document.createElement("canvas");
+  cv.width = BW; cv.height = BH;
+  cv.getContext("2d").drawImage(img, 0, 0);
+  URL.revokeObjectURL(url);
+  const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.88));
+  return URL.createObjectURL(blob);
 }
