@@ -1,6 +1,20 @@
-# Tablero Criollo — versión 1.0
+# Cocotazo — versión 1.1
 
 Juego de mesa multijugador en línea para Android. Las partidas se juegan en salas privadas con código y se sincronizan en tiempo real con Firebase. El archivo `.apk` lo compila GitHub automáticamente.
+
+## Novedades de la versión 1.1
+
+- Para ganar hay que sacar el número exacto.
+- Si una tarjeta, una banana o una pregunta te hace caer al pie de una escalera o en un túnel, puedes usarlos.
+- Hay 4 escenarios que cambian al azar en cada partida: Selva de Canaima, Playa de Los Roques, Páramo de Mérida y Llanos de Apure.
+- El juego ahora se llama Cocotazo y tiene logo nuevo: un coco con un dado.
+- La pantalla de juego quedó más limpia: el dado está en una esquina, los botones flotan sobre el tablero y las decisiones aparecen en ventanas.
+- El dado 3D ya no muestra rayas entre sus caras.
+- Cuando alguien cae en un remolino, todos ven a qué casilla fue enviado.
+- El tablero viene ya dibujado dentro de la app, así que carga al instante.
+- Hay chat con mensajes escritos y 15 mensajes rápidos criollos.
+- Cada turno dura 20 segundos y cada pregunta 10. Si se acaba el tiempo, el juego juega por ti.
+- La pantalla de inicio está animada con el Salto Ángel y tiene sonidos de cascada y pájaros.
 
 ## Qué trae esta versión
 
@@ -43,7 +57,7 @@ Juego de mesa multijugador en línea para Android. Las partidas se juegan en sal
 ## PASO 3 — Descargar el APK
 
 1. En el repositorio, entra a la pestaña **Actions**. Verás «Compilar APK» en marcha; tarda unos 5 a 8 minutos.
-2. Cuando termine con ✅, ve a **Releases** (columna derecha de la página del repositorio). Ahí está `TableroCriollo.apk`.
+2. Cuando termine con ✅, ve a **Releases** (columna derecha de la página del repositorio). Ahí está `Cocotazo.apk`.
 3. Abre ese enlace desde el teléfono, descarga el archivo e instálalo. Android te pedirá permitir «instalar apps de origen desconocido».
 
 Cada vez que cambies un archivo en GitHub, se compila un APK nuevo automáticamente. Todas las versiones usan la misma firma, así que se instalan encima de la anterior sin desinstalar.
