@@ -1,17 +1,17 @@
 import { h, show, esc } from "../ui.js";
 import { backend, isLocalMode } from "../net/backend.js";
 import { jungleBg } from "./common.js";
-import { APP_NAME } from "../config.js";
+import { logoFull } from "../render/logo.js";
 
 export function loginScreen() {
-  const el = h(`<div>${jungleBg()}
-    <div class="center-col"><div class="row gap" style="gap:5vw;align-items:center">
+  const el = h(`<div>${jungleBg(false)}<div class="veil soft"></div>
+    <div class="center-col"><div class="row gap" style="gap:4vw;align-items:center">
       <div class="col" style="align-items:center;gap:8px">
-        <div class="logo">${esc(APP_NAME).replace(" ", "<br>")}</div>
-        <div class="muted small" style="text-align:center">El juego de mesa para jugar<br>con tus panas desde cualquier ciudad</div>
+        <div class="logo-wrap">${logoFull(330)}</div>
+        <div class="small" style="text-align:center;color:#fff;text-shadow:0 2px 6px #000">El juego de mesa para jugar<br>con tus panas desde cualquier ciudad</div>
         ${isLocalMode() ? `<div class="small" style="color:#ffb98a;text-align:center;max-width:240px">Modo de prueba local: falta pegar la configuración de Firebase</div>` : ""}
       </div>
-      <div class="glass login-card">
+      <div class="glass2 login-card">
         <div class="tabs"><button class="on" data-t="in">Entrar</button><button data-t="up">Crear cuenta</button><button data-t="guest">Invitado</button></div>
         <input id="name" placeholder="Nombre de usuario" maxlength="16" autocomplete="username">
         <input id="pass" type="password" placeholder="Contraseña (mínimo 6)" maxlength="40" autocomplete="current-password">

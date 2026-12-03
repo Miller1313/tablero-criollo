@@ -4,6 +4,7 @@ import { app, settings, saveSettings } from "../store.js";
 import { jungleBg, topBar } from "./common.js";
 import { homeScreen } from "./home.js";
 import { sfx } from "../fx/sound.js";
+import { ambient } from "../fx/ambient.js";
 import { APP_NAME } from "../config.js";
 import { QUESTION_COUNT } from "../data/questions.js";
 
@@ -12,6 +13,7 @@ export function settingsScreen() {
   const el = h(`<div>${jungleBg()}<div class="page">
     <div class="glass col" style="flex:1;padding:6px 20px;overflow:auto">
       <div class="set-row"><span><span class="e">🔊</span> Sonidos</span>${sw("sound")}</div>
+      <div class="set-row"><span><span class="e">🐦</span> Sonido ambiente (cascada y pájaros)</span>${sw("ambient")}</div>
       <div class="set-row"><span><span class="e">🎚️</span> Volumen</span><input type="range" min="0" max="1" step="0.05" value="${settings.volume}" id="vol"></div>
       <div class="set-row"><span><span class="e">📳</span> Vibración</span>${sw("vibrate")}</div>
       <div class="set-row"><span><span class="e">🔍</span> Zoom automático al mover</span>${sw("autoZoom")}</div>
@@ -32,6 +34,7 @@ export function settingsScreen() {
     saveSettings({ [k]: !settings[k] });
     s.classList.toggle("on", settings[k]);
     if (k === "sound" && settings.sound) sfx.coin();
+    if (k === "ambient" || k === "sound") { if (settings.ambient && settings.sound) ambient.start(); else ambient.stop(); }
   });
   el.querySelector("#vol").oninput = (e) => { saveSettings({ volume: +e.target.value }); };
   el.querySelector("#vol").onchange = () => sfx.coin();

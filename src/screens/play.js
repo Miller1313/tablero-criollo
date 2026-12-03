@@ -6,6 +6,7 @@ import { jungleBg, topBar } from "./common.js";
 import { homeScreen } from "./home.js";
 import { gameScreen } from "./game.js";
 import { newGame } from "../game/engine.js";
+import { THEME_KEYS } from "../render/board.js";
 import { sfx } from "../fx/sound.js";
 import { voice } from "../net/voice.js";
 
@@ -94,7 +95,7 @@ export function lobbyScreen(code) {
     e.target.disabled = true;
     const snapshot = await new Promise((res) => { const u = backend.watchRoom(code, (r) => { setTimeout(() => u && u(), 0); res(r); }); });
     const players = Object.entries(snapshot.players || {}).filter(([, p]) => p.online !== false).sort((a, b) => a[1].joinedAt - b[1].joinedAt).map(([uid, p]) => ({ uid, name: p.name, pawn: p.pawn }));
-    await backend.startGame(code, newGame(players));
+    await backend.startGame(code, newGame(players, Math.random, THEME_KEYS[Math.floor(Math.random() * THEME_KEYS.length)]));
   };
   show(el, () => unsub && unsub());
 }
