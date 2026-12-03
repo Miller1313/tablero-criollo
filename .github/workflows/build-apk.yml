@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: compilar-apk
+  cancel-in-progress: true
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -60,18 +64,18 @@ jobs:
           ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk TableroCriollo.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Cocotazo.apk
 
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: TableroCriollo-apk
-          path: TableroCriollo.apk
+          name: Cocotazo-apk
+          path: Cocotazo.apk
 
       - name: Publicar en Releases (para descargar desde el teléfono)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Tablero Criollo v1.0.${{ github.run_number }}
-          body: APK lista para instalar en Android. Descarga TableroCriollo.apk desde el teléfono.
-          files: TableroCriollo.apk
+          name: Cocotazo v1.0.${{ github.run_number }}
+          body: APK lista para instalar en Android. Descarga Cocotazo.apk desde el teléfono.
+          files: Cocotazo.apk
