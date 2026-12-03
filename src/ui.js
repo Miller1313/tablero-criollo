@@ -1,4 +1,5 @@
 import { sfx, unlockAudio } from "./fx/sound.js";
+import { ambient } from "./fx/ambient.js";
 
 export function h(html) {
   const t = document.createElement("template");
@@ -51,5 +52,6 @@ export function confirmBox(text, yes = "Sí", no = "No") {
 // sonido al tocar cualquier botón
 document.addEventListener("pointerdown", (e) => {
   unlockAudio();
+  if (document.querySelector(".scene")) ambient.start();
   if (e.target.closest("button, .tap")) sfx.click();
 }, true);
