@@ -5,7 +5,7 @@ import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signInAnonymously, signOut, updateProfile,
 } from "firebase/auth";
 import {
-  getDatabase, ref, get, set, update, onValue, runTransaction, onDisconnect, push, onChildAdded, remove,
+  getDatabase, ref, get, set, update, onValue, runTransaction, onDisconnect, push, onChildAdded, remove, query, limitToLast,
 } from "firebase/database";
 import { firebaseConfig } from "../config.js";
 
@@ -110,6 +110,8 @@ export const firebase = {
     onDisconnect(r).set(false);
     set(r, true);
   },
+  async sendChat(code, msg) { await push(ref(db, `rooms/${code}/chat`), msg); },
+  onChat(code, cb) { return onChildAdded(query(ref(db, `rooms/${code}/chat`), limitToLast(30)), (s) => cb(s.val())); },
   async sendSignal(code, from, to, data) { await push(ref(db, `rooms/${code}/rtc/${to}`), { from, data: JSON.stringify(data) }); },
   onSignal(code, me, cb) {
     return onChildAdded(ref(db, `rooms/${code}/rtc/${me}`), (s) => {

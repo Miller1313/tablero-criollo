@@ -89,6 +89,11 @@ export const local = {
     return true;
   },
   setPresence() {},
+  async sendChat(code, msg) { set(`rooms/${code}/chat/${Date.now()}_${rid()}`, msg); },
+  onChat(code, cb) {
+    const seen = new Set();
+    return watch(`rooms/${code}/chat`, (v) => { if (!v) return; Object.keys(v).sort().forEach((k) => { if (!seen.has(k)) { seen.add(k); cb(v[k]); } }); });
+  },
   async sendSignal(code, from, to, data) { set(`rooms/${code}/rtc/${to}/${from}/${Date.now()}_${rid()}`, data); },
   onSignal(code, me, cb) {
     return watch(`rooms/${code}/rtc/${me}`, (v) => {
