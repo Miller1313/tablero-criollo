@@ -1,30 +1,24 @@
-import { GRID } from "./grid.js";
+import { MAPS, BOARDS } from "./maps.js";
 
-export { GRID };
 export const LAST = 154;
 export const FINISH = 155;
 
-export const TARJETA = [2, 16, 32, 42, 51, 58, 65, 72, 78, 90, 100, 112, 123, 131, 144, 153];
-export const PREGUNTA = [5, 13, 24, 36, 47, 62, 85, 103, 118, 128, 137, 147];
-export const BOOSTER = [14, 17, 35, 45, 50, 56, 67, 77, 89, 99, 113, 120, 134, 143, 151];
-export const REMOLINO = [4, 19, 27, 38, 43, 53, 59, 73, 87, 96, 108, 117, 126, 139, 154];
-export const APUESTA = [9, 21, 30, 39, 48, 54, 63, 70, 83, 94, 104, 111, 121, 129, 138, 149];
-export const DINERO = {
-  3: 5, 12: 5, 18: 5, 31: 5, 41: 5, 66: 5, 69: 5, 84: 5, 98: 5, 135: 5, 148: 5,
-  8: 10, 15: 10, 23: 10, 44: 10, 61: 10, 74: 10, 93: 10, 106: 10, 122: 10, 145: 10,
-  10: -5, 20: -5, 26: -5, 55: -5, 76: -5, 102: -5, 109: -5, 124: -5, 140: -5,
-  33: -10, 49: -10, 68: -10, 88: -10, 115: -10, 132: -10,
-};
-export const PUNTOS = {
-  7: 1, 22: 1, 34: 1, 46: 1, 57: 1, 82: 1, 91: 1, 110: 1, 127: 1, 152: 1,
-  11: 2, 52: 2, 71: 2, 95: 2, 119: 2, 141: 2,
-  29: 3, 64: 3, 79: 3, 105: 3, 133: 3,
-};
+// Datos del tablero que se está jugando (cambian según el escenario de la partida)
+export let MAP_ID = "A";
+export let GRID, TARJETA, PREGUNTA, BOOSTER, REMOLINO, APUESTA, DINERO, PUNTOS, ESCALERAS, CONDUCTOS, BLOCK_BOXES, ANCHORS;
 
-// Escaleras: se pasan sacando 4, 5 o 6
-export const ESCALERAS = [[2, 37], [6, 14], [12, 18], [17, 24], [26, 30], [29, 36], [38, 80], [45, 59], [54, 64], [60, 75], [82, 113], [97, 110], [116, 138], [118, 136], [121, 130], [131, 143], [140, 150]];
-// Conductos (túneles): se pasan pagando
-export const CONDUCTOS = [[10, 41, 20], [40, 76, 30], [50, 55, 5], [55, 62, 10], [129, 144, 20]];
+export function setMap(id) {
+  const m = MAPS[id] || MAPS.A;
+  MAP_ID = MAPS[id] ? id : "A";
+  GRID = m.grid; TARJETA = m.T; PREGUNTA = m.P; BOOSTER = m.B; REMOLINO = m.R; APUESTA = m.X;
+  DINERO = m.DIN; PUNTOS = m.PTS; ESCALERAS = m.ESC; CONDUCTOS = m.CON;
+  BLOCK_BOXES = m.block; ANCHORS = m.anchors;
+}
+setMap("A");
+
+export const BOARD_KEYS = Object.keys(BOARDS);
+export const mapOf = (theme) => BOARDS[theme] || "A";
+
 export const TUNNEL_COLORS = ["#ff8a3d", "#38c7ff", "#ff5fb7", "#b48cff", "#ffd23d"];
 
 export function cellType(n) {
@@ -42,14 +36,14 @@ export function cellType(n) {
 }
 
 export const CELL_NAMES = {
-  start: "Salida", finish: "Llegada", T: "Tarjeta", P: "Pregunta", B: "Booster", R: "Remolino",
+  start: "Salida", finish: "Llegada", T: "Tarjeta", P: "Pregunta", B: "Armería", R: "Remolino",
   X: "Apuesta X$", plus: "Dinero", minus: "Pierdes dinero", pt: "Puntos", v: "Casilla libre",
 };
 
 export const ladderFrom = (n) => ESCALERAS.find(([a]) => a === n);
 export const conductFrom = (n) => CONDUCTOS.find(([a]) => a === n);
 
-// Boosters
+// Boosters (se compran en la Armería)
 export const BOOSTERS = {
   banana: { name: "Banana", icon: "🍌", price: 5, desc: "Colócala en cualquier casilla: quien caiga retrocede 5." },
   hongo: { name: "Honguito", icon: "🍄", price: 5, desc: "Suma 1 a tu próximo dado." },
@@ -58,17 +52,35 @@ export const BOOSTERS = {
   coquito: { name: "Coquito", icon: "🥥", price: 20, desc: "Manda a la SALIDA a todos en tu fila y tu columna." },
 };
 export const BOOSTER_KEYS = Object.keys(BOOSTERS);
+export const SHOP_ICON = "⚔️";
 
 export const CARDS = [
   { id: 1, text: "Retrocede 3 casillas", icon: "⬅️" },
-  { id: 2, text: "Avanza 1 casilla", icon: "➡️" },
-  { id: 3, text: "Intercambio de jugador", icon: "🔄" },
+  { id: 2, text: "Avanza 1 casilla, lento pero seguro", icon: "🐢" },
+  { id: 3, text: "Cambia de jugador: intercambia tu lugar con alguien", icon: "🔄" },
   { id: 4, text: "Intercambio de boosters", icon: "🎒" },
   { id: 5, text: "¡Ganaste un booster!", icon: "🎁" },
   { id: 6, text: "Heredaste 20$", icon: "💰" },
   { id: 7, text: "Heredaste 10$", icon: "💵" },
   { id: 8, text: "Heredaste 5$", icon: "🪙" },
   { id: 9, text: "Retrocede hasta la SALIDA", icon: "🏁" },
+  { id: 10, text: "Tira el dado y lo que salga multiplícalo por dos", icon: "✖️" },
+  { id: 11, text: "Dirígete a la escalera más cercana", icon: "🪜" },
+  { id: 12, text: "¡Libre! La suerte te acompaña", icon: "🍀" },
+  { id: 13, text: "¡Estás de suerte! Ganaste otro dado", icon: "🎲" },
+  { id: 14, text: "Avanza 3 casillas", icon: "⏩" },
+  { id: 15, text: "Plomo o plata: paga 10$ o retrocede 5", icon: "💀" },
+  { id: 16, text: "Pierdes el turno", icon: "😴" },
+  { id: 17, text: "Ve a la Armería más cercana y reclama 1 booster", icon: SHOP_ICON },
 ];
+
+// Tiempo de saqueo
+export const LOOTS = {
+  booster: { name: "Róbale un booster", icon: "🎒" },
+  puntos: { name: "Quítale todos sus puntos", icon: "🪙" },
+  dinero20: { name: "Quítale 20$", icon: "💵" },
+  dinero: { name: "Quítale TODO su dinero", icon: "💰" },
+};
+export const LOOT_KEYS = Object.keys(LOOTS);
 
 export const START_MONEY = 20;
