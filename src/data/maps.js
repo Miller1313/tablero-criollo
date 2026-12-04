@@ -20,4 +20,5 @@ export const BOARDS = {
   andes: "C", delta: "C",
   roraima: "D", canaima: "D",
   roques: "E", avila: "E", morrocoy: "E",
+  caracas: "C", teleferico: "D", maracaibo: "B", tovar: "A", pico: "E",
 };
