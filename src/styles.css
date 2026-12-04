@@ -448,3 +448,30 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
 .hud-stats { flex-direction: row; flex-wrap: wrap; gap: 3px; }
 .hud-stats .stat-chip { flex: 1 1 auto; font-size: 11px; padding: 2px 5px; gap: 3px; }
 .hud-stats .stat-chip.dim { flex-basis: 100%; font-size: 10px; }
+
+/* v1.2.40 */
+.game .board-vp { background: transparent !important; }
+.game { background-color: #1d3a1f; }
+.hud-left, .hud-tr { background: transparent; }
+.zoom-mini .info-b { font-family: "Archivo Black"; font-style: italic; color: #7ff6ff; }
+.chat-feed { top: auto !important; bottom: 10px; left: 126px !important; right: auto; max-width: 46vw; z-index: 6; }
+.emo-zone { position: absolute; left: 126px; bottom: 60px; width: 120px; height: 220px; pointer-events: none; z-index: 7; overflow: visible; }
+.emo-float { position: absolute; bottom: 0; top: auto !important; display: flex; flex-direction: column; align-items: center; font-size: 46px; transform: none; animation: emoUp2 2.6s ease-out forwards; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
+.emo-float b { font-family: "Poppins"; font-size: 11px; color: #fff; background: rgba(0,0,0,.6); border-radius: 10px; padding: 1px 7px; margin-top: -4px; white-space: nowrap; }
+@keyframes emoUp2 { 0% { transform: translateY(20px) scale(.3); opacity: 0; } 15% { transform: translateY(0) scale(1.15); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-150px) scale(1); opacity: 0; } }
+.manual { width: min(88vw, 640px); display: flex; flex-direction: column; gap: 8px; max-height: 86vh; }
+.man-body { overflow: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+.man-row { display: flex; gap: 10px; align-items: flex-start; }
+.man-row .e { font-size: 24px; width: 30px; text-align: center; flex: none; }
+.man-row b { font-size: 13px; } .man-row p { margin: 1px 0 0; font-size: 12px; opacity: .85; }
+.man-h { font-family: "Archivo Black"; color: #ffd23d; font-size: 13px; margin-top: 6px; letter-spacing: 1px; }
+.man-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12px; }
+.emo-zone { left: 58px; bottom: 6px; }
+.hud-left { bottom: 214px; }
+.hud-left { bottom: auto !important; }
+.hud-tr .fbtn { width: 36px !important; height: 36px !important; font-size: 16px !important; }
+.hud-tr { gap: 4px !important; }
+.hud-bl .zoom-mini button { width: 32px !important; height: 32px !important; font-size: 15px !important; }
+.hud-bl .zoom-mini { gap: 4px !important; }
+.hud-bl #bagBtn { width: 44px !important; height: 44px !important; font-size: 21px !important; }
+.dice-btn { width: 70px !important; height: 70px !important; }
