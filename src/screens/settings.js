@@ -2,6 +2,7 @@ import { h, show, toast, confirmBox } from "../ui.js";
 import { backend, isLocalMode } from "../net/backend.js";
 import { app, settings, saveSettings } from "../store.js";
 import { jungleBg, topBar } from "./common.js";
+import { showManual } from "./manual.js";
 import { homeScreen } from "./home.js";
 import { sfx } from "../fx/sound.js";
 import { ambient } from "../fx/ambient.js";
@@ -25,6 +26,7 @@ export function settingsScreen() {
       <div class="row gap"><input id="nm" maxlength="16" value=""><button class="btn sm" id="saveName">Guardar</button></div>
       <div class="small muted" style="margin-top:6px">${APP_NAME} · versión 1.2 · ${QUESTION_COUNT}+ preguntas${isLocalMode() ? " · modo de prueba local" : ""}</div>
       <div class="grow"></div>
+      <div class="row gap" style="flex-wrap:wrap"><button class="btn ghost sm" id="manual"><span class="e">📖</span> Cómo jugar</button><button class="btn gold sm" id="upd"><span class="e">⬇️</span> Buscar actualización</button></div>
       <button class="btn red sm" id="out">Cerrar sesión</button>
     </div>
   </div></div>`);
@@ -46,6 +48,8 @@ export function settingsScreen() {
     app.user.name = n; app.profile.name = n;
     toast("Nombre actualizado");
   };
+  el.querySelector("#manual").onclick = () => showManual();
+  el.querySelector("#upd").onclick = () => { location.href = "https://github.com/Miller1313/tablero-criollo/releases/latest"; };
   el.querySelector("#out").onclick = async () => { if (await confirmBox("¿Cerrar sesión?")) backend.signOut(); };
   show(el);
 }

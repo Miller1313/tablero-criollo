@@ -8,6 +8,7 @@ import { GRID, BOOSTERS, BOOSTER_KEYS, CARDS, FINISH, cellType, CELL_NAMES, LOOT
 import { unlock, addCoins } from "../game/progress.js";
 import { music } from "../fx/music.js";
 import { startMatch } from "./play.js";
+import { showManual } from "./manual.js";
 import { nextQuestion } from "../data/questions.js";
 import { sfx, vibrate } from "../fx/sound.js";
 import { mountFx, fx, banner, shake, flash, rollDice3D } from "../fx/effects.js";
@@ -60,31 +61,31 @@ export function gameScreen(code) {
       <button class="fbtn off" id="mic" aria-label="Micrófono"><span class="e">🎙️</span></button>
       <button class="fbtn" id="spk" aria-label="Escuchar a los demás"><span class="e">🔊</span></button>
       <button class="fbtn" id="plBtn" aria-label="Jugadores"><span class="e">👥</span></button>
-      <button class="fbtn" id="exit" aria-label="Salir"><span class="e">🚪</span></button>
     </div>
     <div class="hud-bl">
       <div class="tray" id="tray" hidden></div>
       <div class="row" style="gap:8px;align-items:flex-end">
         <button class="fbtn big" id="bagBtn" aria-label="Boosters"><span class="e">🎒</span><span class="badge" hidden></span></button>
-        <div class="zoom-mini"><button data-z="in">＋</button><button data-z="out">－</button><button data-z="fit"><span class="e" style="font-size:13px">🗺️</span></button></div>
+        <div class="zoom-mini"><button data-z="info" class="info-b">i</button><button data-z="in">＋</button><button data-z="out">－</button><button data-z="fit"><span class="e" style="font-size:13px">🗺️</span></button></div>
       </div>
     </div>
     <div class="hud-br"><button class="dice-btn" id="diceBtn" disabled>
       <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="ring-bg"/><circle cx="50" cy="50" r="46" class="ring-fg" id="ringFg"/></svg>
       <div class="mini-die"><i></i><i></i><i></i><i></i><i></i></div><span id="diceLbl">TIRAR</span></button></div>
     <div class="side glass" id="side" hidden>
-      <div class="side-h"><b>JUGADORES</b><button class="xbtn" id="sideClose">✕</button></div>
+      <div class="side-h"><b>JUGADORES</b><span class="small muted" id="roomInfo"></span><button class="btn red sm" id="exit" style="padding:3px 8px;font-size:11px"><span class="e">🚪</span> Salir</button><button class="xbtn" id="sideClose">✕</button></div>
       <div class="plist2" id="plist"></div>
       <div class="side-h" style="margin-top:6px"><b>HISTORIAL</b></div>
       <div class="logbox" id="log"></div>
     </div>
     <div class="chat-feed" id="feed"></div>
+    <div class="emo-zone" id="emoZone"></div>
     <div class="storm" id="storm" hidden><div class="clouds"></div><div class="storm-tag"><span class="e">🦝</span> TIEMPO DE SAQUEO</div></div>
     <div class="emo-bar" id="emoBar" hidden></div>
   </div>`);
 
   const vp = el.querySelector(".board-vp"), cv = vp.querySelector(".bcv"), ov = vp.querySelector("svg");
-  const ctx2 = cv.getContext("2d", { alpha: false });
+  const ctx2 = cv.getContext("2d");
   const gTok = ov.querySelector(".g-tokens"), gFx = ov.querySelector(".g-fx"), gFx2 = ov.querySelector(".g-fx2"), gBan = ov.querySelector(".g-bananas");
   let boardImg = null, boardReady = false, boardLoaded = false;
   let shown = null;          // estado que se está mostrando
@@ -107,7 +108,7 @@ export function gameScreen(code) {
     if (!w || !hh) return;
     if (cvW !== w || cvH !== hh) { cvW = w; cvH = hh; cv.width = Math.round(w * DPR); cv.height = Math.round(hh * DPR); }
     ctx2.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx2.fillStyle = "#0b1a10"; ctx2.fillRect(0, 0, w, hh);
+    ctx2.clearRect(0, 0, w, hh);
     if (boardImg) {
       const k = view.s * BW / boardImg.naturalWidth;
       ctx2.imageSmoothingEnabled = true;
@@ -190,6 +191,7 @@ export function gameScreen(code) {
   el.querySelector(".zoom-mini").onclick = (e) => {
     const z = e.target.closest("button")?.dataset.z; if (!z) return;
     const [w, hh] = vpSize(); const [bx, by] = [(w / 2 - cam.x) / cam.s, (hh / 2 - cam.y) / cam.s];
+    if (z === "info") return showManual();
     if (z === "fit") return fit();
     cam.s = Math.max(fitS, Math.min(1.5, cam.s * (z === "in" ? 1.5 : 1 / 1.5)));
     cam.x = w / 2 - bx * cam.s; cam.y = hh / 2 - by * cam.s; clampCam(); applyCam(); userCam = true;
@@ -268,7 +270,7 @@ export function gameScreen(code) {
       switch (ev.t) {
         case "turn": {
           const nm = name(s, u);
-          if (!first) { await sleep(2000); fit(); await sleep(2000); }
+          if (!first) { await sleep(1000); fit(); await sleep(1000); }
           if (isMe(u)) { sfx.turn(); vibrate(60); banner("¡TU TURNO!", { icon: "🎲", color: "#7cff6b", ms: 1100 }); }
           else banner(`Turno de ${esc(nm)}`, { icon: "⏳", color: "#ffd23d", ms: 900 });
           work.turnUid = u; drawTokens(work);
@@ -292,7 +294,7 @@ export function gameScreen(code) {
             if (gg) await animTo(gg, x1, y1, x2, y2, 230, { arc: 30 });
           }
           drawTokens(work);
-          await sleep(2000);
+          await sleep(1000);
           break;
         }
         case "jump": {
@@ -460,6 +462,10 @@ export function gameScreen(code) {
           await banner(`¡${esc(name(s, u))} GANÓ!`, { icon: "🏆", color: "#ffd23d", ms: 2600 });
           break;
         case "msg": toast(ev.text); break;
+        case "chain":
+          floatText(...tokenPos(work, u), `¡Casilla ${ev.cell}!`, "#ffe066");
+          await sleep(500);
+          break;
         case "skipTurn":
           banner(`${esc(name(s, u))} pierde el turno`, { icon: "😴", color: "#b48cff", ms: 1200 });
           await sleep(1000);
@@ -703,8 +709,9 @@ export function gameScreen(code) {
     const me = s.players[myUid];
     const t = s.turnUid, tp = s.players[t];
     el.querySelector("#mystats").innerHTML = me
-      ? `<div class="stat-chip"><span class="e">💰</span><b>${me.money}$</b></div><div class="stat-chip"><span class="e">🪙</span><b>${me.points}</b></div>${me.star > 0 ? `<div class="stat-chip"><span class="e">⭐</span><b>${me.star}</b></div>` : ""}${me.shield > 0 ? '<div class="stat-chip"><span class="e">🛡️</span></div>' : ""}${me.hongo ? '<div class="stat-chip"><span class="e">🍄</span><b>+1</b></div>' : ""}<div class="stat-chip dim"><small>SALA</small>${code}<small style="margin-left:6px">R</small>${s.round}</div>`
-      : `<div class="stat-chip dim"><small>SALA</small>${code}</div>`;
+      ? `<div class="stat-chip"><span class="e">💰</span><b>${me.money}$</b></div><div class="stat-chip"><span class="e">🪙</span><b>${me.points}</b></div>${me.star > 0 ? `<div class="stat-chip"><span class="e">⭐</span><b>${me.star}</b></div>` : ""}${me.shield > 0 ? '<div class="stat-chip"><span class="e">🛡️</span></div>' : ""}${me.hongo ? '<div class="stat-chip"><span class="e">🍄</span><b>+1</b></div>' : ""}`
+      : "";
+    const ri = el.querySelector("#roomInfo"); if (ri) ri.textContent = `Sala ${code} · Ronda ${s.round || 1}`;
     if (tp) {
       const off = room && room.players && room.players[t] && room.players[t].online === false;
       el.querySelector("#turnbar").innerHTML = `<div class="turn-pill ${isMe(t) ? "mine" : ""}">${pawnIcon(tp.pawn, 24, 31)}<div class="tp-txt"><b>${s.status === "ended" ? "Fin de la partida" : isMe(t) ? "¡TU TURNO!" : "Turno de " + esc(tp.name)}</b><small>${off ? "⚠️ desconectado" : statusText(s)}</small></div><div class="tp-timer" id="tpTimer"></div></div>`;
@@ -1073,16 +1080,6 @@ export function gameScreen(code) {
     feed.appendChild(b);
     while (feed.children.length > 3) feed.firstElementChild.remove();
     setTimeout(() => { b.classList.add("out"); setTimeout(() => b.remove(), 400); }, 4500);
-    // globito sobre la ficha
-    if (shown && shown.players[m.uid]) {
-      const [x, y] = tokenPos(shown, m.uid);
-      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      const txt = m.text.length > 26 ? m.text.slice(0, 25) + "…" : m.text;
-      const w = txt.length * 15 + 30;
-      g.innerHTML = `<g transform="translate(${x} ${y - 120})"><rect x="${-w / 2}" y="-26" width="${w}" height="44" rx="18" fill="#fffdf4" stroke="#3b2a0c" stroke-width="3"/><path d="M-10 17 L0 32 L10 17 Z" fill="#fffdf4" stroke="#3b2a0c" stroke-width="3"/><path d="M-12 15 L12 15" stroke="#fffdf4" stroke-width="5"/><text x="0" y="6" text-anchor="middle" font-family="Poppins" font-weight="500" font-size="24" fill="#3b2a0c">${esc(txt)}</text></g>`;
-      gFx2.appendChild(g);
-      setTimeout(() => g.remove(), 4000);
-    }
   }
   function renderChatList() {
     if (!chatModal) return;
@@ -1123,17 +1120,16 @@ export function gameScreen(code) {
     emoBar.hidden = true;
     backend.sendChat(code, { uid: myUid, name: app.user.name, emoji: b.dataset.e, ts: Date.now() }).catch(() => {});
   });
+  const emoZone = el.querySelector("#emoZone");
   function floatEmoji(m) {
-    if (!shown || !shown.players[m.uid]) return;
-    const [x, y] = tokenPos(shown, m.uid);
-    const [sx, sy] = boardToScreen(x, y - 60);
-    const d = h(`<div class="emo-float"><span class="e">${esc(m.emoji)}</span></div>`);
-    d.style.left = sx + "px"; d.style.top = sy + "px";
-    el.appendChild(d);
-    setTimeout(() => d.remove(), 2200);
+    const d = h(`<div class="emo-float"><span class="e">${esc(m.emoji)}</span><b>${esc(m.name || "")}</b></div>`);
+    d.style.left = (10 + Math.random() * 40) + "px";
+    emoZone.appendChild(d);
+    sfx.emo(m.emoji);
+    setTimeout(() => d.remove(), 2600);
   }
   const unsubChat = backend.onChat(code, (m) => {
-    if (m && m.emoji) { if ((m.ts || 0) >= Date.now() - 15000) { floatEmoji(m); sfx.pop ? sfx.pop() : sfx.join(); } return; }
+    if (m && m.emoji) { if ((m.ts || 0) >= Date.now() - 15000) floatEmoji(m); return; }
     if (!m || !m.text) return;
     chatLog.push(m);
     renderChatList();
@@ -1184,6 +1180,8 @@ export function gameScreen(code) {
     const done = (im) => {
       if (boardReady || !document.body.contains(el)) return;
       boardImg = im; boardReady = true;
+      const gc = (THEMES[th] && THEMES[th].ground) || "#3f7f3a";
+      el.style.background = `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
       if (shown) backend.updatePlayer(code, myUid, { ready: shown.gid || "1" }).catch(() => {});
       el.querySelector(".loading")?.remove();
       fit(null);
