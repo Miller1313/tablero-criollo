@@ -452,16 +452,11 @@ async function fontToCss(url, family) {
 const cache = {};
 // El tablero viene ya dibujado como imagen dentro de la app (carga instantánea).
 // Si por algo faltara, se dibuja en el teléfono como plan B.
-export function boardImage(theme = "selva") {
-  if (cache[theme]) return cache[theme];
-  cache[theme] = new Promise((res) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => res(img.src);
-    img.onerror = () => res(`boards/${theme}.jpg`);
-    img.src = `boards/${theme}.jpg`;
-  });
-  return cache[theme];
+export function boardImage(theme = "selva", draw = false) {
+  if (!draw) return Promise.resolve(`boards/${theme}.jpg`);
+  const key = "r_" + theme;
+  if (!cache[key]) cache[key] = rasterize(theme);
+  return cache[key];
 }
 async function rasterize(theme) {
   const css = await fontToCss("fonts/ArchivoBlack-Regular.ttf", "Archivo Black");
@@ -470,9 +465,9 @@ async function rasterize(theme) {
   const img = new Image();
   await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
   const cv = document.createElement("canvas");
-  cv.width = BW; cv.height = BH;
-  cv.getContext("2d").drawImage(img, 0, 0);
+  cv.width = BW / 2; cv.height = BH / 2;
+  cv.getContext("2d").drawImage(img, 0, 0, BW / 2, BH / 2);
   URL.revokeObjectURL(url);
-  const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.88));
+  const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.85));
   return URL.createObjectURL(blob);
 }
