@@ -20,6 +20,7 @@ function ac() {
 }
 
 export function unlockAudio() { ac(); }
+export function audioCtx() { return ac(); }
 
 function tone(freq, t0, dur, { type = "sine", vol = 0.3, slide = 0, attack = 0.005 } = {}) {
   const c = ac(); if (!c) return;
@@ -48,6 +49,12 @@ function noise(t0, dur, { vol = 0.3, freq = 2000, q = 1, type = "bandpass", swee
 }
 
 export const sfx = {
+  thunder() {
+    noise(0, 0.25, { vol: 0.5, freq: 3000, q: 0.6, type: "highpass" });
+    noise(0.05, 2.2, { vol: 0.7, freq: 400, q: 0.4, type: "lowpass", sweep: 0.15 });
+    noise(0.4, 1.6, { vol: 0.45, freq: 160, q: 0.5, type: "lowpass" });
+  },
+  pop() { tone(520, 0, 0.08, { type: "sine", vol: 0.2, slide: 1.8 }); tone(900, 0.06, 0.08, { type: "triangle", vol: 0.12 }); },
   click() { tone(660, 0, 0.06, { type: "triangle", vol: 0.15 }); },
   dice() {
     // golpes de dado rodando sobre la mesa, cada vez más espaciados
