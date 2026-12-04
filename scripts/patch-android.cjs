@@ -35,4 +35,27 @@ for (const dir of fs.readdirSync(res)) {
   const f = path.join(res, dir, "splash.png");
   if (dir.startsWith("drawable") && fs.existsSync(f)) fs.copyFileSync(path.join(assets, "splash.png"), f);
 }
+// 4) Voz: altavoz encendido y audio sin tener que tocar (para el chat de voz)
+const mainDir = "android/app/src/main/java/com/tablerocriollo/app";
+const mainFile = path.join(mainDir, "MainActivity.java");
+if (fs.existsSync(mainDir)) {
+  fs.writeFileSync(mainFile, `package com.tablerocriollo.app;
+
+import android.content.Context;
+import android.media.AudioManager;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+  @Override
+  public void onResume() {
+    super.onResume();
+    try {
+      getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+      AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+      am.setSpeakerphoneOn(true);
+    } catch (Exception e) { }
+  }
+}
+`);
+}
 console.log("Proyecto Android ajustado ✔");
