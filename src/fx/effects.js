@@ -92,7 +92,8 @@ export function banner(text, { icon = "", color = "#ffd23d", sub = "", ms = 1500
 
 export function shake(el, ms = 500, amp = 10) {
   if (!el || !settings.effects) return;
-  el.animate(Array.from({ length: 10 }, (_, i) => ({ transform: i === 9 ? "translate(0,0)" : `translate(${rnd(-amp, amp)}px,${rnd(-amp, amp)}px)` })), { duration: ms, easing: "linear" });
+  const base = el.style.transform || "";
+  el.animate(Array.from({ length: 10 }, (_, i) => ({ transform: `translate(${i === 9 ? 0 : rnd(-amp, amp)}px,${i === 9 ? 0 : rnd(-amp, amp)}px) ${base}` })), { duration: ms, easing: "linear" });
 }
 
 export function flash(color = "#fff", ms = 350) {
