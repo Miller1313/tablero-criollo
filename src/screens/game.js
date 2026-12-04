@@ -113,6 +113,7 @@ export function gameScreen(code) {
     const [w, hh] = vpSize();
     fitS = Math.min(w / BW, hh / BH);
     cam.s = fitS; clampCam(); applyCam(mode); userCam = false;
+    refreshTokens();
   }
   function focus(x, y, cells = 9, mode = "anim") {
     if (!settings.autoZoom) return;
@@ -120,6 +121,7 @@ export function gameScreen(code) {
     cam.s = Math.max(fitS, Math.min(1.2, Math.min(w, hh * 1.4) / (cells * U)));
     cam.x = w / 2 - x * cam.s; cam.y = hh / 2 - y * cam.s;
     clampCam(); applyCam(mode);
+    refreshTokens();
   }
   function boardToScreen(x, y) {
     const r = vp.getBoundingClientRect();
@@ -151,6 +153,7 @@ export function gameScreen(code) {
   });
   const up = (e) => {
     pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (pts.size === 0) refreshTokens();
     if (!dragged && pickMode && e.type === "pointerup") {
       const [bx, by] = screenToBoard(e.clientX, e.clientY);
       let best = null, bd = 1e9;
@@ -165,6 +168,7 @@ export function gameScreen(code) {
     if (z === "fit") return fit();
     cam.s = Math.max(fitS, Math.min(1.5, cam.s * (z === "in" ? 1.5 : 1 / 1.5)));
     cam.x = w / 2 - bx * cam.s; cam.y = hh / 2 - by * cam.s; clampCam(); applyCam(); userCam = true;
+    refreshTokens();
   };
   window.addEventListener("resize", onResize);
   function onResize() { fit(null); }
@@ -178,8 +182,13 @@ export function gameScreen(code) {
     const o = OFFS[k % OFFS.length];
     return [x + o[0], y + o[1]];
   }
+  // con el tablero completo las fichas se dibujan más grandes para que se vean
+  function tokScale() { return Math.max(1, Math.min(2.6, 0.42 / (cam.s || 1))); }
+  let lastK = 1;
+  function refreshTokens() { const k = tokScale(); if (Math.abs(k - lastK) > 0.05 && shown && !busy) { lastK = k; drawTokens(shown); } }
   function tokenEl(uid) { return gTok.querySelector(`[data-uid="${uid}"]`); }
   function drawTokens(s) {
+    lastK = tokScale();
     gTok.innerHTML = "";
     const list = s.order.filter((u) => s.players[u]).map((u) => [u, tokenPos(s, u)]).sort((a, b) => a[1][1] - b[1][1]);
     for (const [u, [x, y]] of list) {
@@ -189,7 +198,8 @@ export function gameScreen(code) {
       g.setAttribute("transform", `translate(${x} ${y})`);
       const aura = p.star > 0 ? `<ellipse cx="0" cy="-30" rx="46" ry="56" fill="url(#auraG)"><animate attributeName="opacity" values=".35;.95;.35" dur="1s" repeatCount="indefinite"/></ellipse>` : "";
       const shield = p.shield > 0 ? `<circle cx="0" cy="-30" r="44" fill="url(#bubble)" stroke="#bff0ff" stroke-width="2"/>` : "";
-      g.innerHTML = `<ellipse cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid, label: u === s.turnUid ? p.name.slice(0, 8) : "" })}</g>${shield}`;
+      const k = tokScale();
+      g.innerHTML = `<g transform="scale(${k})"><ellipse cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${u === s.turnUid ? `<circle cx="0" cy="-30" r="58" fill="none" stroke="#fff27a" stroke-width="7" opacity=".9"/>` : ""}${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid, label: u === s.turnUid ? p.name.slice(0, 8) : "" })}</g>${shield}</g>`;
       gTok.appendChild(g);
     }
   }
@@ -1127,10 +1137,14 @@ export function gameScreen(code) {
     useBoard(th);
     ensureTunnelSpots(th);
     music.start(th);
-    boardImage(th).then((url) => {
+    let tries = 0;
+    const load = () => boardImage(th).then((url) => {
       img.onload = () => { el.querySelector(".loading")?.remove(); fit(null); };
+      img.onerror = () => { if (tries++ < 3) setTimeout(() => { img.src = url + (url.includes("?") ? "&" : "?") + "r=" + tries; }, 800); };
       img.src = url;
     });
+    load();
+    setTimeout(() => { if (el.querySelector(".loading") && document.body.contains(el)) { tries++; img.src = `boards/${th}.jpg?r=${Date.now()}`; } }, 7000);
     setTimeout(() => banner(THEMES[th].name, { icon: "🗺️", color: "#7ff6ff", sub: "Escenario de esta partida", ms: 1600 }), 600);
   }
 }
