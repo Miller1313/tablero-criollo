@@ -42,6 +42,26 @@ export async function claimDaily() {
   return { amount, streak };
 }
 
+// ---------- estatuillas (una por cada paisaje donde ganas) ----------
+export const TROPHIES = {
+  selva: { icon: "🦜", name: "Guacamaya de la Selva" }, playa: { icon: "🐚", name: "Caracola de Choroní" },
+  andes: { icon: "🦅", name: "Cóndor de los Andes" }, medanos: { icon: "🌵", name: "Cardón de Coro" },
+  delta: { icon: "🛶", name: "Curiara del Delta" }, roraima: { icon: "⛰️", name: "Tepuy de Roraima" },
+  canaima: { icon: "💧", name: "Salto de Canaima" }, roques: { icon: "🐠", name: "Pez de Los Roques" },
+  avila: { icon: "🏔️", name: "Cumbre del Ávila" }, morrocoy: { icon: "🦩", name: "Flamenco de Morrocoy" },
+  llanos: { icon: "🐂", name: "Toro Llanero" }, caracas: { icon: "🏙️", name: "Torres de Caracas" },
+  teleferico: { icon: "🚡", name: "Teleférico del Ávila" }, maracaibo: { icon: "🌉", name: "Puente del Lago" },
+  tovar: { icon: "🍓", name: "Fresa de la Colonia Tovar" }, pico: { icon: "❄️", name: "Pico Bolívar" },
+};
+export async function addTrophy(theme) {
+  const t = TROPHIES[theme];
+  if (!app.profile || !t) return null;
+  const cur = app.profile.trophies || {};
+  app.profile.trophies = { ...cur, [theme]: (cur[theme] || 0) + 1 };
+  await save({ trophies: app.profile.trophies });
+  return t;
+}
+
 // ---------- logros ----------
 export const ACHIEVEMENTS = [
   { id: "primera_victoria", icon: "🏆", name: "Primera victoria", desc: "Gana tu primera partida" },

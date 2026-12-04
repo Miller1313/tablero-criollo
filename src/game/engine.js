@@ -64,6 +64,52 @@ function jump(s, uid, to, kind, ev) {
   ev.push({ t: "jump", uid, from, to, kind });
 }
 
+// Casilla especial para un jugador que se movió fuera de su turno (tarjetas, bombas, lluvia…)
+function otherLand(s, u, ev, rng) {
+  for (let i = 0; i < 3; i++) {
+    const o = s.players[u];
+    if (!o || u === s.turnUid || o.pos <= 0 || o.pos >= FINISH) return;
+    const bi = (s.bananas || []).indexOf(o.pos);
+    if (bi >= 0 && !protectedByStar(s, u)) {
+      s.bananas.splice(bi, 1);
+      ev.push({ t: "slip", uid: u, cell: o.pos });
+      jump(s, u, o.pos - 5, "banana", ev);
+      log(s, `🍌 ${nm(s, u)} se resbaló con una banana y retrocede 5`);
+      continue;
+    }
+    if (cellType(o.pos) !== "R") return;
+    if (o.shield > 0 || protectedByStar(s, u)) { ev.push({ t: "shieldBlock", uid: u }); return; }
+    const to = rint(rng, 1, LAST);
+    ev.push({ t: "remolino", uid: u, to });
+    jump(s, u, to, "remolino", ev);
+    log(s, `🌀 ¡Remolino! ${nm(s, u)} sale disparado a la casilla ${to}`);
+  }
+}
+
+// Avanza paso a paso; si cruza los proyectiles de otro jugador, lo golpean y retrocede 5
+function walk(s, uid, steps, ev) {
+  const p = s.players[uid];
+  const from = p.pos;
+  const path = [];
+  let hit = null;
+  for (let i = 1; i <= steps; i++) {
+    const c = from + i;
+    path.push(c);
+    if (c >= FINISH || protectedByStar(s, uid)) continue;
+    const [x, y] = cellPos(c);
+    const pr = (s.projs || []).find((q) => q.owner !== uid && (q.x === x || q.y === y));
+    if (pr) { hit = { cell: c, owner: pr.owner }; break; }
+  }
+  p.pos = path[path.length - 1];
+  ev.push({ t: "move", uid, from, path });
+  if (hit) {
+    ev.push({ t: "projHit", uid, cell: hit.cell, owner: hit.owner });
+    log(s, `🎯 ${nm(s, uid)} cruzó los proyectiles de ${nm(s, hit.owner)} y retrocede 5`);
+    jump(s, uid, Math.max(0, hit.cell - 5), "back", ev);
+  }
+  return hit;
+}
+
 function giveMoney(s, uid, d, ev) {
   const p = s.players[uid];
   const before = p.money;
@@ -114,6 +160,22 @@ function endTurn(s, ev, rng = Math.random) {
   }
   s.phase = "roll";
   ev.push({ t: "turn", uid: s.turnUid });
+  // los proyectiles de este jugador se apagan al volver su turno
+  if ((s.projs || []).some((q) => q.owner === s.turnUid)) {
+    s.projs = s.projs.filter((q) => q.owner !== s.turnUid);
+    ev.push({ t: "projEnd", uid: s.turnUid });
+  }
+  // ¡Lluvia de cocos! (al azar)
+  s.rainCd = (s.rainCd || 0) - 1;
+  if (s.round >= 2 && s.rainCd <= 0 && rng() < 0.07) {
+    s.rainCd = 8;
+    const cols = [];
+    while (cols.length < 3) { const c = rint(rng, 1, 22); if (!cols.includes(c)) cols.push(c); }
+    const hits = s.order.filter((u) => { const o = s.players[u]; return o && o.pos > 0 && o.pos < FINISH && !protectedByStar(s, u) && cols.includes(cellPos(o.pos)[0]); });
+    ev.push({ t: "rain", cols, hits });
+    hits.forEach((u) => jump(s, u, 0, "rain", ev));
+    log(s, hits.length ? `🌧️ ¡Lluvia de cocos! ${hits.map((u) => nm(s, u)).join(", ")} vuelve${hits.length > 1 ? "n" : ""} a la SALIDA` : `🌧️ ¡Lluvia de cocos! No le cayó a nadie`);
+  }
   // ¿Tiempo de saqueo?
   s.lootCd = (s.lootCd || 0) - 1;
   if (s.order.length > 1 && s.round >= 2 && s.lootCd <= 0 && rng() < 0.1) {
@@ -254,11 +316,7 @@ function cardDice(s, uid, mode, v, ev, rng, q) {
     log(s, `🎯 ${nm(s, uid)} sacó ${steps} pero necesita exactamente ${FINISH - p.pos}`);
     return;
   }
-  const path = [];
-  for (let i = 1; i <= steps; i++) path.push(p.pos + i);
-  const from = p.pos;
-  p.pos += steps;
-  ev.push({ t: "move", uid, from, path });
+  walk(s, uid, steps, ev);
   log(s, mode === "x2" ? `✖️ ${nm(s, uid)} sacó ${v} ×2 = ${steps} → casilla ${p.pos}` : `🎲 ${nm(s, uid)} tiró otro dado: ${v} → casilla ${p.pos}`);
   checkWin(s, uid, ev);
 }
@@ -412,6 +470,35 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
         ev.push({ t: "use", uid, b }, { t: "coquito", uid, x: cx, y: cy, hits: hits.map((h) => h.uid), blocked });
         hits.forEach((h) => { s.players[h.uid].pos = 0; ev.push({ t: "jump", uid: h.uid, from: h.from, to: 0, kind: "killed" }); });
         log(s, hits.length ? `🥥 ¡${nm(s, uid)} lanzó un coquito y mandó a la SALIDA a ${hits.map((h) => nm(s, h.uid)).join(", ")}!` : `🥥 ${nm(s, uid)} lanzó un coquito… y no le dio a nadie`);
+      } else if (b === "cocoDir") {
+        const t = action.target, o = s.players[t];
+        if (!o || t === uid) throw new Error("Elige a quién lanzarle el coco");
+        if (protectedByStar(s, t)) throw new Error("Esa ficha tiene estrella: es inmune");
+        const from = o.pos, to = Math.max(0, from - 30);
+        p.boosters[b] -= 1;
+        ev.push({ t: "use", uid, b }, { t: "cocoBomb", uid, target: t, from, to });
+        jump(s, t, to, "bomb", ev);
+        log(s, `💣 ${nm(s, uid)} le lanzó un coco-bomba a ${nm(s, t)}: retrocede 30`);
+        otherLand(s, t, ev, rng);
+        break;
+      } else if (b === "proyectil") {
+        if (p.pos <= 0) throw new Error("Sal de la SALIDA primero para disparar");
+        const [x, y] = cellPos(p.pos);
+        s.projs = (s.projs || []).filter((q) => q.owner !== uid);
+        s.projs.push({ owner: uid, x, y });
+        ev.push({ t: "use", uid, b }, { t: "proj", uid, x, y });
+        log(s, `🎯 ${nm(s, uid)} disparó proyectiles por su fila y columna`);
+      } else if (b === "resortera") {
+        if (p.pos + 10 > FINISH) throw new Error("Con la resortera te pasarías de la meta");
+        p.boosters[b] -= 1;
+        ev.push({ t: "use", uid, b }, { t: "sling", uid });
+        log(s, `🏹 ${nm(s, uid)} usó la resortera: ¡10 casillas!`);
+        s.phase = "resolving";
+        walk(s, uid, 10, ev);
+        if (checkWin(s, uid, ev)) break;
+        const q = cellType(p.pos) === "P" && questionPicker ? questionPicker() : null;
+        resolveLanding(s, ev, rng, q);
+        break;
       } else throw new Error("Booster desconocido");
       p.boosters[b] -= 1;
       break;
@@ -430,11 +517,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
         endTurn(s, ev, rng);
         break;
       }
-      const path = [];
-      for (let i = 1; i <= steps; i++) path.push(p.pos + i);
-      const from = p.pos;
-      p.pos = Math.min(FINISH, p.pos + steps);
-      ev.push({ t: "move", uid, from, path });
+      walk(s, uid, steps, ev);
       log(s, `🎲 ${nm(s, uid)} sacó ${v}${steps > v ? " (+1 🍄)" : ""} → casilla ${Math.min(p.pos, FINISH)}`);
       if (checkWin(s, uid, ev)) break;
       const q = cellType(p.pos) === "P" && questionPicker ? questionPicker() : null;
@@ -527,6 +610,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
         ev.push({ t: "swap", a: d, b: t, kind: "pos" });
         log(s, `🔄 ${nm(s, d)} cambió de lugar con ${nm(s, t)}`);
         if (checkWin(s, d, ev) || checkWin(s, t, ev)) break;
+        otherLand(s, t, ev, rng); otherLand(s, d, ev, rng);
       } else {
         const tmp = s.players[d].boosters;
         s.players[d].boosters = s.players[t].boosters;
@@ -603,6 +687,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       s.pending = { shortcutAt: s.players[s.turnUid].pos };
       if (drawCard(s, t, ev, rng)) break;
       if (s.status === "ended") break;
+      otherLand(s, t, ev, rng);
       afterResolve(s, ev, rng);
       break;
     }
@@ -659,6 +744,9 @@ export function botAction(state, rng = Math.random) {
         const hits = others.filter((u) => { const o = state.players[u]; if (!o.pos || o.star > 0) return false; const [x, y] = cellPos(o.pos); return x === cx || y === cy; });
         if (hits.length) return { type: "use", booster: "coquito" };
       }
+      if (b.cocoDir > 0 && leader && state.players[leader].pos > p.pos && !(state.players[leader].star > 0) && rng() < 0.6) return { type: "use", booster: "cocoDir", target: leader };
+      if (b.resortera > 0 && p.pos + 10 <= FINISH && rng() < 0.4) return { type: "use", booster: "resortera" };
+      if (b.proyectil > 0 && p.pos > 0 && !(state.projs || []).some((q) => q.owner === uid) && rng() < 0.35) return { type: "use", booster: "proyectil" };
       if (b.hongo > 0 && !p.hongo && rng() < 0.5) return { type: "use", booster: "hongo" };
       if (b.estrella > 0 && !(p.star > 0) && rng() < 0.3) return { type: "use", booster: "estrella" };
       if (b.escudo > 0 && !p.shield && rng() < 0.25) return { type: "use", booster: "escudo" };
