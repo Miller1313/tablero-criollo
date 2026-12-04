@@ -108,7 +108,7 @@ export function gameScreen(code) {
   let view = { s: 1, x: 0, y: 0 }, camAnim = 0, cvW = 0, cvH = 0, AX = 1;
   const DPR = Math.min(1.5, window.devicePixelRatio || 1);
   // El lienzo cubre todo el ancho de la pantalla (el suelo del tablero se funde con el paisaje a los lados)
-  let cvL = 0, boardSrc = null, groundRGB = null;
+  let cvL = 0, boardSrc = null, groundRGB = null, sceneImg = null;
   function paint() {
     const [w, hh] = vpSize();
     if (!w || !hh) return;
@@ -124,7 +124,11 @@ export function gameScreen(code) {
     if (boardImg) {
       const bw = BW * view.s * AX, bh = BH * view.s;
       ctx2.imageSmoothingEnabled = true;
-      if (groundRGB) drawGround(view.x, view.y, bw, bh);
+      if (sceneImg && sceneImg.naturalWidth) {
+        const nw = sceneImg.naturalWidth, nh = sceneImg.naturalHeight, k = Math.max(BW / nw, BH / nh);
+        const sw = nw * k * view.s * AX, sh = nh * k * view.s;
+        ctx2.drawImage(sceneImg, view.x + (bw - sw) / 2, view.y + (bh - sh) / 2, sw, sh);
+      }
       ctx2.drawImage(boardSrc || boardImg, view.x, view.y, bw, bh);
     }
     ov.setAttribute("viewBox", `${(-view.x / (view.s * AX)).toFixed(1)} ${(-view.y / view.s).toFixed(1)} ${(w / (view.s * AX)).toFixed(1)} ${(hh / view.s).toFixed(1)}`);
@@ -1301,7 +1305,7 @@ export function gameScreen(code) {
       const gc = (THEMES[th] && THEMES[th].ground) || "#3f7f3a";
       const sc = THEMES[th] && THEMES[th].scene;
       el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
-      const fg = el.querySelector(".game-fg"); if (fg && sc) fg.style.backgroundImage = `url(${sc})`;
+      if (sc) { const si = new Image(); si.onload = () => { sceneImg = si; paint(); }; si.src = sc; }
       if (shown) backend.updatePlayer(code, myUid, { ready: shown.gid || "1" }).catch(() => {});
       el.querySelector(".loading")?.remove();
       fit(null);
