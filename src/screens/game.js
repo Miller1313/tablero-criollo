@@ -57,6 +57,7 @@ export function gameScreen(code) {
       </svg>
       <div class="loading"><div class="spinner"></div>Preparando el tablero…</div>
     </div>
+    <div class="game-fg"></div>
     <div class="hud-left"><div id="turnbar"></div><div class="hud-stats" id="mystats"></div></div>
     <div class="hud-tr">
       <button class="fbtn" id="emoBtn" aria-label="Reacciones"><span class="e">😂</span></button>
@@ -106,18 +107,67 @@ export function gameScreen(code) {
   // El tablero se dibuja en un lienzo del tamaño de la pantalla (sin capas gigantes = sin parpadeos)
   let view = { s: 1, x: 0, y: 0 }, camAnim = 0, cvW = 0, cvH = 0, AX = 1;
   const DPR = Math.min(1.5, window.devicePixelRatio || 1);
+  // El lienzo cubre todo el ancho de la pantalla (el suelo del tablero se funde con el paisaje a los lados)
+  let cvL = 0, boardSrc = null, groundRGB = null;
   function paint() {
     const [w, hh] = vpSize();
     if (!w || !hh) return;
-    if (cvW !== w || cvH !== hh) { cvW = w; cvH = hh; cv.width = Math.round(w * DPR); cv.height = Math.round(hh * DPR); }
-    ctx2.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx2.clearRect(0, 0, w, hh);
+    const PW = (vp.offsetParent && vp.offsetParent.clientWidth) || w;
+    const PX = Math.round(PW * 0.15), PT = Math.round(hh * 0.65);
+    const L = (vp.offsetLeft || 0) + PX, W = Math.max(w, PW) + 2 * PX, H = hh + PT;
+    if (cvW !== W || cvH !== H || cvL !== L) {
+      cvW = W; cvH = H; cvL = L; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+      cv.style.left = -L + "px"; cv.style.top = -PT + "px"; cv.style.width = W + "px"; cv.style.height = H + "px";
+    }
+    ctx2.setTransform(DPR, 0, 0, DPR, L * DPR, PT * DPR);
+    ctx2.clearRect(-L, -PT, W, H);
     if (boardImg) {
-      const k = view.s * BW / boardImg.naturalWidth;
+      const bw = BW * view.s * AX, bh = BH * view.s;
       ctx2.imageSmoothingEnabled = true;
-      ctx2.drawImage(boardImg, view.x, view.y, boardImg.naturalWidth * k * AX, boardImg.naturalHeight * k);
+      if (groundRGB) drawGround(view.x, view.y, bw, bh);
+      ctx2.drawImage(boardSrc || boardImg, view.x, view.y, bw, bh);
     }
     ov.setAttribute("viewBox", `${(-view.x / (view.s * AX)).toFixed(1)} ${(-view.y / view.s).toFixed(1)} ${(w / (view.s * AX)).toFixed(1)} ${(hh / view.s).toFixed(1)}`);
+  }
+  // suelo que continúa más allá del tablero y se desvanece en el paisaje
+  function drawGround(x, y, bw, bh) {
+    const [r, g, b] = groundRGB, c = (a) => `rgba(${r},${g},${b},${a})`;
+    const ex = bw * 0.14, et = bh * 0.08, eb = bh * 0.4;
+    const mk = (gr, st) => { st.forEach(([o, a]) => gr.addColorStop(o, c(a))); return gr; };
+    const S = [[0, 1], [0.45, 0.8], [0.8, 0.25], [1, 0]], SB = [[0, 1], [1, 1]];
+    const ctx = ctx2;
+    ctx.fillStyle = c(1); ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = mk(ctx.createLinearGradient(0, y, 0, y - et), S); ctx.fillRect(x, y - et, bw, et + 1);
+    ctx.fillStyle = mk(ctx.createLinearGradient(0, y + bh, 0, y + bh + eb), SB); ctx.fillRect(x - ex, y + bh - 1, bw + 2 * ex, eb + 1);
+    ctx.fillStyle = mk(ctx.createLinearGradient(x, 0, x - ex, 0), S); ctx.fillRect(x - ex, y, ex + 1, bh);
+    ctx.fillStyle = mk(ctx.createLinearGradient(x + bw, 0, x + bw + ex, 0), S); ctx.fillRect(x + bw - 1, y, ex + 1, bh);
+    for (const [cx, sx] of [[x, -1], [x + bw, 1]]) {
+      ctx.save(); ctx.translate(cx, y); ctx.scale(ex, et);
+      ctx.fillStyle = mk(ctx.createRadialGradient(0, 0, 0, 0, 0, 1), S);
+      ctx.fillRect(sx < 0 ? -1 : 0, -1, 1, 1); ctx.restore();
+    }
+  }
+  // Prepara una copia del tablero con los bordes difuminados y averigua el color del suelo (una sola vez)
+  function prepBoard(im) {
+    try {
+      const iw = im.naturalWidth, ih = im.naturalHeight;
+      const t = document.createElement("canvas"); t.width = 48; t.height = 38;
+      const tc = t.getContext("2d"); tc.drawImage(im, 0, 0, 48, 38);
+      const d = tc.getImageData(0, 0, 48, 38).data; let r = 0, g = 0, b = 0, n = 0;
+      for (let yy = 0; yy < 38; yy++) for (let xx = 0; xx < 48; xx++) {
+        if (!((xx === 2 || xx === 45) && yy >= 2 && yy <= 35) && !((yy === 2 || yy === 35) && xx >= 2 && xx <= 45)) continue;
+        const i = (yy * 48 + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+      }
+      groundRGB = [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+      const c = document.createElement("canvas"); c.width = iw; c.height = ih;
+      const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+      x.globalCompositeOperation = "destination-out";
+      const f = Math.round(iw * 0.03);
+      const side = (x0, y0, x1, y1, rx, ry, rw, rh) => { const gg = x.createLinearGradient(x0, y0, x1, y1); gg.addColorStop(0, "rgba(0,0,0,1)"); gg.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gg; x.fillRect(rx, ry, rw, rh); };
+      side(0, 0, 0, f, 0, 0, iw, f); side(0, ih, 0, ih - f, 0, ih - f, iw, f);
+      side(0, 0, f, 0, 0, 0, f, ih); side(iw, 0, iw - f, 0, iw - f, 0, f, ih);
+      boardSrc = c;
+    } catch { boardSrc = null; groundRGB = null; }
   }
   function applyCam(mode = "anim") {
     cancelAnimationFrame(camAnim);
@@ -1247,10 +1297,11 @@ export function gameScreen(code) {
     music.start(th);
     const done = (im) => {
       if (boardReady || !document.body.contains(el)) return;
-      boardImg = im; boardReady = true;
+      boardImg = im; boardReady = true; prepBoard(im);
       const gc = (THEMES[th] && THEMES[th].ground) || "#3f7f3a";
       const sc = THEMES[th] && THEMES[th].scene;
       el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
+      const fg = el.querySelector(".game-fg"); if (fg && sc) fg.style.backgroundImage = `url(${sc})`;
       if (shown) backend.updatePlayer(code, myUid, { ready: shown.gid || "1" }).catch(() => {});
       el.querySelector(".loading")?.remove();
       fit(null);
