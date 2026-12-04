@@ -101,8 +101,9 @@ export function lobbyScreen(code) {
     catch { try { await navigator.clipboard.writeText(code); toast("Código copiado"); } catch {} }
   };
   const mic = el.querySelector("#mic");
-  mic.onclick = () => voice.toggle(code, app.user.uid).then(() => mic.classList.toggle("gold", voice.active)).catch((e) => toast(e.message));
-  if (voice.active) mic.classList.add("gold");
+  voice.join(code, app.user.uid).catch(() => {});
+  mic.onclick = () => voice.toggle(code, app.user.uid).then(() => { mic.classList.toggle("gold", voice.micOn); toast(voice.micOn ? "Micrófono encendido" : "Micrófono apagado"); }).catch((e) => toast(e.message));
+  if (voice.micOn) mic.classList.add("gold");
   const unsub = backend.watchRoom(code, (room) => {
     if (!room) { toast("La sala ya no existe"); homeScreen(); return; }
     const players = Object.entries(room.players || {}).sort((a, b) => a[1].joinedAt - b[1].joinedAt);
