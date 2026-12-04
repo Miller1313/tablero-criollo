@@ -1,6 +1,6 @@
 // Estado global sencillo de la app
 const SKEY = "ajustes_v1";
-const defaults = { sound: true, volume: 0.8, vibrate: true, autoZoom: true, effects: true, ambient: true, music: true, tilt3d: true };
+const defaults = { sound: true, volume: 0.8, vibrate: true, autoZoom: true, effects: true, ambient: true, music: true, tilt3d: false };
 
 function load() {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(SKEY) || "{}") }; } catch { return { ...defaults }; }

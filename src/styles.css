@@ -570,3 +570,5 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
 .game-fg { position: absolute; inset: 0; z-index: 4; pointer-events: none; background-size: cover; background-position: center 30%;
   -webkit-mask-image: radial-gradient(ellipse 128px 46% at 0 100%, #000 45%, transparent 100%), radial-gradient(ellipse 100px 40% at 100% 100%, #000 40%, transparent 100%);
   mask-image: radial-gradient(ellipse 128px 46% at 0 100%, #000 45%, transparent 100%), radial-gradient(ellipse 100px 40% at 100% 100%, #000 40%, transparent 100%); }
+
+.game-fg { display: none !important; }
