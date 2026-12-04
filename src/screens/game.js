@@ -5,7 +5,7 @@ import { boardImage, P, BW, BH, U, M, TUNNEL_SPOTS, ensureTunnelSpots, THEMES, u
 import { pawnSvg, PAWN_DEFS, pawnIcon } from "../render/pawns.js";
 import { applyAction, removePlayer, cellPos, checkAnswer, botAction } from "../game/engine.js";
 import { GRID, BOOSTERS, BOOSTER_KEYS, CARDS, FINISH, cellType, CELL_NAMES, LOOTS, SHOP_ICON } from "../data/board.js";
-import { unlock, addCoins } from "../game/progress.js";
+import { unlock, addCoins, addTrophy } from "../game/progress.js";
 import { music } from "../fx/music.js";
 import { startMatch } from "./play.js";
 import { showManual } from "./manual.js";
@@ -24,6 +24,7 @@ const rollDie = () => 1 + Math.floor(Math.random() * 6);
 function norm(s) {
   if (!s) return s;
   s.bananas = s.bananas ? Object.values(s.bananas) : [];
+  s.projs = s.projs ? Object.values(s.projs) : [];
   s.pending = s.pending || {};
   s.log = s.log ? Object.values(s.log) : [];
   s.events = s.events ? Object.values(s.events) : [];
@@ -32,7 +33,7 @@ function norm(s) {
     const p = s.players[u];
     p.boosters = { ...Object.fromEntries(BOOSTER_KEYS.map((k) => [k, 0])), ...(p.boosters || {}) };
   }
-  s.events.forEach((e) => { if (e.path) e.path = Object.values(e.path); if (e.hits) e.hits = Object.values(e.hits); else if (e.t === "coquito") e.hits = []; if (e.t === "coquito" && e.blocked) e.blocked = Object.values(e.blocked); });
+  s.events.forEach((e) => { if (e.path) e.path = Object.values(e.path); if (e.hits) e.hits = Object.values(e.hits); else if (e.t === "coquito") e.hits = []; if (e.t === "coquito" && e.blocked) e.blocked = Object.values(e.blocked); if (e.cols) e.cols = Object.values(e.cols); if (e.t === "rain" && !e.hits) e.hits = []; });
   if (s.question && s.question.options) s.question.options = Object.values(s.question.options);
   return s;
 }
@@ -57,7 +58,7 @@ export function gameScreen(code) {
           <radialGradient id="auraG"><stop offset="0" stop-color="#fff59a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd23d" stop-opacity="0"/></radialGradient>
           <radialGradient id="shadowG"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
         </defs>
-        <g class="g-bananas"></g><g class="g-fx"></g><g class="g-tokens"></g><g class="g-fx2"></g>
+        <g class="g-bananas"></g><g class="g-proj"></g><g class="g-fx"></g><g class="g-tokens"></g><g class="g-fx2"></g>
       </svg>
       <div class="loading"><div class="spinner"></div>Preparando el tablero…</div>
     </div>
@@ -88,13 +89,14 @@ export function gameScreen(code) {
     </div>
     <div class="chat-feed" id="feed"></div>
     <div class="emo-zone" id="emoZone"></div>
+    <div class="rainfx" id="rainfx" hidden><div class="rain-tag"><span class="e">🌧️</span> ¡LLUVIA DE COCOS!</div></div>
     <div class="storm" id="storm" hidden><div class="clouds"></div><div class="storm-tag"><span class="e">🦝</span> TIEMPO DE SAQUEO</div></div>
     <div class="emo-bar" id="emoBar" hidden></div>
   </div>`);
 
   const vp = el.querySelector(".board-vp"), cv = vp.querySelector(".bcv"), ov = vp.querySelector("svg");
   const ctx2 = cv.getContext("2d");
-  const gTok = ov.querySelector(".g-tokens"), gFx = ov.querySelector(".g-fx"), gFx2 = ov.querySelector(".g-fx2"), gBan = ov.querySelector(".g-bananas");
+  const gTok = ov.querySelector(".g-tokens"), gFx = ov.querySelector(".g-fx"), gFx2 = ov.querySelector(".g-fx2"), gBan = ov.querySelector(".g-bananas"), gProj = ov.querySelector(".g-proj");
   let boardImg = null, boardReady = false, boardLoaded = false;
   let shown = null;          // estado que se está mostrando
   let latest = null;         // último estado recibido
@@ -327,6 +329,16 @@ export function gameScreen(code) {
       gTok.appendChild(g);
     }
   }
+  function drawProjs(s) {
+    if (!gProj) return;
+    const L = (s.projs || []).map((q) => {
+      const X = (q.x - 1) * U + M + U / 2, Y = q.y * U + M + U / 2;
+      const lines = [[M, Y, BW - M, Y], [X, M, X, BH - M]];
+      return lines.map(([x1, y1, x2, y2], li) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff7a1f" stroke-opacity=".55" stroke-width="10" stroke-dasharray="26 22" stroke-linecap="round"/>` +
+        [0, 1, 2].map((k) => `<g><text font-size="40" text-anchor="middle" dominant-baseline="central" font-family="Noto Color Emoji">🥥</text><animateTransform attributeName="transform" type="translate" from="${x1} ${y1}" to="${x2} ${y2}" dur="${li ? 2.2 : 2.8}s" begin="${-k * (li ? 0.73 : 0.93)}s" repeatCount="indefinite"/></g>`).join("")).join("");
+    }).join("");
+    gProj.innerHTML = L;
+  }
   function drawBananas(s) {
     gBan.innerHTML = (s.bananas || []).map((c) => `<g transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g>`).join("");
   }
@@ -413,6 +425,13 @@ export function gameScreen(code) {
             floatText(x2, y2, `¡${ev.to}!`, "#7ff6ff");
             banner(`Casilla ${ev.to}`, { icon: "📍", color: "#7ff6ff", sub: `${esc(name(s, u))} cayó aquí por el remolino`, ms: 1600 });
             await sleep(1300);
+          } else if (ev.kind === "bomb") {
+            await animTo(gg, x1, y1, x2, y2, 1300, { arc: 420, spin: 1080, scale: (k) => 1 + Math.sin(k * Math.PI) * 0.5 });
+            fx.smoke(...boardToScreen(x2, y2 - 20));
+          } else if (ev.kind === "rain") {
+            sfx.lose();
+            await animTo(gg, x1, y1, x2, y2, 1000, { arc: 260, spin: 720 });
+            fx.smoke(...boardToScreen(x2, y2 - 20));
           } else if (ev.kind === "killed") {
             await animTo(gg, x1, y1, x2, y2, 1100, { arc: 380, spin: 1080, scale: (k) => 1 + Math.sin(k * Math.PI) * 0.6 });
             fx.smoke(...boardToScreen(x2, y2 - 20));
@@ -538,6 +557,31 @@ export function gameScreen(code) {
           break;
         }
         case "coquito": await coquito(work, s, ev); break;
+        case "cocoBomb": await cocoBomb(work, s, ev); break;
+        case "proj": {
+          work.projs = [...(work.projs || []).filter((q) => q.owner !== u), { owner: u, x: ev.x, y: ev.y }];
+          fit(); sfx.throwCoco(); drawProjs(work);
+          banner("¡PROYECTILES!", { icon: "🎯", color: "#ff9a3d", sub: `Quien cruce la fila o columna de ${esc(name(s, u))} retrocede 5`, ms: 1600 });
+          await sleep(1500);
+          break;
+        }
+        case "projEnd":
+          work.projs = (work.projs || []).filter((q) => q.owner !== u); drawProjs(work);
+          break;
+        case "projHit": {
+          const [x, y] = P[ev.cell];
+          sfx.boom(); vibrate([50, 30, 80]); fx.explosion(...boardToScreen(x, y - 30), 0.7);
+          banner("¡LE DIO UN PROYECTIL!", { icon: "🎯", color: "#ff6a3d", sub: `${esc(name(s, u))} retrocede 5`, ms: 1200 });
+          await sleep(900);
+          break;
+        }
+        case "sling": {
+          sfx.throwCoco(); vibrate(60);
+          banner("¡RESORTERA!", { icon: "🏹", color: "#7cff6b", sub: `${esc(name(s, u))} avanza 10 casillas`, ms: 1100 });
+          await sleep(900);
+          break;
+        }
+        case "rain": await coconutRain(work, s, ev); break;
         case "swap":
           sfx.swap();
           if (ev.kind === "boosters") { banner("¡INTERCAMBIO!", { icon: "🎒", color: "#b48cff", sub: `${esc(name(s, ev.a))} ⇄ ${esc(name(s, ev.b))}`, ms: 1200 }); await sleep(1000); }
@@ -664,6 +708,62 @@ export function gameScreen(code) {
     if (ev.b === "estrella") { p.star = 3; sfx.star(); drawTokens(work); fx.sparkle(...scr, 60, "#fff36a"); fx.emojiBurst(...scr, "⭐", 10); banner("¡INVENCIBLE 3 TURNOS!", { icon: "⭐", color: "#ffe36a", ms: 1200 }); await sleep(1100); }
     renderHud(work);
   }
+
+  // Coco con mecha lanzado a un jugador: silbido, explosión y ficha calcinada
+  async function cocoBomb(work, s, ev) {
+    const u = ev.uid, t = ev.target;
+    const [x1, y1] = tokenPos(work, u), [x2, y2] = tokenPos(work, t);
+    focus((x1 + x2) / 2, (y1 + y2) / 2, 18);
+    await sleep(500);
+    sfx.fuse(); sfx.whistle();
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.innerHTML = `<g><text y="22" font-size="70" text-anchor="middle" font-family="Noto Color Emoji">🥥</text><path d="M8 -26 q14 -18 30 -10" stroke="#5a3a1a" stroke-width="5" fill="none"/><circle cx="38" cy="-36" r="9" fill="#ffd23d"><animate attributeName="r" values="6;12;6" dur=".25s" repeatCount="indefinite"/></circle><circle cx="38" cy="-36" r="4" fill="#fff"/></g>`;
+    gFx2.appendChild(g);
+    await animTo(g, x1, y1 - 60, x2, y2 - 30, 1300, { arc: 520, spin: 540 });
+    g.remove();
+    sfx.boom(); flash("#ffb347"); vibrate([80, 40, 120]);
+    shake(vp, 600, 14);
+    fx.explosion(...boardToScreen(x2, y2 - 30), 1.4);
+    fx.smoke(...boardToScreen(x2, y2 - 20));
+    const tg = tokenEl(t);
+    if (tg) tg.style.filter = "brightness(.22) sepia(1) saturate(2.5) hue-rotate(-25deg)";
+    banner("¡BOOM!", { icon: "💣", color: "#ff7a1f", sub: `${esc(name(s, t))} retrocede 30 casillas`, ms: 1500 });
+    await sleep(1400);
+  }
+
+  // Lluvia de cocos: cae en 3 columnas; a quien esté ahí lo manda a la SALIDA
+  const rainEl = el.querySelector("#rainfx");
+  async function coconutRain(work, s, ev) {
+    fit();
+    rainEl.hidden = false;
+    sfx.rain(5); sfx.thunder();
+    banner("¡LLUVIA DE COCOS!", { icon: "🌧️", color: "#9fd8ff", sub: "¡Cuidado con las columnas!", ms: 1600 });
+    await sleep(1500);
+    const cols = ev.cols || [], hits = ev.hits || [];
+    const runs = cols.map((c, i) => new Promise((res) => setTimeout(async () => {
+      const X = (c - 1) * U + M + U / 2;
+      const col = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      col.setAttribute("x", X - 45); col.setAttribute("y", 0); col.setAttribute("width", 90); col.setAttribute("height", BH);
+      col.setAttribute("fill", "#bfe6ff"); col.setAttribute("opacity", ".18"); gFx.appendChild(col);
+      sfx.whistle();
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.innerHTML = `<g><text y="24" font-size="80" text-anchor="middle" font-family="Noto Color Emoji">🥥</text></g>`;
+      gFx2.appendChild(g);
+      const victims = hits.filter((h2) => work.players[h2] && cellPosOf(work.players[h2].pos)[0] === c);
+      await animTo(g, X, -150, X, BH - M, 1300, { spin: 720 });
+      g.remove();
+      sfx.splat();
+      victims.forEach((v) => { const [vx, vy] = tokenPos(work, v); sfx.boom(); fx.explosion(...boardToScreen(vx, vy - 30), 1); floatText(vx, vy, "¡A LA SALIDA!", "#ff5a3d"); });
+      setTimeout(() => col.remove(), 400);
+      res();
+    }, i * 450)));
+    await Promise.all(runs);
+    await sleep(900);
+    banner(hits.length ? "¡COCOTAZO DEL CIELO!" : "Se salvaron todos", { icon: hits.length ? "🥥" : "😅", color: "#ffd23d", sub: hits.length ? `${hits.map((x) => esc(name(s, x))).join(", ")} vuelve${hits.length > 1 ? "n" : ""} a la SALIDA` : "", ms: 1300 });
+    await sleep(1200);
+    rainEl.hidden = true;
+  }
+  const cellPosOf = (n) => (n > 0 && GRID[n] ? GRID[n] : [-1, -1]);
 
   async function coquito(work, s, ev) {
     const u = ev.uid;
@@ -938,6 +1038,23 @@ export function gameScreen(code) {
       pickMode = (cell) => { cancelPick(); act({ type: "use", booster: "banana", cell }); };
       return;
     }
+    if (k === "cocoDir") {
+      const s = latest;
+      const list = s.order.filter((u) => u !== myUid && s.players[u]);
+      const content = h(`<div class="col gap"><div class="m-title"><span class="e">💣</span> ¿A quién le lanzas el coco?</div><div class="small muted" style="text-align:center">Explota y lo manda 30 casillas atrás</div><div class="pick-list">${list.map((u) => { const st = s.players[u].star > 0; return `<button class="pick" data-u="${u}" ${st ? "disabled" : ""}>${pawnIcon(s.players[u].pawn, 46, 60)}${esc(s.players[u].name)}<span class="small muted">${st ? "⭐ inmune" : "casilla " + s.players[u].pos}</span></button>`; }).join("")}</div><button class="btn ghost sm" id="nx">Cancelar</button></div>`);
+      const m = modal(content, { closable: true });
+      content.querySelector("#nx").onclick = () => m.close();
+      content.querySelectorAll(".pick").forEach((b) => b.onclick = () => { m.close(); act({ type: "use", booster: "cocoDir", target: b.dataset.u }); });
+      return;
+    }
+    if (k === "resortera") {
+      confirmBox("¿Usar la resortera? Avanzas 10 casillas y se acaba tu tiro.", "¡Fuego!", "No").then((y) => y && act({ type: "use", booster: k }));
+      return;
+    }
+    if (k === "proyectil") {
+      confirmBox("¿Disparar proyectiles? Quien cruce tu fila o tu columna antes de tu próximo turno retrocede 5.", "¡Disparar!", "No").then((y) => y && act({ type: "use", booster: k }));
+      return;
+    }
     if (k === "coquito") {
       confirmBox(`¿Lanzar el coquito? Todos los que estén en tu misma fila o columna vuelven a la SALIDA.`, "¡Lanzar!", "No").then((y) => y && act({ type: "use", booster: k }));
       return;
@@ -1053,7 +1170,7 @@ export function gameScreen(code) {
         try { await playEvents(shown, s); } catch (e) { console.error(e); }
       }
       shown = s;
-      drawTokens(s); drawBananas(s);
+      drawTokens(s); drawBananas(s); drawProjs(s);
     }
     busy = false;
     if (settings.autoZoom && !userCam) fit();
@@ -1093,6 +1210,7 @@ export function gameScreen(code) {
       }
       addCoins(coins);
       if (won) award("primera_victoria");
+      if (won) addTrophy(s.theme).then((t) => t && setTimeout(() => { sfx.win(); banner(`¡ESTATUILLA: ${t.name}!`, { icon: t.icon, color: "#ffd23d", sub: "Mírala en Logros", ms: 2600 }); }, 2800));
       if (won && vsBots) award("vence_maquina");
       const st = (app.profile && app.profile.stats) || {};
       if ((st.played || 0) + 1 >= 20) award("veterano");
@@ -1289,7 +1407,7 @@ export function gameScreen(code) {
     }
     if (r.state) {
       const s = norm(r.state);
-      if (!shown) { shown = s; latest = s; loadBoard(s.theme); stampPhase(s); drawTokens(s); drawBananas(s); renderHud(s); showQuestion(s); }
+      if (!shown) { shown = s; latest = s; loadBoard(s.theme); stampPhase(s); drawTokens(s); drawBananas(s); drawProjs(s); renderHud(s); showQuestion(s); }
       else enqueue(s);
     }
     if (shown && !busy) renderHud(shown);

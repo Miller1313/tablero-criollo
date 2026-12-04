@@ -4,7 +4,7 @@ import { app, levelFromXp } from "../store.js";
 import { pawnIcon } from "../render/pawns.js";
 import { jungleBg, topBar } from "./common.js";
 import { homeScreen } from "./home.js";
-import { ACHIEVEMENTS, wallet } from "../game/progress.js";
+import { ACHIEVEMENTS, wallet, TROPHIES } from "../game/progress.js";
 
 export async function recordsScreen() {
   const prof = (await backend.getProfile(app.user.uid).catch(() => null)) || app.profile || {};
@@ -32,6 +32,8 @@ export async function recordsScreen() {
         <div class="glass stat"><b>${s.coquitos || 0}</b><span>Rivales eliminados 🥥</span></div>
         <div class="glass stat"><b style="color:#ffd23d">${wallet().coins}</b><span>Monedas 🪙</span></div>
       </div>
+      <div class="glass col" style="padding:10px 12px;gap:6px"><b class="small">ESTATUILLAS · ${Object.keys(TROPHIES).filter((k) => prof.trophies && prof.trophies[k]).length}/${Object.keys(TROPHIES).length} <span class="muted">(gana en cada paisaje para conseguirlas)</span></b>
+        <div class="trophy-grid">${Object.entries(TROPHIES).map(([k, t]) => { const n = (prof.trophies && prof.trophies[k]) || 0; return `<div class="trophy ${n ? "on" : ""}"><div class="statue"><span class="e">${t.icon}</span></div><div class="base"></div><small>${esc(t.name)}</small>${n > 1 ? `<b>×${n}</b>` : ""}</div>`; }).join("")}</div></div>
       <div class="glass col" style="padding:10px 12px;gap:6px"><b class="small">LOGROS · ${ACHIEVEMENTS.filter((a) => prof.ach && prof.ach[a.id]).length}/${ACHIEVEMENTS.length} <span class="muted">(cada uno da +25 🪙)</span></b>
         <div class="ach-grid">${ACHIEVEMENTS.map((a) => `<div class="ach ${prof.ach && prof.ach[a.id] ? "on" : ""}"><span class="e">${a.icon}</span><div><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div></div>`).join("")}</div></div>
     </div>
