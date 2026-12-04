@@ -404,36 +404,8 @@ function autoDecor() {
 }
 
 function scenery() {
-  const I = TH.icons;
-  const [p1, p2, p3, rim] = TH.pond;
-  if (ANCHORS) {
-    const A = ANCHORS;
-    return `${pond(gx(A.pond[0]), gy(A.pond[1]))}
-    ${bigFeature(gx(A.feature[0]), gy(A.feature[1]))}
-    ${deck(gx(A.deckT[0]), gy(A.deckT[1]), "T")}
-    ${deck(gx(A.deckP[0]), gy(A.deckP[1]), "P")}
-    ${autoDecor()}`;
-  }
-  return `
-  <g>
-    <ellipse cx="${gx(14.55)}" cy="${gy(2)}" rx="98" ry="118" fill="#0f3e2a" opacity=".6" transform="translate(6 10)" filter="url(#castS)"/>
-    <ellipse cx="${gx(14.55)}" cy="${gy(2)}" rx="98" ry="118" fill="${rim}"/>
-    <ellipse cx="${gx(14.55)}" cy="${gy(2)}" rx="86" ry="106" fill="url(#pondT)" filter="url(#water)"/>
-    <text x="${gx(14.55) - 46}" y="${gy(2) + 40}" font-size="34" font-family="Noto Color Emoji">${I.p1}</text>
-    <text x="${gx(14.55) + 4}" y="${gy(2) - 26}" font-size="30" font-family="Noto Color Emoji">${I.p2}</text>
-  </g>
-  ${bigFeature(gx(18.6), gy(10.2))}
-  ${deck(gx(6.5), gy(2.4), "T")}
-  ${deck(gx(14.6), gy(10.6), "P")}
-  ${tree(gx(1), gy(9.3), .95, I.P)}${tree(gx(1.1), gy(12.6), .8, I.T)}
-  ${tree(gx(4.6), gy(7.9), .6, I.F)}${tree(gx(1.6), gy(7.9), .8, I.P)}${rock(gx(5.7), gy(8.1), .6)}${tree(gx(7.3), gy(8.2), .7, I.T)}${tree(gx(3.1), gy(7.8), .55, I.L)}
-  ${tree(gx(12.2), gy(16.3), .95, I.P)}${tree(gx(13.4), gy(15.6), .7, I.L)}
-  ${tree(gx(16.5), gy(16.2), .9, I.P)}${tree(gx(18.6), gy(15.9), .75, I.T)}
-  ${rock(gx(14.8), gy(15.4), .8)}
-  ${tree(gx(19.6), gy(5.35), .6, I.F)}${rock(gx(20.5), gy(5.15), .5)}
-  ${tree(gx(7.6), gy(16.0), .55, I.F)}
-  ${tree(gx(6.4), gy(7.9), .5, I.A)}
-  `;
+  if (ANCHORS) return `${deck(gx(ANCHORS.deckT[0]), gy(ANCHORS.deckT[1]), "T")}${deck(gx(ANCHORS.deckP[0]), gy(ANCHORS.deckP[1]), "P")}`;
+  return `${deck(gx(6.5), gy(2.4), "T")}${deck(gx(14.6), gy(10.6), "P")}`;
 }
 
 export function buildBoardSVG(fontCss = "", theme = "selva") {
@@ -452,8 +424,8 @@ export function buildBoardSVG(fontCss = "", theme = "selva") {
   <linearGradient id="rockG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9088"/><stop offset=".5" stop-color="#6e655e"/><stop offset="1" stop-color="#3e3832"/></linearGradient>
   <clipPath id="fieldClip"><rect x="0" y="0" width="${BW}" height="${BH}"/></clipPath>
   <radialGradient id="tunnelGlow" cx=".5" cy=".9" r=".7"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
-  <rect x="-200" y="-200" width="${BW + 400}" height="${BH + 400}" fill="${TH.ground}" filter="url(#grass)"/>
-  ${groundDecor()}
+  <rect x="0" y="0" width="${BW}" height="${BH}" fill="${TH.ground}"/>
+  ${TH.scene ? `<image href="${TH.scene}" x="0" y="0" width="${BW}" height="${BH}" preserveAspectRatio="xMidYMid slice"/>` : ""}
   ${islands()}
   ${scen}
   ${road()}
