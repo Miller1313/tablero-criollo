@@ -563,3 +563,10 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
 .h4-num { font-size: 3.8vh; }
 .scroll-page .topbar { position: sticky; top: 0; z-index: 3; background: rgba(6, 22, 12, .92); border-radius: 0 0 14px 14px; padding: 6px 8px; margin: -6px -6px 10px; }
 .page.scroll-page { top: calc(var(--u) * 14); padding-top: 6px; }
+
+/* v1.4: el tablero se funde con el paisaje */
+.game .board-vp { overflow: visible !important; }
+.game .board-vp > svg.ov { overflow: visible; }
+.game-fg { position: absolute; inset: 0; z-index: 4; pointer-events: none; background-size: cover; background-position: center 30%;
+  -webkit-mask-image: radial-gradient(ellipse 128px 46% at 0 100%, #000 45%, transparent 100%), radial-gradient(ellipse 100px 40% at 100% 100%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(ellipse 128px 46% at 0 100%, #000 45%, transparent 100%), radial-gradient(ellipse 100px 40% at 100% 100%, #000 40%, transparent 100%); }
