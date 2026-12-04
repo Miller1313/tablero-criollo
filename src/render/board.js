@@ -458,7 +458,7 @@ export function boardImage(theme = "selva") {
     const img = new Image();
     img.decoding = "async";
     img.onload = () => res(img.src);
-    img.onerror = () => res(rasterize(theme));
+    img.onerror = () => res(`boards/${theme}.jpg`);
     img.src = `boards/${theme}.jpg`;
   });
   return cache[theme];
