@@ -116,11 +116,13 @@ function tile(n) {
   if (t === "v") {
     num = `<text x="${x}" y="${y + 17}" text-anchor="middle" font-family="Archivo Black" font-size="${two ? 38 : 46}" fill="${numFill}" opacity=".92">${n}</text>`;
   } else {
-    num = `<text x="${x}" y="${y - 2}" text-anchor="middle" font-family="Archivo Black" font-size="${two ? 31 : 37}" fill="${numFill}" stroke="${numStroke}" stroke-width="6" paint-order="stroke" stroke-linejoin="round">${n}</text>`;
-    if (ICON[t]) ev = `<text x="${x}" y="${y + 33}" text-anchor="middle" font-size="25" font-family="Noto Color Emoji">${ICON[t]}</text>`;
-    if (t === "X") ev = `<text x="${x}" y="${y + 33}" text-anchor="middle" font-family="Archivo Black" font-size="21" fill="#ffe3f0" stroke="${dk}" stroke-width="4" paint-order="stroke">X$</text>`;
-    if (t === "plus" || t === "minus") ev = `<text x="${x}" y="${y + 32}" text-anchor="middle" font-family="Archivo Black" font-size="20" fill="${t === "plus" ? "#fff8d6" : "#ffe1dc"}" stroke="${dk}" stroke-width="4" paint-order="stroke">${t === "plus" ? "+" : ""}${MON[n]}$</text>`;
-    if (t === "pt") ev = `<circle cx="${x - 14}" cy="${y + 25}" r="10" fill="url(#coinG)" stroke="#7a5200" stroke-width="1.5"/><text x="${x + 8}" y="${y + 32}" text-anchor="middle" font-family="Archivo Black" font-size="20" fill="#f0ffe8" stroke="${dk}" stroke-width="4" paint-order="stroke">+${PTS[n]}</text>`;
+    // casillas especiales: icono grande en el centro y el número en una etiqueta arriba
+    const bw = two ? 40 : 32;
+    num = `<rect x="${x - h + 3}" y="${y - h + 3}" width="${bw}" height="25" rx="12" fill="#000" fill-opacity=".5"/><text x="${x - h + 3 + bw / 2}" y="${y - h + 23}" text-anchor="middle" font-family="Archivo Black" font-size="19" fill="#fff">${n}</text>`;
+    if (ICON[t]) ev = `<text x="${x + 4}" y="${y + 33}" text-anchor="middle" font-size="46" font-family="Noto Color Emoji">${ICON[t]}</text>`;
+    if (t === "X") ev = `<text x="${x + 6}" y="${y + 30}" text-anchor="middle" font-family="Archivo Black" font-size="34" fill="#fff" stroke="${dk}" stroke-width="6" paint-order="stroke">X$</text>`;
+    if (t === "plus" || t === "minus") ev = `<text x="${x + 4}" y="${y + 30}" text-anchor="middle" font-family="Archivo Black" font-size="${Math.abs(MON[n]) >= 10 ? 27 : 32}" fill="${t === "plus" ? "#fff8d6" : "#ffe1dc"}" stroke="${dk}" stroke-width="6" paint-order="stroke">${t === "plus" ? "+" : "−"}${Math.abs(MON[n])}$</text>`;
+    if (t === "pt") ev = `<circle cx="${x - 12}" cy="${y + 16}" r="17" fill="url(#coinG)" stroke="#7a5200" stroke-width="2"/><text x="${x - 12}" y="${y + 23}" text-anchor="middle" font-family="Archivo Black" font-size="18" fill="#7a5200">★</text><text x="${x + 20}" y="${y + 28}" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#f0ffe8" stroke="${dk}" stroke-width="6" paint-order="stroke">+${PTS[n]}</text>`;
   }
   return `<g>
   <rect x="${x - h + 6}" y="${y - h + 12}" width="${s}" height="${s}" rx="${r}" fill="#0b1f08" opacity=".55" filter="url(#castS)"/>
