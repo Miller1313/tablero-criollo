@@ -110,7 +110,7 @@ export function gameScreen(code) {
   function vpSize() { return [vp.clientWidth, vp.clientHeight]; }
   // El tablero se dibuja en un lienzo del tamaño de la pantalla (sin capas gigantes = sin parpadeos)
   let view = { s: 1, x: 0, y: 0 }, camAnim = 0, cvW = 0, cvH = 0, AX = 1;
-  const DPR = Math.min(1.5, window.devicePixelRatio || 1);
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
   // El lienzo cubre todo el ancho de la pantalla (el suelo del tablero se funde con el paisaje a los lados)
   let cvL = 0, boardSrc = null, groundRGB = null, sceneImg = null, sceneRect = null, fitCam = null;
   function paint() {
@@ -134,7 +134,8 @@ export function gameScreen(code) {
           const nw = sceneImg.naturalWidth, nh = sceneImg.naturalHeight, r = nw / nh;
           const x0 = -(vp.offsetLeft || 0), W0 = PW, H0 = hh;
           let sw = W0, sh = W0 / r; if (sh < H0) { sh = H0; sw = H0 * r; }
-          const sx = x0 + (W0 - sw) / 2, sy = (H0 - sh) * 0.35;
+          sw *= 1.25; sh *= 1.25;
+          const sx = x0 + (W0 - sw) / 2, sy = (H0 - sh) / 2;
           const fs = fitCam.s;
           sceneRect = { x: (sx - fitCam.x) / (fs * AX), y: (sy - fitCam.y) / fs, w: sw / (fs * AX), h: sh / fs };
         }
@@ -201,7 +202,7 @@ export function gameScreen(code) {
     const [w, hh] = vpSize();
     const bw = BW * cam.s * AX, bh = BH * cam.s;
     cam.x = bw <= w ? (w - bw) / 2 : Math.min(0, Math.max(w - bw, cam.x));
-    cam.y = bh <= hh ? hh - bh - 4 : Math.min(0, Math.max(hh - bh, cam.y));
+    cam.y = bh <= hh ? (hh - bh) / 2 : Math.min(0, Math.max(hh - bh, cam.y));
   }
   // Tablero inclinado (3D): se inclina hacia atrás desde el borde de abajo, como una mesa vista de frente
   let TILT = 0, PERS = 1000;
@@ -233,7 +234,7 @@ export function gameScreen(code) {
     const [w, hh] = vpSize();
     // el tablero se estira a lo ancho (hasta 45%) para aprovechar la pantalla
     AX = Math.max(1, Math.min(1.45, (w / hh) / (BW / BH)));
-    fitS = Math.min(w / (BW * AX), hh * 0.82 / BH);
+    fitS = Math.min(w / (BW * AX), hh / BH);
     cam.s = fitS; clampCam(); sceneRect = null; fitCam = { ...cam }; applyCam(mode); userCam = false;
     refreshTokens();
   }
