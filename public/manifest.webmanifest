@@ -1,0 +1,11 @@
+{
+  "name": "Cocotazo",
+  "short_name": "Cocotazo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07170c",
+  "theme_color": "#07170c",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}
