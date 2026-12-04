@@ -86,7 +86,7 @@ export function gameScreen(code) {
   const vp = el.querySelector(".board-vp"), cv = vp.querySelector(".bcv"), ov = vp.querySelector("svg");
   const ctx2 = cv.getContext("2d", { alpha: false });
   const gTok = ov.querySelector(".g-tokens"), gFx = ov.querySelector(".g-fx"), gFx2 = ov.querySelector(".g-fx2"), gBan = ov.querySelector(".g-bananas");
-  let boardImg = null, boardReady = false;
+  let boardImg = null, boardReady = false, boardLoaded = false;
   let shown = null;          // estado que se está mostrando
   let latest = null;         // último estado recibido
   let busy = false;          // animando
@@ -1145,7 +1145,10 @@ export function gameScreen(code) {
 
   // ---------- arranque ----------
   backend.setPresence(code, myUid);
-  const unsub = backend.watchRoom(code, (r) => {
+  // (se procesa después de montar la pantalla: Firebase a veces responde al instante)
+  const unsub = backend.watchRoom(code, (r) => queueMicrotask(() => onRoom(r)));
+  function onRoom(r) {
+    if (!document.body.contains(el)) return;
     room = r;
     if (!r) { toast("La sala se cerró"); homeScreen(); return; }
     if (r.state && shown && r.state.gid && r.state.gid !== shown.gid) {
@@ -1160,7 +1163,7 @@ export function gameScreen(code) {
       else enqueue(s);
     }
     if (shown && !busy) renderHud(shown);
-  });
+  }
 
   show(el, () => {
     unsub && unsub(); offVoice(); closeQuestion(); clearInterval(timerIv); unsubChat && unsubChat();
@@ -1171,7 +1174,6 @@ export function gameScreen(code) {
   });
   unmountFx = mountFx(document.body);
   requestAnimationFrame(() => fit(null));
-  let boardLoaded = false;
   function loadBoard(theme) {
     if (boardLoaded) return;
     boardLoaded = true;
