@@ -109,12 +109,12 @@ function faceHtml(n, cls) {
   return `<div class="dface ${cls}">${Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[n].includes(i + 1) ? "p" : ""} ${n === 1 ? "one" : ""}"></i>`).join("")}</div>`;
 }
 
-export function rollDice3D(value, { who = "", color = "#e8283a", bonus = 0 } = {}) {
+export function rollDice3D(value, { who = "", color = "#e8283a", bonus = 0, skin = "clasico" } = {}) {
   if (!layer) return Promise.resolve();
   const wrap = h(`<div class="dice-stage">
     <div class="dice-who">${who}</div>
     <div class="dice-shadow"></div>
-    <div class="dice-move"><div class="dice-cube" style="--pip:${color}">
+    <div class="dice-move"><div class="dice-cube skin-${skin}" style="--pip:${color}">
       ${faceHtml(1, "f1")}${faceHtml(6, "f6")}${faceHtml(2, "f2")}${faceHtml(5, "f5")}${faceHtml(3, "f3")}${faceHtml(4, "f4")}
     </div></div>
     <div class="dice-result"></div>
