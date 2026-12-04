@@ -58,6 +58,22 @@ export const sfx = {
     noise(0.05, 2.2, { vol: 0.7, freq: 400, q: 0.4, type: "lowpass", sweep: 0.15 });
     noise(0.4, 1.6, { vol: 0.45, freq: 160, q: 0.5, type: "lowpass" });
   },
+  emo(e) {
+    switch (e) {
+      case "😂": case "🤣": for (let i = 0; i < 6; i++) { tone(520 - i * 18, i * 0.13, 0.09, { type: "triangle", vol: 0.16, slide: 0.8 }); noise(i * 0.13, 0.05, { vol: 0.08, freq: 1500, q: 2 }); } break;
+      case "😡": tone(90, 0, 0.6, { type: "sawtooth", vol: 0.18, slide: 1.3 }); noise(0, 0.6, { vol: 0.15, freq: 300, q: 1 }); break;
+      case "😱": tone(500, 0, 0.7, { type: "sawtooth", vol: 0.08, slide: 2.6 }); noise(0, 0.7, { vol: 0.15, freq: 2500, q: 1, sweep: 2 }); break;
+      case "😎": tone(392, 0, 0.25, { type: "triangle", vol: 0.12 }); tone(494, 0.12, 0.25, { type: "triangle", vol: 0.12 }); tone(587, 0.24, 0.45, { type: "triangle", vol: 0.12 }); break;
+      case "🥥": tone(180, 0, 0.12, { vol: 0.35, slide: 0.5 }); noise(0, 0.08, { vol: 0.35, freq: 900, q: 1 }); tone(1200, 0.12, 0.25, { type: "sine", vol: 0.08, slide: 1.5 }); break;
+      case "🔥": noise(0, 0.8, { vol: 0.25, freq: 600, q: 0.8, sweep: 3 }); for (let i = 0; i < 6; i++) noise(0.1 + i * 0.1, 0.02, { vol: 0.25, freq: 3000, q: 3 }); break;
+      case "👏": for (let i = 0; i < 6; i++) noise(i * 0.14 + Math.random() * 0.03, 0.05, { vol: 0.45, freq: 1800, q: 1.2 }); break;
+      case "😭": for (let i = 0; i < 3; i++) tone(700 - i * 60, i * 0.35, 0.32, { type: "sine", vol: 0.12, slide: 0.6 }); break;
+      case "💩": tone(70, 0, 0.5, { type: "sawtooth", vol: 0.2, slide: 0.8 }); noise(0, 0.5, { vol: 0.15, freq: 180, q: 3 }); break;
+      case "🙏": [784, 988, 1175].forEach((f, i) => tone(f, i * 0.1, 0.8, { type: "sine", vol: 0.08 })); break;
+      case "😴": noise(0, 0.9, { vol: 0.15, freq: 250, q: 1, sweep: 0.6 }); noise(1.0, 0.8, { vol: 0.12, freq: 400, q: 1, sweep: 1.5 }); break;
+      default: tone(520, 0, 0.08, { type: "sine", vol: 0.2, slide: 1.8 });
+    }
+  },
   pop() { tone(520, 0, 0.08, { type: "sine", vol: 0.2, slide: 1.8 }); tone(900, 0.06, 0.08, { type: "triangle", vol: 0.12 }); },
   click() { tone(660, 0, 0.06, { type: "triangle", vol: 0.15 }); },
   dice() {
