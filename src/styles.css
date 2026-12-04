@@ -574,3 +574,18 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
 .game-fg { display: none !important; }
 
 .game .board-vp { left: 40px !important; right: 40px !important; inset: 0 40px 0 40px !important; }
+
+/* lluvia de cocos */
+.rainfx { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; background: linear-gradient(rgba(20,40,70,.45), rgba(10,20,40,.25)); animation: fadeIn .5s both; }
+.rainfx::before, .rainfx::after { content: ""; position: absolute; inset: -50% -10% 0 -10%; background-image: repeating-linear-gradient(105deg, transparent 0 14px, rgba(200,230,255,.45) 14px 15px, transparent 15px 34px); animation: rainfall .45s linear infinite; }
+.rainfx::after { background-image: repeating-linear-gradient(100deg, transparent 0 22px, rgba(220,240,255,.3) 22px 23px, transparent 23px 47px); animation-duration: .7s; }
+@keyframes rainfall { from { transform: translateY(0); } to { transform: translateY(50%); } }
+.rain-tag { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2; font-family: "Archivo Black"; color: #dff2ff; font-size: 16px; letter-spacing: 2px; text-shadow: 0 0 12px #3a9aff, 0 2px 0 #000; white-space: nowrap; }
+/* estatuillas */
+.trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.trophy { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: .35; filter: grayscale(1); text-align: center; }
+.trophy.on { opacity: 1; filter: none; }
+.trophy .statue { width: 54px; height: 54px; border-radius: 50% 50% 40% 40%; display: grid; place-items: center; font-size: 30px; background: radial-gradient(circle at 35% 30%, #fff6c4, #ffd23d 40%, #b8860b 80%); box-shadow: inset -4px -6px 10px rgba(90,50,0,.5), 0 4px 10px rgba(0,0,0,.4); }
+.trophy .base { width: 62px; height: 12px; border-radius: 4px; background: linear-gradient(#6b3a1c, #3a1f0e); box-shadow: 0 3px 6px rgba(0,0,0,.4); margin-top: -4px; }
+.trophy small { font-size: 10px; line-height: 1.1; }
+.trophy b { font-size: 11px; color: #ffd23d; }
