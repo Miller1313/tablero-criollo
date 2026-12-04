@@ -4,6 +4,10 @@ import { initBackend, backend } from "./net/backend.js";
 import { app } from "./store.js";
 import { loginScreen } from "./screens/login.js";
 import { homeScreen } from "./screens/home.js";
+import { listenInvites } from "./screens/friends.js";
+import { injectDiceCss } from "./data/dice.js";
+import { checkUpdate } from "./net/update.js";
+injectDiceCss();
 
 async function boot() {
   const root = document.getElementById("app");
@@ -22,6 +26,8 @@ async function boot() {
     if (prof.name) app.user.name = prof.name;
     app.profile = prof;
     homeScreen();
+    listenInvites();
+    if (!window.__updChecked) { window.__updChecked = true; setTimeout(() => checkUpdate(false), 4000); }
   });
 }
 
