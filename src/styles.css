@@ -572,3 +572,5 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
   mask-image: radial-gradient(ellipse 128px 46% at 0 100%, #000 45%, transparent 100%), radial-gradient(ellipse 100px 40% at 100% 100%, #000 40%, transparent 100%); }
 
 .game-fg { display: none !important; }
+
+.game .board-vp { left: 40px !important; right: 40px !important; inset: 0 40px 0 40px !important; }
