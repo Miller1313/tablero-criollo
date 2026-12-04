@@ -43,6 +43,7 @@ if (fs.existsSync(mainDir)) {
 
 import android.content.Context;
 import android.media.AudioManager;
+import android.view.WindowManager;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -50,6 +51,7 @@ public class MainActivity extends BridgeActivity {
   public void onResume() {
     super.onResume();
     try {
+      getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
       getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
       AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
       am.setSpeakerphoneOn(true);
