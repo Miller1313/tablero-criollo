@@ -13,7 +13,7 @@ export async function recordsScreen() {
   const lv = levelFromXp(s.xp || 0);
   const played = s.played || 0, won = s.won || 0;
   const pct = played ? Math.round((won / played) * 100) : 0;
-  const el = h(`<div>${jungleBg()}<div class="page">
+  const el = h(`<div>${jungleBg()}<div class="page scroll-page">
     <div class="glass col" style="flex:.8;padding:14px;align-items:center;justify-content:center;gap:8px">
       ${pawnIcon(prof.pawn || { id: "rubi" }, 100, 130)}
       <div class="title-font" style="font-size:calc(var(--u)*4.4)">${esc(app.user.name)}</div>

@@ -7,7 +7,7 @@ export function loginScreen() {
   const el = h(`<div>${jungleBg(false)}<div class="veil soft"></div>
     <div class="center-col"><div class="row gap" style="gap:4vw;align-items:center">
       <div class="col" style="align-items:center;gap:8px">
-        <div class="logo-wrap">${logoFull(330)}</div>
+        <div class="logo-wrap"><img src="logo.png" alt="Cocotazo" style="width:min(30vw,300px);max-height:52vh;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))"></div>
         <div class="small" style="text-align:center;color:#fff;text-shadow:0 2px 6px #000">El juego de mesa para jugar<br>con tus panas desde cualquier ciudad</div>
         ${isLocalMode() ? `<div class="small" style="color:#ffb98a;text-align:center;max-width:240px">Modo de prueba local: falta pegar la configuración de Firebase</div>` : ""}
       </div>

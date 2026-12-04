@@ -35,8 +35,6 @@ export function showManual() {
       <div class="man-cards">${CARDS.map((c) => `<div><span class="e">${c.icon}</span> ${c.text}</div>`).join("")}</div>
       <div class="man-h">TIEMPO DE SAQUEO</div>
       <div class="man-cards">${Object.values(LOOTS).map((l) => `<div><span class="e">${l.icon}</span> ${l.name}</div>`).join("")}</div>
-      <div class="man-h">CRÉDITOS DE FOTOS</div>
-      <div class="man-cards">${PHOTO_CREDITS.map(([a, b, c]) => `<div>📷 ${a}: ${b} (${c}, Wikimedia Commons)</div>`).join("")}</div>
       <div class="man-h">BOTONES</div>
       <div class="man-cards">${BTNS.map(([i, t]) => `<div><span class="e">${i}</span> ${t}</div>`).join("")}</div>
     </div>

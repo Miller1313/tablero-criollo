@@ -18,30 +18,31 @@ export function homeScreen() {
   const p = app.profile || {};
   const st = p.stats || {};
   const lv = levelFromXp(st.xp || 0);
-  const el = h(`<div class="home3">
-    <div class="h3-bg">${jungleBg(false, "home")}<div class="h3-photo"></div><div class="h3-shade"></div></div>
-    <div class="h3-top">
-      <button class="h3-prof" id="b-prof">
-        <span class="h3-av">${pawnIcon(p.pawn || { id: "rubi" }, 44, 56)}</span>
-        <span class="h3-pi"><b>${esc(app.user.name)}</b><small>Nivel ${lv.level}</small><span class="h3-xp"><i style="width:${Math.round(lv.progress * 100)}%"></i></span></span>
-      </button>
-      <span class="grow"></span>
-      <button class="h3-coins" id="b-coins"><span class="h3-coin">$</span><b id="coins">${wallet().coins.toLocaleString("es")}</b><span class="h3-plus">+</span></button>
-      <button class="h3-gear" id="b-set" aria-label="Ajustes"><span class="e">⚙️</span></button>
-    </div>
-    <div class="h3-center">
-      <img class="h3-logo" src="logo.png" alt="Cocotazo">
-      <div id="resume"></div>
-      <button class="h3-play" id="b-play"><span class="tri"></span>JUGAR</button>
-    </div>
-    <div class="h3-bottom">
-      <button class="h3-btn" id="b-shop"><span class="e">🏪</span>TIENDA</button>
-      <button class="h3-btn" id="b-rec"><span class="e">🏆</span>LOGROS</button>
-      <button class="h3-btn" id="b-rank"><span class="e">📊</span>RANKING</button>
-      <button class="h3-btn" id="b-ev"><span class="e">📅</span>EVENTOS</button>
-      <button class="h3-btn" id="b-fr"><span class="e">👥</span>AMIGOS</button>
+  // La pantalla de inicio es la imagen tal cual; encima van zonas táctiles en cada botón dibujado
+  const pct = (x, y, w, hh) => `left:${(x / 16.72).toFixed(2)}%;top:${(y / 9.41).toFixed(2)}%;width:${(w / 16.72).toFixed(2)}%;height:${(hh / 9.41).toFixed(2)}%`;
+  const ach = Object.keys(p.ach || {}).length;
+  const el = h(`<div class="home4">
+    <div class="h4-side" style="background-image:url(bg/home_art.jpg)"></div>
+    <div class="h4-art">
+      <img src="bg/home_art.jpg" alt="">
+      <button class="hs" id="b-prof" style="${pct(50, 20, 410, 110)}" aria-label="Perfil"></button>
+      <div class="h4-name" style="${pct(182, 32, 255, 80)}"><b>${esc(app.user.name)}</b><small>Nivel ${lv.level}</small><span class="h4-xp"><i style="width:${Math.round(lv.progress * 100)}%"></i></span></div>
+      <div class="h4-av" style="${pct(68, 28, 95, 95)}">${pawnIcon(p.pawn || { id: "rubi" }, 40, 52)}</div>
+      <div class="h4-num" style="${pct(918, 38, 125, 46)}" id="coins">${wallet().coins.toLocaleString("es")}</div>
+      <div class="h4-num" style="${pct(1250, 38, 110, 46)}">${ach}</div>
+      <button class="hs round" id="b-coins" style="${pct(840, 25, 285, 75)}" aria-label="Monedas"></button>
+      <button class="hs round" id="b-gems" style="${pct(1165, 25, 280, 75)}" aria-label="Logros"></button>
+      <button class="hs round" id="b-set" style="${pct(1543, 22, 95, 95)}" aria-label="Ajustes"></button>
+      <div id="resume" class="h4-resume"></div>
+      <button class="hs pill" id="b-play" style="${pct(530, 545, 615, 160)}" aria-label="Jugar"></button>
+      <button class="hs" id="b-shop" style="${pct(178, 742, 228, 150)}" aria-label="Tienda"></button>
+      <button class="hs" id="b-rec" style="${pct(452, 742, 228, 150)}" aria-label="Logros"></button>
+      <button class="hs" id="b-rank" style="${pct(722, 742, 228, 150)}" aria-label="Ranking"></button>
+      <button class="hs" id="b-ev" style="${pct(997, 742, 228, 150)}" aria-label="Eventos"></button>
+      <button class="hs" id="b-fr" style="${pct(1272, 742, 228, 150)}" aria-label="Amigos"></button>
     </div>
   </div>`);
+  el.querySelector("#b-gems").onclick = () => recordsScreen();
   el.querySelector("#b-play").onclick = () => playScreen();
   el.querySelector("#b-prof").onclick = () => pawnScreen();
   el.querySelector("#b-shop").onclick = () => shopScreen();
@@ -51,10 +52,6 @@ export function homeScreen() {
   el.querySelector("#b-ev").onclick = () => eventsBox();
   el.querySelector("#b-fr").onclick = () => friendsScreen();
   el.querySelector("#b-set").onclick = () => settingsScreen();
-  // foto de fondo (si existe)
-  const ph = new Image();
-  ph.onload = () => { const d = el.querySelector(".h3-photo"); if (d) { d.style.backgroundImage = "url(bg/home.jpg)"; d.classList.add("on"); } };
-  ph.src = "bg/home.jpg";
   show(el);
   dailyPopup(el);
   touchProfile();
