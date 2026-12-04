@@ -75,7 +75,7 @@ jobs:
       - name: Publicar en Releases (para descargar desde el teléfono)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.${{ github.run_number }}
-          name: Cocotazo v1.2.${{ github.run_number }}
+          tag_name: v1.3.${{ github.run_number }}
+          name: Cocotazo v1.3.${{ github.run_number }}
           body: APK lista para instalar en Android. Descarga Cocotazo.apk desde el teléfono.
           files: Cocotazo.apk
