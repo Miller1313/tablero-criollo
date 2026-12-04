@@ -136,9 +136,35 @@ export function gameScreen(code) {
     const [w, hh] = vpSize();
     const bw = BW * cam.s * AX, bh = BH * cam.s;
     cam.x = bw <= w ? (w - bw) / 2 : Math.min(0, Math.max(w - bw, cam.x));
-    cam.y = bh <= hh ? (hh - bh) / 2 : Math.min(0, Math.max(hh - bh, cam.y));
+    cam.y = bh <= hh ? (TILT ? hh - bh - 4 : (hh - bh) / 2) : Math.min(0, Math.max(hh - bh, cam.y));
+  }
+  // Tablero inclinado (3D): se inclina hacia atrás desde el borde de abajo, como una mesa vista de frente
+  let TILT = 0, PERS = 1000;
+  function setTilt() {
+    const [, hh] = vpSize();
+    TILT = settings.tilt3d === false ? 0 : 20 * Math.PI / 180;
+    PERS = Math.max(600, hh * 2.3);
+    vp.style.transformOrigin = "50% 100%";
+    vp.style.transform = TILT ? `perspective(${PERS.toFixed(0)}px) rotateX(20deg)` : "";
+  }
+  function vpOrigin() { const r = vp.offsetParent ? vp.offsetParent.getBoundingClientRect() : { left: 0, top: 0 }; return [r.left + vp.offsetLeft, r.top + vp.offsetTop]; }
+  // punto dentro del tablero (sin inclinar) -> pantalla
+  function localToScreen(lx, ly) {
+    const [ox, oy] = vpOrigin(), [w, hh] = vpSize();
+    if (!TILT) return [ox + lx, oy + ly];
+    const x = lx - w / 2, y = ly - hh, f = PERS / (PERS - y * Math.sin(TILT));
+    return [ox + w / 2 + x * f, oy + hh + y * Math.cos(TILT) * f];
+  }
+  // pantalla -> punto dentro del tablero (sin inclinar)
+  function screenToLocal(sx, sy) {
+    const [ox, oy] = vpOrigin(), [w, hh] = vpSize();
+    if (!TILT) return [sx - ox, sy - oy];
+    const X0 = sx - ox - w / 2, Y0 = sy - oy - hh, s = Math.sin(TILT), c = Math.cos(TILT);
+    const y = Y0 * PERS / (PERS * c + Y0 * s), f = PERS / (PERS - y * s);
+    return [X0 / f + w / 2, y + hh];
   }
   function fit(mode = "anim") {
+    setTilt();
     const [w, hh] = vpSize();
     // el tablero se estira a lo ancho (hasta 45%) para aprovechar la pantalla
     AX = Math.max(1, Math.min(1.45, (w / hh) / (BW / BH)));
@@ -155,12 +181,11 @@ export function gameScreen(code) {
     refreshTokens();
   }
   function boardToScreen(x, y) {
-    const r = vp.getBoundingClientRect();
-    return [r.left + cam.x + x * cam.s * AX, r.top + cam.y + y * cam.s];
+    return localToScreen(cam.x + x * cam.s * AX, cam.y + y * cam.s);
   }
   function screenToBoard(cx, cy) {
-    const r = vp.getBoundingClientRect();
-    return [(cx - r.left - cam.x) / (cam.s * AX), (cy - r.top - cam.y) / cam.s];
+    const [lx, ly] = screenToLocal(cx, cy);
+    return [(lx - cam.x) / (cam.s * AX), (ly - cam.y) / cam.s];
   }
   // gestos: arrastrar y pellizcar
   const pts = new Map(); let pinch = null, dragged = false;
@@ -173,12 +198,13 @@ export function gameScreen(code) {
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
       const [bx, by] = screenToBoard(pinch.cx, pinch.cy);
       cam.s = Math.max(fitS, Math.min(1.5, pinch.s * d / pinch.d));
-      const r = vp.getBoundingClientRect();
-      cam.x = pinch.cx - r.left - bx * cam.s * AX; cam.y = pinch.cy - r.top - by * cam.s;
+      const [lx, ly] = screenToLocal(pinch.cx, pinch.cy);
+      cam.x = lx - bx * cam.s * AX; cam.y = ly - by * cam.s;
       clampCam(); applyCam(null); userCam = true; dragged = true;
     } else if (pts.size === 1) {
-      const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
-      if (Math.abs(dx) + Math.abs(dy) > 2) dragged = true;
+      const a = screenToLocal(prev[0], prev[1]), b = screenToLocal(e.clientX, e.clientY);
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      if (Math.abs(e.clientX - prev[0]) + Math.abs(e.clientY - prev[1]) > 2) dragged = true;
       cam.x += dx; cam.y += dy; clampCam(); applyCam(null); if (dragged) userCam = true;
     }
   });
@@ -1223,7 +1249,8 @@ export function gameScreen(code) {
       if (boardReady || !document.body.contains(el)) return;
       boardImg = im; boardReady = true;
       const gc = (THEMES[th] && THEMES[th].ground) || "#3f7f3a";
-      el.style.background = `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
+      const sc = THEMES[th] && THEMES[th].scene;
+      el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
       if (shown) backend.updatePlayer(code, myUid, { ready: shown.gid || "1" }).catch(() => {});
       el.querySelector(".loading")?.remove();
       fit(null);

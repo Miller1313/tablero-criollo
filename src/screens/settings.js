@@ -20,6 +20,7 @@ export function settingsScreen() {
       <div class="set-row"><span><span class="e">🎚️</span> Volumen</span><input type="range" min="0" max="1" step="0.05" value="${settings.volume}" id="vol"></div>
       <div class="set-row"><span><span class="e">📳</span> Vibración</span>${sw("vibrate")}</div>
       <div class="set-row"><span><span class="e">🔍</span> Zoom automático al mover</span>${sw("autoZoom")}</div>
+      <div class="set-row"><span><span class="e">🧊</span> Tablero inclinado (3D)</span>${sw("tilt3d")}</div>
       <div class="set-row"><span><span class="e">✨</span> Efectos especiales</span>${sw("effects")}</div>
     </div>
     <div class="glass col" style="flex:1;padding:12px 20px;gap:10px">
