@@ -128,6 +128,13 @@ export const sfx = {
     for (let i = 0; i < 16; i++) noise(1.2 + i * 0.07, 0.15, { vol: 0.12, freq: 3000 + Math.random() * 4000, q: 2 });
   },
   kill() { tone(1200, 0, 0.25, { type: "square", vol: 0.1, slide: 0.15 }); noise(0, 0.3, { vol: 0.2, freq: 2000, q: 1 }); },
+  whistle() { tone(2400, 0, 1.3, { type: "sine", vol: 0.13, slide: 0.35, attack: 0.05 }); tone(2420, 0, 1.3, { type: "sine", vol: 0.05, slide: 0.36, attack: 0.05 }); noise(0, 1.2, { vol: 0.08, freq: 3000, q: 3, sweep: 0.4 }); },
+  fuse() { for (let i = 0; i < 10; i++) noise(i * 0.07, 0.05, { vol: 0.12, freq: 4000 + Math.random() * 2000, q: 4 }); },
+  rain(sec = 4) {
+    noise(0, sec, { vol: 0.35, freq: 2500, q: 0.4, type: "highpass" });
+    noise(0, sec, { vol: 0.25, freq: 800, q: 0.5 });
+    for (let i = 0; i < sec * 14; i++) noise(Math.random() * sec, 0.03, { vol: 0.12, freq: 3000 + Math.random() * 3000, q: 5 });
+  },
   join() { tone(660, 0, 0.1, { type: "triangle", vol: 0.12 }); tone(990, 0.08, 0.15, { type: "triangle", vol: 0.12 }); },
 };
 
