@@ -42,6 +42,10 @@ const OFFS = [[34, 40], [-30, 40], [34, -2], [-30, -2], [2, 44], [2, -6], [34, 1
 export function gameScreen(code) {
   const myUid = app.user.uid;
   ambient.stop();
+  let wakeLock = null;
+  const keepAwake = () => { try { if (navigator.wakeLock && document.visibilityState === "visible") navigator.wakeLock.request("screen").then((l) => { wakeLock = l; }).catch(() => {}); } catch {} };
+  keepAwake();
+  document.addEventListener("visibilitychange", keepAwake);
   try { localStorage.setItem("ultima_sala", code); } catch {}
   backend.updatePlayer(code, myUid, { online: true }).catch(() => {});
   const el = h(`<div class="game">
@@ -108,7 +112,7 @@ export function gameScreen(code) {
   let view = { s: 1, x: 0, y: 0 }, camAnim = 0, cvW = 0, cvH = 0, AX = 1;
   const DPR = Math.min(1.5, window.devicePixelRatio || 1);
   // El lienzo cubre todo el ancho de la pantalla (el suelo del tablero se funde con el paisaje a los lados)
-  let cvL = 0, boardSrc = null, groundRGB = null, sceneImg = null;
+  let cvL = 0, boardSrc = null, groundRGB = null, sceneImg = null, sceneRect = null, fitCam = null;
   function paint() {
     const [w, hh] = vpSize();
     if (!w || !hh) return;
@@ -124,10 +128,17 @@ export function gameScreen(code) {
     if (boardImg) {
       const bw = BW * view.s * AX, bh = BH * view.s;
       ctx2.imageSmoothingEnabled = true;
-      if (sceneImg && sceneImg.naturalWidth) {
-        const nw = sceneImg.naturalWidth, nh = sceneImg.naturalHeight, k = Math.max(BW / nw, BH / nh);
-        const sw = nw * k * view.s * AX, sh = nh * k * view.s;
-        ctx2.drawImage(sceneImg, view.x + (bw - sw) / 2, view.y + (bh - sh) / 2, sw, sh);
+      if (sceneImg && sceneImg.naturalWidth && fitCam) {
+        // el paisaje cubre toda la pantalla con la vista completa, y se mueve/acerca junto con el tablero
+        if (!sceneRect) {
+          const nw = sceneImg.naturalWidth, nh = sceneImg.naturalHeight, r = nw / nh;
+          const x0 = -(vp.offsetLeft || 0), W0 = PW, H0 = hh;
+          let sw = W0, sh = W0 / r; if (sh < H0) { sh = H0; sw = H0 * r; }
+          const sx = x0 + (W0 - sw) / 2, sy = (H0 - sh) * 0.35;
+          const fs = fitCam.s;
+          sceneRect = { x: (sx - fitCam.x) / (fs * AX), y: (sy - fitCam.y) / fs, w: sw / (fs * AX), h: sh / fs };
+        }
+        ctx2.drawImage(sceneImg, view.x + sceneRect.x * view.s * AX, view.y + sceneRect.y * view.s, sceneRect.w * view.s * AX, sceneRect.h * view.s);
       }
       ctx2.drawImage(boardSrc || boardImg, view.x, view.y, bw, bh);
     }
@@ -155,23 +166,23 @@ export function gameScreen(code) {
   function prepBoard(im) {
     try {
       const iw = im.naturalWidth, ih = im.naturalHeight;
-      const t = document.createElement("canvas"); t.width = 48; t.height = 38;
-      const tc = t.getContext("2d"); tc.drawImage(im, 0, 0, 48, 38);
-      const d = tc.getImageData(0, 0, 48, 38).data; let r = 0, g = 0, b = 0, n = 0;
-      for (let yy = 0; yy < 38; yy++) for (let xx = 0; xx < 48; xx++) {
-        if (!((xx === 2 || xx === 45) && yy >= 2 && yy <= 35) && !((yy === 2 || yy === 35) && xx >= 2 && xx <= 45)) continue;
-        const i = (yy * 48 + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+      if (ih > iw) {
+        // imagen doble: arriba los colores, abajo la transparencia (blanco = visible)
+        const h = Math.round(ih / 2);
+        const c = document.createElement("canvas"); c.width = iw; c.height = h;
+        const x = c.getContext("2d"); x.drawImage(im, 0, 0, iw, h, 0, 0, iw, h);
+        const m = document.createElement("canvas"); m.width = iw; m.height = h;
+        const mx = m.getContext("2d"); mx.drawImage(im, 0, ih - h, iw, h, 0, 0, iw, h);
+        const col = x.getImageData(0, 0, iw, h), md = mx.getImageData(0, 0, iw, h).data, d = col.data;
+        for (let i = 3; i < d.length; i += 4) d[i] = md[i - 3];
+        x.putImageData(col, 0, 0);
+        boardSrc = c;
+        return;
       }
-      groundRGB = [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
-      const c = document.createElement("canvas"); c.width = iw; c.height = ih;
-      const x = c.getContext("2d"); x.drawImage(im, 0, 0);
-      x.globalCompositeOperation = "destination-out";
-      const f = Math.round(iw * 0.03);
-      const side = (x0, y0, x1, y1, rx, ry, rw, rh) => { const gg = x.createLinearGradient(x0, y0, x1, y1); gg.addColorStop(0, "rgba(0,0,0,1)"); gg.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gg; x.fillRect(rx, ry, rw, rh); };
-      side(0, 0, 0, f, 0, 0, iw, f); side(0, ih, 0, ih - f, 0, ih - f, iw, f);
-      side(0, 0, f, 0, 0, 0, f, ih); side(iw, 0, iw - f, 0, iw - f, 0, f, ih);
-      boardSrc = c;
-    } catch { boardSrc = null; groundRGB = null; }
+      boardSrc = null;
+    } catch {
+      try { const iw = im.naturalWidth, h = im.naturalHeight > iw ? Math.round(im.naturalHeight / 2) : im.naturalHeight; const c = document.createElement("canvas"); c.width = iw; c.height = h; c.getContext("2d").drawImage(im, 0, 0, iw, h, 0, 0, iw, h); boardSrc = c; } catch { boardSrc = null; }
+    }
   }
   function applyCam(mode = "anim") {
     cancelAnimationFrame(camAnim);
@@ -190,7 +201,7 @@ export function gameScreen(code) {
     const [w, hh] = vpSize();
     const bw = BW * cam.s * AX, bh = BH * cam.s;
     cam.x = bw <= w ? (w - bw) / 2 : Math.min(0, Math.max(w - bw, cam.x));
-    cam.y = bh <= hh ? (TILT ? hh - bh - 4 : (hh - bh) / 2) : Math.min(0, Math.max(hh - bh, cam.y));
+    cam.y = bh <= hh ? hh - bh - 4 : Math.min(0, Math.max(hh - bh, cam.y));
   }
   // Tablero inclinado (3D): se inclina hacia atrás desde el borde de abajo, como una mesa vista de frente
   let TILT = 0, PERS = 1000;
@@ -222,8 +233,8 @@ export function gameScreen(code) {
     const [w, hh] = vpSize();
     // el tablero se estira a lo ancho (hasta 45%) para aprovechar la pantalla
     AX = Math.max(1, Math.min(1.45, (w / hh) / (BW / BH)));
-    fitS = Math.min(w / (BW * AX), hh / BH);
-    cam.s = fitS; clampCam(); applyCam(mode); userCam = false;
+    fitS = Math.min(w / (BW * AX), hh * 0.82 / BH);
+    cam.s = fitS; clampCam(); sceneRect = null; fitCam = { ...cam }; applyCam(mode); userCam = false;
     refreshTokens();
   }
   function focus(x, y, cells = 9, mode = "anim") {
