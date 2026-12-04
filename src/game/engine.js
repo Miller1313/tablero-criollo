@@ -2,14 +2,15 @@
 // y publica el nuevo estado; los demás reproducen los eventos para animarlos.
 import {
   GRID, FINISH, LAST, DINERO, PUNTOS, cellType, ladderFrom, conductFrom,
-  BOOSTERS, BOOSTER_KEYS, CARDS, START_MONEY,
+  BOOSTERS, BOOSTER_KEYS, CARDS, START_MONEY, setMap, mapOf, ESCALERAS, BOOSTER, LOOT_KEYS,
 } from "../data/board.js";
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const rint = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 
 export function newGame(playerList, rng = Math.random, theme = "selva") {
-  // playerList: [{uid, name, pawn}]
+  // playerList: [{uid, name, pawn, bot?}]
+  setMap(mapOf(theme));
   const order = playerList.map((p) => p.uid);
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -18,13 +19,15 @@ export function newGame(playerList, rng = Math.random, theme = "selva") {
   const players = {};
   playerList.forEach((p) => {
     players[p.uid] = {
-      name: p.name, pawn: p.pawn, pos: 0, money: START_MONEY, points: 0, earned: 0,
+      name: p.name, pawn: p.pawn, pos: 0, money: START_MONEY, points: 0, earned: 0, skip: 0,
+      ...(p.bot ? { bot: true } : {}),
       boosters: Object.fromEntries(BOOSTER_KEYS.map((k) => [k, 0])),
       star: 0, shield: 0, hongo: false,
     };
   });
   return {
-    seq: 1, status: "playing", order, turn: 0, turnUid: order[0], round: 1, theme,
+    seq: 1, gid: Math.floor(rng() * 1e9).toString(36) + Date.now().toString(36), map: mapOf(theme),
+    status: "playing", order, turn: 0, turnUid: order[0], round: 1, theme, lootCd: 4,
     players, bananas: [], phase: "roll", pending: {}, question: null,
     winner: null, lastRoll: null, log: ["¡Comienza la partida!"],
     events: [{ t: "turn", uid: order[0] }],
@@ -74,20 +77,54 @@ function givePoints(s, uid, d, ev) {
   ev.push({ t: "points", uid, d });
 }
 
-function endTurn(s, ev) {
+function lootVictims(s, thief, kind) {
+  return s.order.filter((u) => {
+    if (u === thief || !s.players[u] || protectedByStar(s, u)) return false;
+    const p = s.players[u];
+    if (kind === "booster") return BOOSTER_KEYS.some((k) => p.boosters[k] > 0);
+    if (kind === "puntos") return p.points > 0;
+    return p.money > 0;
+  });
+}
+
+function endTurn(s, ev, rng = Math.random) {
   const cur = s.players[s.turnUid];
   if (cur) {
     if (cur.star > 0) cur.star -= 1;
     cur.shield = 0;
     cur.hongo = false;
   }
-  s.turn = (s.turn + 1) % s.order.length;
-  if (s.turn === 0) s.round += 1;
-  s.turnUid = s.order[s.turn];
-  s.phase = "roll";
   s.pending = {};
   s.question = null;
+  // pasar al siguiente (saltando a quien perdió el turno)
+  for (let guard = 0; guard < s.order.length + 1; guard++) {
+    s.turn = (s.turn + 1) % s.order.length;
+    if (s.turn === 0) s.round += 1;
+    s.turnUid = s.order[s.turn];
+    const np = s.players[s.turnUid];
+    if (np && np.skip > 0) {
+      np.skip -= 1;
+      ev.push({ t: "skipTurn", uid: s.turnUid });
+      log(s, `😴 ${nm(s, s.turnUid)} pierde este turno`);
+      continue;
+    }
+    break;
+  }
+  s.phase = "roll";
   ev.push({ t: "turn", uid: s.turnUid });
+  // ¿Tiempo de saqueo?
+  s.lootCd = (s.lootCd || 0) - 1;
+  if (s.order.length > 1 && s.round >= 2 && s.lootCd <= 0 && rng() < 0.1) {
+    const kinds = LOOT_KEYS.filter((k) => lootVictims(s, s.turnUid, k).length);
+    if (kinds.length) {
+      const kind = kinds[Math.floor(rng() * kinds.length)];
+      s.phase = "loot";
+      s.pending = { loot: kind };
+      s.lootCd = 10;
+      ev.push({ t: "loot", uid: s.turnUid, kind });
+      log(s, `🦝 ¡TIEMPO DE SAQUEO! ${nm(s, s.turnUid)} puede robar`);
+    }
+  }
 }
 
 // Tras resolver la casilla: ofrecer atajo, luego la regla de los 3 puntos, luego fin de turno
@@ -112,7 +149,7 @@ function afterResolve(s, ev, rng) {
       return;
     }
   }
-  endTurn(s, ev);
+  endTurn(s, ev, rng);
 }
 
 function applyCard(s, drawer, card, ev, rng) {
@@ -141,8 +178,79 @@ function applyCard(s, drawer, card, ev, rng) {
     case 7: giveMoney(s, drawer, 10, ev); break;
     case 8: giveMoney(s, drawer, 5, ev); break;
     case 9: jump(s, drawer, 0, "start", ev); break;
+    case 10:
+    case 13: {
+      const mode = card.id === 10 ? "x2" : "extra";
+      if (drawer === s.turnUid && !s.players[drawer].bot) {
+        s.phase = "cardDice";
+        s.pending.drawer = drawer;
+        s.pending.mode = mode;
+        return true;
+      }
+      cardDice(s, drawer, mode, rint(rng, 1, 6), ev, rng);
+      return s.phase !== "resolving";
+    }
+    case 11: {
+      const starts = ESCALERAS.map(([a]) => a);
+      const ahead = starts.filter((a) => a > p.pos).sort((a, b) => a - b);
+      const behind = starts.filter((a) => a < p.pos).sort((a, b) => b - a);
+      const to = ahead.length ? ahead[0] : behind[0];
+      if (to == null || to === p.pos) { ev.push({ t: "msg", text: "Ya estás en una escalera" }); break; }
+      jump(s, drawer, to, to > p.pos ? "fwd" : "back", ev);
+      log(s, `🪜 ${nm(s, drawer)} se fue a la escalera de la casilla ${to}`);
+      break;
+    }
+    case 12: ev.push({ t: "lucky", uid: drawer }); break;
+    case 14: {
+      if (p.pos + 3 > FINISH) { ev.push({ t: "msg", text: "No puede pasarse de la meta" }); break; }
+      jump(s, drawer, p.pos + 3, "fwd", ev); checkWin(s, drawer, ev);
+      break;
+    }
+    case 15: {
+      if (p.money < 10) { jump(s, drawer, Math.max(0, p.pos - 5), "back", ev); log(s, `💀 ${nm(s, drawer)} no tenía plata: plomo, retrocede 5`); break; }
+      if (drawer === s.turnUid && !p.bot) {
+        s.phase = "plomo";
+        s.pending.drawer = drawer;
+        return true;
+      }
+      giveMoney(s, drawer, -10, ev);
+      log(s, `💀 ${nm(s, drawer)} eligió plata: pagó 10$`);
+      break;
+    }
+    case 16: p.skip = (p.skip || 0) + 1; ev.push({ t: "msg", text: `${nm(s, drawer)} pierde su próximo turno` }); break;
+    case 17: {
+      const ahead = BOOSTER.filter((a) => a > p.pos).sort((a, b) => a - b);
+      const behind = BOOSTER.filter((a) => a <= p.pos).sort((a, b) => b - a);
+      const to = ahead.length ? ahead[0] : behind[0];
+      if (to != null && to !== p.pos) jump(s, drawer, to, to > p.pos ? "fwd" : "back", ev);
+      const k = BOOSTER_KEYS[rint(rng, 0, BOOSTER_KEYS.length - 1)];
+      p.boosters[k] += 1;
+      ev.push({ t: "gift", uid: drawer, b: k });
+      log(s, `⚔️ ${nm(s, drawer)} reclamó ${BOOSTERS[k].icon} en la Armería ${to}`);
+      break;
+    }
   }
   return false;
+}
+
+// Dado de tarjeta: x2 o dado extra
+function cardDice(s, uid, mode, v, ev, rng, q) {
+  const p = s.players[uid];
+  const steps = mode === "x2" ? v * 2 : v;
+  ev.push({ t: "dice", uid, v, small: mode === "x2", x2: mode === "x2" });
+  s.phase = "resolving";
+  if (p.pos + steps > FINISH) {
+    ev.push({ t: "noMove", uid, need: FINISH - p.pos, steps });
+    log(s, `🎯 ${nm(s, uid)} sacó ${steps} pero necesita exactamente ${FINISH - p.pos}`);
+    return;
+  }
+  const path = [];
+  for (let i = 1; i <= steps; i++) path.push(p.pos + i);
+  const from = p.pos;
+  p.pos += steps;
+  ev.push({ t: "move", uid, from, path });
+  log(s, mode === "x2" ? `✖️ ${nm(s, uid)} sacó ${v} ×2 = ${steps} → casilla ${p.pos}` : `🎲 ${nm(s, uid)} tiró otro dado: ${v} → casilla ${p.pos}`);
+  checkWin(s, uid, ev);
 }
 
 function drawCard(s, drawer, ev, rng) {
@@ -217,6 +325,7 @@ export function canAct(s, uid) {
 
 // action: {type, ...}. Devuelve nuevo estado con .events o lanza error.
 export function applyAction(state, uid, action, rng = Math.random, questionPicker = null) {
+  setMap(state.map || mapOf(state.theme));
   const s = clone(state);
   const ev = [];
   s.events = ev;
@@ -232,6 +341,9 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       case "shop": a = { type: "shopDone" }; break;
       case "pointsPick": a = { type: "pointsPick", target: (state.pending && state.pending.picker) || t }; break;
       case "cardTarget": a = { type: "cardTarget", target: state.order.find((u) => u !== state.pending.drawer && !(state.players[u].star > 0)) }; break;
+      case "cardDice": a = { type: "cardRoll", v: action.v }; break;
+      case "plomo": a = { type: "plomo", pay: state.players[t].money >= 10 }; break;
+      case "loot": a = { type: "loot", target: lootVictims(state, t, state.pending.loot).sort((x, y) => state.players[y].money - state.players[x].money)[0] }; break;
       default: throw new Error("Nada que hacer");
     }
     const r = applyAction(state, t, a, rng, questionPicker);
@@ -240,7 +352,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
   }
   if (action.type === "skip") {
     log(s, `⏭️ Se saltó el turno de ${nm(s, s.turnUid)}`);
-    endTurn(s, ev);
+    endTurn(s, ev, rng);
     s.seq += 1;
     return s;
   }
@@ -303,7 +415,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
         const need = FINISH - p.pos;
         ev.push({ t: "noMove", uid, need, steps });
         log(s, `🎯 ${nm(s, uid)} sacó ${steps} pero necesita exactamente ${need} para llegar`);
-        endTurn(s, ev);
+        endTurn(s, ev, rng);
         break;
       }
       const path = [];
@@ -414,6 +526,59 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       afterResolve(s, ev, rng);
       break;
     }
+    case "cardRoll": {
+      if (s.phase !== "cardDice") throw new Error("No hay dado de tarjeta");
+      const d = s.pending.drawer || uid;
+      cardDice(s, d, s.pending.mode, action.v, ev, rng);
+      if (s.status === "ended") break;
+      if (s.pending.mode === "extra" && d === s.turnUid) {
+        const q = cellType(s.players[d].pos) === "P" && questionPicker ? questionPicker() : null;
+        resolveLanding(s, ev, rng, q);
+        break;
+      }
+      s.pending = { shortcutAt: -1 };
+      afterResolve(s, ev, rng);
+      break;
+    }
+    case "plomo": {
+      if (s.phase !== "plomo") throw new Error("Nada que decidir");
+      const d = s.pending.drawer || uid;
+      if (action.pay && s.players[d].money >= 10) {
+        giveMoney(s, d, -10, ev);
+        log(s, `💵 ${nm(s, d)} eligió plata: pagó 10$`);
+      } else {
+        jump(s, d, Math.max(0, s.players[d].pos - 5), "back", ev);
+        log(s, `💀 ${nm(s, d)} eligió plomo: retrocede 5`);
+      }
+      s.phase = "resolving";
+      s.pending = {};
+      afterResolve(s, ev, rng);
+      break;
+    }
+    case "loot": {
+      if (s.phase !== "loot") throw new Error("No hay saqueo");
+      const kind = s.pending.loot, t = action.target;
+      if (!lootVictims(s, uid, kind).includes(t)) throw new Error("No puedes robarle a ese jugador");
+      const v = s.players[t];
+      const e = { t: "lootDone", uid, target: t, kind };
+      if (kind === "booster") {
+        const ks = BOOSTER_KEYS.filter((k) => v.boosters[k] > 0);
+        const k = ks[rint(rng, 0, ks.length - 1)];
+        v.boosters[k] -= 1; p.boosters[k] += 1; e.b = k;
+        log(s, `🦝 ${nm(s, uid)} le robó ${BOOSTERS[k].icon} a ${nm(s, t)}`);
+      } else if (kind === "puntos") {
+        e.amount = v.points; p.points += v.points; v.points = 0;
+        log(s, `🦝 ${nm(s, uid)} le quitó ${e.amount} punto(s) a ${nm(s, t)}`);
+      } else {
+        const amt = kind === "dinero" ? v.money : Math.min(20, v.money);
+        e.amount = amt; v.money -= amt; p.money += amt;
+        log(s, `🦝 ${nm(s, uid)} le quitó ${amt}$ a ${nm(s, t)}`);
+      }
+      ev.push(e);
+      s.phase = "roll";
+      s.pending = {};
+      break;
+    }
     case "pointsPick": {
       if (s.phase !== "pointsPick") throw new Error("Nada que elegir");
       const picker = s.pending.picker || uid;
@@ -464,4 +629,60 @@ export function encodeAnswer(i, id) {
 }
 export function checkAnswer(q, i) {
   return q && encodeAnswer(i, q.id) === q.k;
+}
+
+// ---------- Jugadores de la máquina (bots) ----------
+// Decide la acción del bot que tiene el turno. El teléfono del anfitrión la ejecuta.
+export function botAction(state, rng = Math.random) {
+  setMap(state.map || mapOf(state.theme));
+  const uid = state.turnUid, p = state.players[uid];
+  const others = state.order.filter((u) => u !== uid && state.players[u]);
+  const leader = others.slice().sort((a, b) => state.players[b].pos - state.players[a].pos)[0];
+  const d6 = () => 1 + Math.floor(rng() * 6);
+  switch (state.phase) {
+    case "roll": {
+      const b = p.boosters || {};
+      if (b.coquito > 0) {
+        const [cx, cy] = cellPos(p.pos);
+        const hits = others.filter((u) => { const o = state.players[u]; if (!o.pos || o.star > 0) return false; const [x, y] = cellPos(o.pos); return x === cx || y === cy; });
+        if (hits.length) return { type: "use", booster: "coquito" };
+      }
+      if (b.hongo > 0 && !p.hongo && rng() < 0.5) return { type: "use", booster: "hongo" };
+      if (b.estrella > 0 && !(p.star > 0) && rng() < 0.3) return { type: "use", booster: "estrella" };
+      if (b.escudo > 0 && !p.shield && rng() < 0.25) return { type: "use", booster: "escudo" };
+      if (b.banana > 0 && leader && rng() < 0.4) {
+        const lp = state.players[leader].pos;
+        for (let k = 2; k <= 6; k++) {
+          const c = lp + k;
+          if (c >= 1 && c <= LAST && !(state.bananas || []).includes(c)) return { type: "use", booster: "banana", cell: c };
+        }
+      }
+      return { type: "roll", v: d6() };
+    }
+    case "ladder": return { type: "ladder", v: d6() };
+    case "conduct": return { type: "conduct", pay: p.money >= state.pending.cost + 5 || state.pending.cost <= 10 };
+    case "question": return { type: "answer", ok: rng() < 0.6, choice: -1 };
+    case "bet": return p.money > 0 && rng() < 0.55 ? { type: "bet", amount: Math.min(p.money, 5 + 5 * Math.floor(rng() * 2)), v: d6() } : { type: "bet", amount: 0 };
+    case "shop": {
+      const total = BOOSTER_KEYS.reduce((a, k) => a + (p.boosters[k] || 0), 0);
+      const can = BOOSTER_KEYS.filter((k) => BOOSTERS[k].price + 5 <= p.money);
+      if (total < 3 && can.length && rng() < 0.6) return { type: "buy", booster: can[Math.floor(rng() * can.length)] };
+      return { type: "shopDone" };
+    }
+    case "pointsPick": return { type: "pointsPick", target: rng() < 0.6 ? (state.pending.picker || uid) : (leader || uid) };
+    case "cardTarget": {
+      const ok = state.order.filter((u) => state.players[u] && u !== state.pending.drawer && !(state.players[u].star > 0));
+      const by = state.pending.card === 3
+        ? ok.sort((a, b) => state.players[b].pos - state.players[a].pos)
+        : ok.sort((a, b) => BOOSTER_KEYS.reduce((x, k) => x + state.players[b].boosters[k], 0) - BOOSTER_KEYS.reduce((x, k) => x + state.players[a].boosters[k], 0));
+      return { type: "cardTarget", target: by[0] };
+    }
+    case "cardDice": return { type: "cardRoll", v: d6() };
+    case "plomo": return { type: "plomo", pay: p.money >= 10 };
+    case "loot": {
+      const v = lootVictims(state, uid, state.pending.loot).sort((a, b) => state.players[b].money + state.players[b].pos - state.players[a].money - state.players[a].pos);
+      return { type: "loot", target: v[0] };
+    }
+  }
+  return null;
 }
