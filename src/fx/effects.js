@@ -96,7 +96,7 @@ export function shake(el, ms = 500, amp = 10) {
 }
 
 export function flash(color = "#fff", ms = 350) {
-  if (!layer || !settings.effects) return;
+  return; // sin destellos de pantalla (evita parpadeos)
   const f = h(`<div class="flash" style="background:${color}"></div>`);
   layer.appendChild(f);
   f.animate([{ opacity: 0.8 }, { opacity: 0 }], { duration: ms, easing: "ease-out" }).onfinish = () => f.remove();

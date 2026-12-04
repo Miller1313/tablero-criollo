@@ -49,6 +49,10 @@ function noise(t0, dur, { vol = 0.3, freq = 2000, q = 1, type = "bandpass", swee
 }
 
 export const sfx = {
+  splat() { noise(0, 0.25, { vol: 0.6, freq: 700, q: 0.6, type: "lowpass", sweep: 0.3 }); tone(110, 0, 0.25, { vol: 0.45, slide: 0.4 }); noise(0.03, 0.15, { vol: 0.3, freq: 2000, q: 1.5 }); },
+  roll() { for (let i = 0; i < 18; i++) noise(i * 0.08, 0.07, { vol: 0.18, freq: 250 + Math.random() * 150, q: 1.5 }); },
+  mystery() { [220, 261.6, 311.1, 370].forEach((f, i) => tone(f, i * 0.35, 1.6, { type: "sine", vol: 0.09, attack: 0.3 })); tone(110, 0, 2.2, { type: "triangle", vol: 0.1, attack: 0.4 }); [740, 698, 659].forEach((f, i) => tone(f, 1.4 + i * 0.3, 0.5, { type: "triangle", vol: 0.04, attack: 0.05 })); },
+  clock(tic) { tone(tic ? 2200 : 1600, 0, 0.025, { type: "square", vol: 0.06 }); noise(0, 0.02, { vol: 0.12, freq: tic ? 5000 : 3500, q: 4 }); },
   thunder() {
     noise(0, 0.25, { vol: 0.5, freq: 3000, q: 0.6, type: "highpass" });
     noise(0.05, 2.2, { vol: 0.7, freq: 400, q: 0.4, type: "lowpass", sweep: 0.15 });
@@ -87,7 +91,7 @@ export const sfx = {
   wrong() { tone(220, 0, 0.35, { type: "sawtooth", vol: 0.13, slide: 0.6 }); tone(165, 0.25, 0.4, { type: "sawtooth", vol: 0.11, slide: 0.7 }); },
   shop() { [1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.05, 0.12, { type: "sine", vol: 0.12 })); },
   buy() { tone(1568, 0, 0.08, { type: "square", vol: 0.08 }); tone(2093, 0.07, 0.2, { type: "square", vol: 0.08 }); noise(0, 0.15, { vol: 0.1, freq: 6000 }); },
-  throwCoco() { noise(0, 0.5, { vol: 0.3, freq: 800, q: 1, sweep: 3 }); tone(600, 0, 0.45, { type: "sine", vol: 0.08, slide: 0.4 }); },
+  throwCoco() { noise(0, 0.6, { vol: 0.45, freq: 600, q: 2.5, sweep: 6 }); noise(0.15, 0.5, { vol: 0.3, freq: 3500, q: 3, sweep: 0.3 }); tone(300, 0, 0.5, { type: "sine", vol: 0.06, slide: 2.5 }); },
   boom() {
     noise(0, 1.3, { vol: 0.9, freq: 1200, q: 0.6, type: "lowpass", sweep: 0.06 });
     tone(80, 0, 0.9, { vol: 0.6, slide: 0.35 });
@@ -95,11 +99,11 @@ export const sfx = {
     noise(0.05, 0.5, { vol: 0.3, freq: 4000, q: 0.5, type: "highpass", sweep: 0.3 });
   },
   zap() { tone(1800, 0, 0.35, { type: "sawtooth", vol: 0.08, slide: 0.2 }); noise(0, 0.35, { vol: 0.15, freq: 3000, q: 2, sweep: 0.3 }); },
-  slip() { tone(900, 0, 0.5, { type: "sine", vol: 0.15, slide: 0.25 }); noise(0.05, 0.3, { vol: 0.15, freq: 2500, q: 1 }); },
-  star() { for (let i = 0; i < 12; i++) tone(1047 * Math.pow(1.122, i % 6), i * 0.06, 0.18, { type: "triangle", vol: 0.08 }); },
-  shield() { tone(440, 0, 0.6, { type: "sine", vol: 0.15, slide: 2 }); tone(660, 0.05, 0.6, { type: "sine", vol: 0.1, slide: 2 }); noise(0, 0.4, { vol: 0.08, freq: 6000, q: 3 }); },
-  mushroom() { [262, 392, 523, 784, 1047].forEach((f, i) => tone(f, i * 0.06, 0.12, { type: "square", vol: 0.08 })); },
-  banana() { tone(500, 0, 0.12, { type: "triangle", vol: 0.12, slide: 1.5 }); noise(0.05, 0.12, { vol: 0.15, freq: 1500 }); },
+  slip() { tone(1400, 0, 0.55, { type: "sine", vol: 0.16, slide: 0.18 }); noise(0, 0.5, { vol: 0.18, freq: 2500, q: 0.8, sweep: 0.3 }); tone(160, 0.5, 0.25, { vol: 0.3, slide: 0.5 }); noise(0.5, 0.2, { vol: 0.35, freq: 500, q: 0.7, type: "lowpass" }); },
+  star() { for (let i = 0; i < 16; i++) tone(1568 * Math.pow(1.06, (i * 7) % 12), i * 0.045, 0.3, { type: "sine", vol: 0.06 }); noise(0, 0.8, { vol: 0.08, freq: 9000, q: 4 }); },
+  shield() { [1, 2.76, 5.4, 8.93].forEach((m, i) => tone(320 * m, 0, 0.9 - i * 0.15, { type: "sine", vol: 0.12 / (i + 1) })); noise(0, 0.08, { vol: 0.5, freq: 3000, q: 2 }); [1, 2.76, 5.4].forEach((m) => tone(260 * m, 0.22, 0.6, { type: "sine", vol: 0.06 })); noise(0.22, 0.06, { vol: 0.35, freq: 2500, q: 2 }); },
+  mushroom() { noise(0, 0.7, { vol: 0.3, freq: 300, q: 3, sweep: 12 }); tone(200, 0, 0.6, { type: "sawtooth", vol: 0.06, slide: 6 }); [523, 784, 1047, 1568].forEach((f, i) => tone(f, 0.35 + i * 0.05, 0.1, { type: "square", vol: 0.06 })); },
+  banana() { noise(0, 0.35, { vol: 0.25, freq: 1800, q: 1.2, sweep: 0.4 }); tone(700, 0, 0.3, { type: "sine", vol: 0.06, slide: 0.5 }); },
   swap() { tone(400, 0, 0.4, { type: "sine", vol: 0.12, slide: 2.5 }); tone(1000, 0, 0.4, { type: "sine", vol: 0.12, slide: 0.4 }); },
   turn() { tone(784, 0, 0.1, { type: "sine", vol: 0.12 }); tone(1175, 0.1, 0.2, { type: "sine", vol: 0.12 }); },
   win() {
