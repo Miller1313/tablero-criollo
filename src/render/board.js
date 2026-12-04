@@ -76,7 +76,7 @@ function defs2() {
   <filter id="castL" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="10"/></filter>
   <filter id="grass" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency=".008" numOctaves="4" seed="4" result="n"/>
-    <feDiffuseLighting in="n" surfaceScale="9" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="55"/></feDiffuseLighting>
+    <feDiffuseLighting in="n" surfaceScale="5" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="62"/></feDiffuseLighting>
     <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="9" result="fine"/>
     <feColorMatrix in="fine" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.9 .6" result="fineA"/>
     <feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1="1.25" k2="0" k3="0" k4="0" result="lit"/>
@@ -299,9 +299,11 @@ function islands() {
   const pts = GRID.map(([x, y]) => `${gx(x)},${gy(y)}`).join(" ");
   const pl = (st, w, extra = "") => `<polyline points="${pts}" fill="none" stroke="${st}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
   return `<g clip-path="url(#fieldClip)">
-  ${pl("#000", 172, 'stroke-opacity=".3" transform="translate(8 16)" filter="url(#castL)"')}
-  ${pl(shade(c, -0.42), 162, 'transform="translate(0 11)"')}
-  ${pl(shade(c, 0.35), 160, 'transform="translate(0 -3)"')}
+  ${pl("#000", 176, 'stroke-opacity=".38" transform="translate(10 26)" filter="url(#castL)"')}
+  ${pl("#5a3a1e", 160, 'transform="translate(0 22)"')}
+  ${pl("#7a5230", 160, 'transform="translate(0 14)"')}
+  ${pl(shade(c, -0.35), 160, 'transform="translate(0 6)"')}
+  ${pl(shade(c, 0.4), 158, 'transform="translate(0 -3)"')}
   <g filter="url(#isleF)">${pl(c, 154)}</g>
   </g>`;
 }
@@ -448,15 +450,11 @@ export function buildBoardSVG(fontCss = "", theme = "selva") {
   <radialGradient id="seaG" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="${TH.pond[0]}"/><stop offset=".6" stop-color="${TH.pond[1]}"/><stop offset="1" stop-color="${TH.pond[2]}"/></radialGradient>
   <linearGradient id="duneG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a8"/><stop offset=".5" stop-color="#e0aa5c"/><stop offset="1" stop-color="#a8702e"/></linearGradient>
   <linearGradient id="rockG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9088"/><stop offset=".5" stop-color="#6e655e"/><stop offset="1" stop-color="#3e3832"/></linearGradient>
-  <clipPath id="fieldClip"><rect x="30" y="28" width="${BW - 60}" height="${BH - 58}" rx="20"/></clipPath>
+  <clipPath id="fieldClip"><rect x="0" y="0" width="${BW}" height="${BH}"/></clipPath>
   <radialGradient id="tunnelGlow" cx=".5" cy=".9" r=".7"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
-  <rect x="0" y="0" width="${BW}" height="${BH}" fill="${TH.frame}" filter="url(#woodF)"/>
-  <rect x="0" y="${BH - 22}" width="${BW}" height="22" fill="#000" opacity=".28"/>
-  <rect x="22" y="20" width="${BW - 44}" height="${BH - 44}" rx="24" fill="#24130a"/>
-  <rect x="30" y="28" width="${BW - 60}" height="${BH - 58}" rx="20" fill="${TH.ground}" filter="url(#grass)"/>
+  <rect x="-200" y="-200" width="${BW + 400}" height="${BH + 400}" fill="${TH.ground}" filter="url(#grass)"/>
   ${groundDecor()}
   ${islands()}
-  <rect x="30" y="28" width="${BW - 60}" height="${BH - 58}" rx="20" fill="none" stroke="#1d0e04" stroke-width="8" opacity=".5"/>
   ${scen}
   ${road()}
   ${tiles}
