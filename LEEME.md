@@ -1,6 +1,17 @@
-# Cocotazo — versión 1.1
+# Cocotazo — versión 1.2
 
 Juego de mesa multijugador en línea para Android. Las partidas se juegan en salas privadas con código y se sincronizan en tiempo real con Firebase. El archivo `.apk` lo compila GitHub automáticamente.
+
+## Novedades de la versión 1.2
+
+- **17 tarjetas**: dado ×2, escalera más cercana, libre, dado extra, avanza 3, plomo o plata, pierdes el turno, Armería más cercana y más.
+- **Tiempo de saqueo 🦝**: aparece al azar; el jugador de turno elige a quién robarle (booster, puntos, 20$ o todo el dinero). Tormenta con nubes, lluvia, rayos y truenos.
+- **Figuras 3D**: 28 figuras (carros, animales, estatuas, edificios); 12 gratis y 16 se compran con monedas 🪙.
+- **6 escenarios y 3 distribuciones** de tablero distintas (escaleras, túneles y casillas en otros sitios). La casilla de boosters ahora es la **Armería ⚔️**.
+- **Contra la máquina 🤖**: partida solo con bots o bots mezclados con amigos (los maneja el teléfono del anfitrión).
+- **Modo torneo 🏆**: 5 partidas seguidas; el que gane más es el campeón y gana 150 monedas.
+- **Revancha**, **reacciones con emojis**, **logros**, **premio diario** y **música distinta por escenario**.
+- **Chat de voz arreglado**: ya no se pierden las rutas de conexión, se agregó un servidor TURN y el altavoz se activa solo.
 
 ## Novedades de la versión 1.1
 
