@@ -3,17 +3,22 @@ import { PAWN_DEFS } from "./pawns.js";
 const ty = (n) => cellType(n);
 
 export const THEMES = {
-  selva: { name: "Selva de Canaima", ground: "#4f9a3a", frame: "#8a5326", road: ["#d9c49a", "#a98a5c"], pond: ["#5fd0e6", "#1d8fb0", "#0f5f78", "#8a7a55"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🦜", p1: "🪷", p2: "🦆" } },
-  playa: { name: "Playa de Los Roques", ground: "#e3c98a", frame: "#6b4a2c", road: ["#b98a55", "#7a5530"], pond: ["#9ff4f0", "#2cc6c8", "#11808f", "#d9c08a"], icons: { P: "🌴", T: "⛱️", F: "🐚", L: "🦀", A: "🐢", p1: "🐠", p2: "🐚" } },
-  andes: { name: "Páramo de Mérida", ground: "#7ea86a", frame: "#5c4636", road: ["#dcd8cf", "#9b958a"], pond: ["#b9ecff", "#5aa9d6", "#2b6d99", "#9b958a"], icons: { P: "🌲", T: "🌲", F: "🌼", L: "🪨", A: "🐑", p1: "🦆", p2: "❄️" } },
-  medanos: { name: "Médanos de Coro", ground: "#e6c27a", frame: "#7a4f22", road: ["#c99a5a", "#8a6230"], pond: ["#9fe8e0", "#3ab3b0", "#1d6f6c", "#c99a5a"], icons: { P: "🌵", T: "🌵", F: "🌼", L: "🪨", A: "🐐", p1: "🦎", p2: "🦂" } },
-  delta: { name: "Delta del Orinoco", ground: "#3f7f3a", frame: "#5a3a1a", road: ["#c8b48a", "#8a7350"], pond: ["#7fc9b8", "#2f8a7a", "#16514a", "#6b5a3a"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🐒", p1: "🛶", p2: "🐟" } },
-  roraima: { name: "Tepuy Roraima", like: "selva", ground: "#8f9b52", frame: "#5a4028", road: ["#d6c79a", "#9a8a60"], pond: ["#8fe0f0", "#2a9ab8", "#16607a", "#7a6a48"], icons: { P: "🌾", T: "🌳", F: "🌸", L: "🪨", A: "🦅", p1: "🐸", p2: "🪷" } },
-  canaima: { name: "Laguna de Canaima", like: "delta", ground: "#3d8a46", frame: "#5a3a1a", road: ["#e0c8a0", "#a08860"], pond: ["#f0a0a8", "#c06070", "#7a3040", "#6b5a3a"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🦜", p1: "🛶", p2: "🐟" } },
-  roques: { name: "Archipiélago Los Roques", like: "playa", ground: "#f2e2b5", frame: "#2d6f8a", road: ["#c9a86a", "#8a6a3a"], pond: ["#b8fff8", "#3ad6d0", "#139096", "#e6d2a0"], icons: { P: "🌴", T: "⛵", F: "🦩", L: "🐚", A: "🐢", p1: "🐠", p2: "🐙" } },
-  avila: { name: "Cerro El Ávila", like: "andes", ground: "#5f9a48", frame: "#4a3a2a", road: ["#d8d0c0", "#9a9080"], pond: ["#a8e4ff", "#4a9ad0", "#22608a", "#8a8070"], icons: { P: "🌳", T: "🌲", F: "🌼", L: "🪨", A: "🦜", p1: "🦆", p2: "🌸" } },
-  morrocoy: { name: "Parque Morrocoy", like: "playa", ground: "#e9d59e", frame: "#6b4a2c", road: ["#b98a55", "#7a5530"], pond: ["#a6fff0", "#2ccaba", "#0f8a7f", "#d9c08a"], icons: { P: "🌴", T: "⛱️", F: "🐚", L: "🦀", A: "🐢", p1: "🐟", p2: "🦀" } },
-  llanos: { name: "Llanos de Apure", ground: "#b4a24a", frame: "#7a4a1e", road: ["#e2c48c", "#9c7a44"], pond: ["#8fd6c8", "#3d9a8a", "#1f5e55", "#8a7046"], icons: { P: "🌳", T: "🐄", F: "🌾", L: "🌾", A: "🐎", p1: "🦩", p2: "🐊" } },
+  selva: { isle: "#6fb24a", scene: "bg/sc_teleferico.jpg", name: "Selva de Canaima", ground: "#4f9a3a", frame: "#8a5326", road: ["#d9c49a", "#a98a5c"], pond: ["#5fd0e6", "#1d8fb0", "#0f5f78", "#8a7a55"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🦜", p1: "🪷", p2: "🦆" } },
+  playa: { isle: "#7cb84c", scene: "bg/sc_roques.jpg", name: "Playa de Los Roques", ground: "#e3c98a", frame: "#6b4a2c", road: ["#b98a55", "#7a5530"], pond: ["#9ff4f0", "#2cc6c8", "#11808f", "#d9c08a"], icons: { P: "🌴", T: "⛱️", F: "🐚", L: "🦀", A: "🐢", p1: "🐠", p2: "🐚" } },
+  andes: { isle: "#9cc27a", scene: "bg/sc_laguna.jpg", name: "Páramo de Mérida", ground: "#7ea86a", frame: "#5c4636", road: ["#dcd8cf", "#9b958a"], pond: ["#b9ecff", "#5aa9d6", "#2b6d99", "#9b958a"], icons: { P: "🌲", T: "🌲", F: "🌼", L: "🪨", A: "🐑", p1: "🦆", p2: "❄️" } },
+  medanos: { isle: "#f0d49a", scene: "bg/sc_puente.jpg", name: "Médanos de Coro", ground: "#e6c27a", frame: "#7a4f22", road: ["#c99a5a", "#8a6230"], pond: ["#9fe8e0", "#3ab3b0", "#1d6f6c", "#c99a5a"], icons: { P: "🌵", T: "🌵", F: "🌼", L: "🪨", A: "🐐", p1: "🦎", p2: "🦂" } },
+  delta: { isle: "#5fa046", scene: "bg/sc_teleferico.jpg", name: "Delta del Orinoco", ground: "#3f7f3a", frame: "#5a3a1a", road: ["#c8b48a", "#8a7350"], pond: ["#7fc9b8", "#2f8a7a", "#16514a", "#6b5a3a"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🐒", p1: "🛶", p2: "🐟" } },
+  roraima: { isle: "#b5c06a", scene: "bg/sc_pico.jpg", name: "Tepuy Roraima", like: "selva", ground: "#8f9b52", frame: "#5a4028", road: ["#d6c79a", "#9a8a60"], pond: ["#8fe0f0", "#2a9ab8", "#16607a", "#7a6a48"], icons: { P: "🌾", T: "🌳", F: "🌸", L: "🪨", A: "🦅", p1: "🐸", p2: "🪷" } },
+  canaima: { isle: "#6cba5a", scene: "bg/sc_teleferico.jpg", name: "Laguna de Canaima", like: "delta", ground: "#3d8a46", frame: "#5a3a1a", road: ["#e0c8a0", "#a08860"], pond: ["#f0a0a8", "#c06070", "#7a3040", "#6b5a3a"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🦜", p1: "🛶", p2: "🐟" } },
+  roques: { isle: "#86c457", scene: "bg/sc_roques.jpg", name: "Archipiélago Los Roques", like: "playa", ground: "#f2e2b5", frame: "#2d6f8a", road: ["#c9a86a", "#8a6a3a"], pond: ["#b8fff8", "#3ad6d0", "#139096", "#e6d2a0"], icons: { P: "🌴", T: "⛵", F: "🦩", L: "🐚", A: "🐢", p1: "🐠", p2: "🐙" } },
+  avila: { isle: "#88c060", scene: "bg/sc_caracas.jpg", name: "Cerro El Ávila", like: "andes", ground: "#5f9a48", frame: "#4a3a2a", road: ["#d8d0c0", "#9a9080"], pond: ["#a8e4ff", "#4a9ad0", "#22608a", "#8a8070"], icons: { P: "🌳", T: "🌲", F: "🌼", L: "🪨", A: "🦜", p1: "🦆", p2: "🌸" } },
+  morrocoy: { isle: "#7dbb4e", scene: "bg/sc_roques.jpg", name: "Parque Morrocoy", like: "playa", ground: "#e9d59e", frame: "#6b4a2c", road: ["#b98a55", "#7a5530"], pond: ["#a6fff0", "#2ccaba", "#0f8a7f", "#d9c08a"], icons: { P: "🌴", T: "⛱️", F: "🐚", L: "🦀", A: "🐢", p1: "🐟", p2: "🦀" } },
+  llanos: { isle: "#d0c066", scene: "bg/sc_tovar.jpg", name: "Llanos de Apure", ground: "#b4a24a", frame: "#7a4a1e", road: ["#e2c48c", "#9c7a44"], pond: ["#8fd6c8", "#3d9a8a", "#1f5e55", "#8a7046"], icons: { P: "🌳", T: "🐄", F: "🌾", L: "🌾", A: "🐎", p1: "🦩", p2: "🐊" } },
+  caracas: { isle: "#95bd62", scene: "bg/sc_parque.jpg", name: "Parque Central (Caracas)", like: "andes", ground: "#6a8a4a", frame: "#4a3a2a", road: ["#d8d0c0", "#9a9080"], pond: ["#a8e4ff", "#4a9ad0", "#22608a", "#8a8070"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🪨", A: "🦜", p1: "🦆", p2: "🌸" } },
+  teleferico: { isle: "#74b850", scene: "bg/sc_teleferico.jpg", name: "Teleférico del Ávila", like: "selva", ground: "#3f8a3c", frame: "#5a3a1a", road: ["#e0c8a0", "#a08860"], pond: ["#8fe0f0", "#2a9ab8", "#16607a", "#7a6a48"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🦜", p1: "🪷", p2: "🐸" } },
+  maracaibo: { isle: "#e8a556", scene: "bg/sc_puente.jpg", name: "Puente sobre el Lago", like: "playa", ground: "#cf7f36", frame: "#6b3a1c", road: ["#f0c890", "#a87840"], pond: ["#ffd4a8", "#c88ab8", "#6a4a8a", "#c07a3a"], icons: { P: "🌴", T: "⛵", F: "🌼", L: "🪨", A: "🦩", p1: "🐟", p2: "⛵" } },
+  tovar: { isle: "#9bcd6a", scene: "bg/sc_tovar.jpg", name: "Colonia Tovar", like: "andes", ground: "#6aa04a", frame: "#5c3a22", road: ["#e2d2b0", "#a08a68"], pond: ["#b9ecff", "#5aa9d6", "#2b6d99", "#8a7a60"], icons: { P: "🌲", T: "🏡", F: "🌸", L: "🍓", A: "🐄", p1: "🦆", p2: "🌷" } },
+  pico: { isle: "#aab884", scene: "bg/sc_pico.jpg", name: "Pico Bolívar", like: "andes", ground: "#7d8a5e", frame: "#4a3a2e", road: ["#dcd8cf", "#9b958a"], pond: ["#b9ecff", "#5aa9d6", "#2b6d99", "#9b958a"], icons: { P: "🌲", T: "🌵", F: "🌼", L: "🪨", A: "🦅", p1: "❄️", p2: "🦆" } },
 };
 export const THEME_KEYS = Object.keys(THEMES);
 let TH = THEMES.selva;
@@ -76,6 +81,12 @@ function defs2() {
     <feColorMatrix in="fine" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.9 .6" result="fineA"/>
     <feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1="1.25" k2="0" k3="0" k4="0" result="lit"/>
     <feComposite in="fineA" in2="lit" operator="over"/>
+  </filter>
+  <filter id="isleF" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="3" seed="6" result="n"/>
+    <feDiffuseLighting in="n" surfaceScale="6" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="60"/></feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1="1.2" k2="0" k3="0" k4="0" result="lit"/>
+    <feComposite in="lit" in2="SourceAlpha" operator="in"/>
   </filter>
   <filter id="woodF" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency=".004 .09" numOctaves="3" seed="2" result="n"/>
@@ -278,6 +289,23 @@ function specials() {
   return st + fin;
 }
 
+function shade(hex, t) {
+  const n = parseInt(hex.slice(1), 16), f = (v) => Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t);
+  return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, "0")).join("");
+}
+// Islas de pasto que siguen el recorrido (las casillas quedan sobre "caminos" de tierra elevada)
+function islands() {
+  const c = TH.isle || shade(TH.ground, 0.25);
+  const pts = GRID.map(([x, y]) => `${gx(x)},${gy(y)}`).join(" ");
+  const pl = (st, w, extra = "") => `<polyline points="${pts}" fill="none" stroke="${st}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+  return `<g clip-path="url(#fieldClip)">
+  ${pl("#000", 172, 'stroke-opacity=".3" transform="translate(8 16)" filter="url(#castL)"')}
+  ${pl(shade(c, -0.42), 162, 'transform="translate(0 11)"')}
+  ${pl(shade(c, 0.35), 160, 'transform="translate(0 -3)"')}
+  <g filter="url(#isleF)">${pl(c, 154)}</g>
+  </g>`;
+}
+
 function groundDecor() {
   const k = TH.like || Object.keys(THEMES).find((t) => THEMES[t] === TH);
   let r = 11, out = "";
@@ -420,14 +448,15 @@ export function buildBoardSVG(fontCss = "", theme = "selva") {
   <radialGradient id="seaG" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="${TH.pond[0]}"/><stop offset=".6" stop-color="${TH.pond[1]}"/><stop offset="1" stop-color="${TH.pond[2]}"/></radialGradient>
   <linearGradient id="duneG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a8"/><stop offset=".5" stop-color="#e0aa5c"/><stop offset="1" stop-color="#a8702e"/></linearGradient>
   <linearGradient id="rockG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9088"/><stop offset=".5" stop-color="#6e655e"/><stop offset="1" stop-color="#3e3832"/></linearGradient>
-  <clipPath id="fieldClip"><rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28"/></clipPath>
+  <clipPath id="fieldClip"><rect x="30" y="28" width="${BW - 60}" height="${BH - 58}" rx="20"/></clipPath>
   <radialGradient id="tunnelGlow" cx=".5" cy=".9" r=".7"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
-  <rect x="0" y="14" width="${BW}" height="${BH - 14}" rx="60" fill="#1a0c04"/>
-  <rect x="0" y="0" width="${BW}" height="${BH - 10}" rx="60" fill="${TH.frame}" filter="url(#woodF)"/>
-  <rect x="${M - 26}" y="${M - 26}" width="${BW - 2 * M + 52}" height="${BH - 2 * M + 52}" rx="34" fill="#3a1e0a"/>
-  <rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28" fill="${TH.ground}" filter="url(#grass)"/>
+  <rect x="0" y="0" width="${BW}" height="${BH}" fill="${TH.frame}" filter="url(#woodF)"/>
+  <rect x="0" y="${BH - 22}" width="${BW}" height="22" fill="#000" opacity=".28"/>
+  <rect x="22" y="20" width="${BW - 44}" height="${BH - 44}" rx="24" fill="#24130a"/>
+  <rect x="30" y="28" width="${BW - 60}" height="${BH - 58}" rx="20" fill="${TH.ground}" filter="url(#grass)"/>
   ${groundDecor()}
-  <rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28" fill="none" stroke="#1d0e04" stroke-width="10" opacity=".55"/>
+  ${islands()}
+  <rect x="30" y="28" width="${BW - 60}" height="${BH - 58}" rx="20" fill="none" stroke="#1d0e04" stroke-width="8" opacity=".5"/>
   ${scen}
   ${road()}
   ${tiles}
