@@ -14,7 +14,9 @@ export const firebaseConfig = {
 // Servidores para el chat de voz. Los STUN gratuitos funcionan en la mayoría de redes WiFi.
 // Si la voz no conecta con datos móviles, agrega aquí un servidor TURN (por ejemplo de metered.ca).
 export const iceServers = [
-  { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+  { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
+  // Servidor TURN público gratuito (Open Relay): ayuda cuando los teléfonos están en redes distintas o con datos móviles
+  { urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" },
 ];
 
 export const APP_NAME = "Cocotazo";
