@@ -19,7 +19,13 @@ export const PAWNS = [
 ];
 
 // Figuras 3D (carros, animales, estatuas, edificios). price 0 = gratis; las demás se compran con monedas 🪙
-export const FIGS = [
+export const OBJ3D = [
+  { id: "o-carro", n: "Carrito", price: 0 }, { id: "o-coco", n: "Coco", price: 0 }, { id: "o-dado", n: "Dado", price: 0 },
+  { id: "o-trompo", n: "Trompo", price: 0 }, { id: "o-arepa", n: "Arepa", price: 0 }, { id: "o-maraca", n: "Maraca", price: 0 },
+  { id: "o-tambor", n: "Tambor", price: 50 }, { id: "o-helado", n: "Helado", price: 50 }, { id: "o-robot", n: "Robot", price: 150 },
+  { id: "o-cohete", n: "Cohete", price: 200 }, { id: "o-castillo", n: "Castillo", price: 250 }, { id: "o-corona", n: "Corona", price: 400 },
+].map((o) => ({ ...o, img: `pawns/${o.id}.png`, c: "#ffd23d" }));
+export const FIGS = [...OBJ3D,
   { id: "f-carro", n: "Carro", e: "🚗", c: "#e8283a", price: 0 },
   { id: "f-bus", n: "Autobús", e: "🚌", c: "#ffc414", price: 0 },
   { id: "f-moto", n: "Moto", e: "🛵", c: "#1f6fff", price: 0 },
@@ -52,7 +58,19 @@ export const FIGS = [
 export const figById = (id) => FIGS.find((f) => f.id === id);
 export const isFig = (pawn) => !!(pawn && pawn.id && figById(pawn.id));
 
+// fichas 3D (imágenes renderizadas en 3D)
+function sprite3d(src, x, y, s, opts = {}) {
+  const ring = opts.active
+    ? `<ellipse cx="50" cy="122" rx="56" ry="17" fill="#fff6a0" opacity=".85"/><ellipse cx="50" cy="122" rx="50" ry="14" fill="none" stroke="#fff27a" stroke-width="4"/>`
+    : "";
+  return `<g transform="translate(${x - 50 * s} ${y - 128 * s}) scale(${s})">
+  ${ring}<ellipse cx="50" cy="124" rx="40" ry="8" fill="#000" opacity=".35"/>
+  <image href="${src}" x="-2" y="-2" width="104" height="130" preserveAspectRatio="xMidYMax meet"/>
+  ${opts.label ? `<g transform="translate(50 -30)"><rect x="${-14 - opts.label.length * 12}" y="-24" width="${28 + opts.label.length * 24}" height="46" rx="23" fill="#1b1040" stroke="#fff" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#fff">${opts.label}</text></g>` : ""}
+</g>`;
+}
 function figure(f, x, y, s, opts = {}) {
+  if (f.img) return sprite3d(f.img, x, y, s, opts);
   const ring = opts.active
     ? `<ellipse cx="50" cy="122" rx="58" ry="18" fill="#fff6a0" opacity=".9" filter="url(#glow)"/><ellipse cx="50" cy="122" rx="50" ry="14" fill="none" stroke="#fff27a" stroke-width="4"/>`
     : "";
@@ -188,7 +206,8 @@ export function pawnSvg(pawn, x, y, s = 1, opts = {}) {
   if (pawn && pawn.id === "custom" && pawn.img) return pawnCustom(pawn.img, x, y, s, opts);
   const f = pawn && figById(pawn.id);
   if (f) return figure(f, x, y, s, opts);
-  return pawnPreset(pawnById(pawn && pawn.id), x, y, s, opts);
+  const pr = pawnById(pawn && pawn.id);
+  return sprite3d(`pawns/p-${pr.id}.png`, x, y, s, opts);
 }
 
 // Ficha suelta como <svg> completo (para menús)
