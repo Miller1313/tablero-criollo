@@ -14,6 +14,7 @@ export function settingsScreen() {
     <div class="glass col" style="flex:1;padding:6px 20px;overflow:auto">
       <div class="set-row"><span><span class="e">🔊</span> Sonidos</span>${sw("sound")}</div>
       <div class="set-row"><span><span class="e">🐦</span> Sonido ambiente (cascada y pájaros)</span>${sw("ambient")}</div>
+      <div class="set-row"><span><span class="e">🎵</span> Música en la partida</span>${sw("music")}</div>
       <div class="set-row"><span><span class="e">🎚️</span> Volumen</span><input type="range" min="0" max="1" step="0.05" value="${settings.volume}" id="vol"></div>
       <div class="set-row"><span><span class="e">📳</span> Vibración</span>${sw("vibrate")}</div>
       <div class="set-row"><span><span class="e">🔍</span> Zoom automático al mover</span>${sw("autoZoom")}</div>
@@ -22,7 +23,7 @@ export function settingsScreen() {
     <div class="glass col" style="flex:1;padding:12px 20px;gap:10px">
       <div class="set-row" style="border:none"><span>Nombre que ven los demás</span></div>
       <div class="row gap"><input id="nm" maxlength="16" value=""><button class="btn sm" id="saveName">Guardar</button></div>
-      <div class="small muted" style="margin-top:6px">${APP_NAME} · versión 1.0 · ${QUESTION_COUNT}+ preguntas${isLocalMode() ? " · modo de prueba local" : ""}</div>
+      <div class="small muted" style="margin-top:6px">${APP_NAME} · versión 1.2 · ${QUESTION_COUNT}+ preguntas${isLocalMode() ? " · modo de prueba local" : ""}</div>
       <div class="grow"></div>
       <button class="btn red sm" id="out">Cerrar sesión</button>
     </div>

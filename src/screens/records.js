@@ -4,6 +4,7 @@ import { app, levelFromXp } from "../store.js";
 import { pawnIcon } from "../render/pawns.js";
 import { jungleBg, topBar } from "./common.js";
 import { homeScreen } from "./home.js";
+import { ACHIEVEMENTS, wallet } from "../game/progress.js";
 
 export async function recordsScreen() {
   const prof = (await backend.getProfile(app.user.uid).catch(() => null)) || app.profile || {};
@@ -29,8 +30,10 @@ export async function recordsScreen() {
         <div class="glass stat"><b>${pct}%</b><span>Efectividad</span></div>
         <div class="glass stat"><b>${s.points || 0}</b><span>Puntos ganados</span></div>
         <div class="glass stat"><b>${s.coquitos || 0}</b><span>Rivales eliminados 🥥</span></div>
+        <div class="glass stat"><b style="color:#ffd23d">${wallet().coins}</b><span>Monedas 🪙</span></div>
       </div>
-      <div class="glass small muted" style="padding:10px 14px">Ganas XP al jugar (+20), al ganar (+100) y por cada punto (+5). Cada nivel pide un poco más de XP que el anterior.</div>
+      <div class="glass col" style="padding:10px 12px;gap:6px"><b class="small">LOGROS · ${ACHIEVEMENTS.filter((a) => prof.ach && prof.ach[a.id]).length}/${ACHIEVEMENTS.length} <span class="muted">(cada uno da +25 🪙)</span></b>
+        <div class="ach-grid">${ACHIEVEMENTS.map((a) => `<div class="ach ${prof.ach && prof.ach[a.id] ? "on" : ""}"><span class="e">${a.icon}</span><div><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div></div>`).join("")}</div></div>
     </div>
   </div></div>`);
   el.appendChild(topBar("RÉCORDS", () => homeScreen()));

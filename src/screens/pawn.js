@@ -1,7 +1,8 @@
 import { h, show, toast, esc } from "../ui.js";
 import { backend } from "../net/backend.js";
 import { app } from "../store.js";
-import { PAWNS, pawnIcon, PAWN_DEFS, pawnSvg } from "../render/pawns.js";
+import { PAWNS, FIGS, figById, pawnIcon, PAWN_DEFS, pawnSvg } from "../render/pawns.js";
+import { wallet, buyItem } from "../game/progress.js";
 import { jungleBg, topBar } from "./common.js";
 import { homeScreen } from "./home.js";
 import { sfx } from "../fx/sound.js";
@@ -19,15 +20,16 @@ export function pawnScreen() {
     </div>
     <div class="glass col" style="flex:1;padding:12px;align-items:center;justify-content:center;gap:10px" id="side"></div>
   </div></div>`);
-  el.appendChild(topBar("MI FICHA", () => homeScreen()));
+  el.appendChild(topBar("MI FICHA", () => homeScreen(), `<div class="coins-chip" id="coins"><span class="e">🪙</span><b>${wallet().coins}</b></div>`));
+  const owns = (id) => { const f = figById(id); return !f || !f.price || wallet().owned[id]; };
   const grid = el.querySelector("#grid"), side = el.querySelector("#side");
   let sel = cur;
   const custom = cur.id === "custom" ? cur : (app.profile && app.profile.customPawn) || null;
 
   function renderGrid() {
-    const items = [...PAWNS.map((p) => ({ id: p.id, n: p.n, sp: p.sp })), ...(custom ? [{ id: "custom", n: "La mía", sp: 1 }] : [])];
-    grid.innerHTML = items.map((p) => `<div class="pcard ${p.sp ? "sp" : ""} ${sel.id === p.id ? "sel" : ""}" data-id="${p.id}">
-      ${pawnIcon(p.id === "custom" ? custom : { id: p.id }, 52, 68)}<b>${esc(p.n)}</b></div>`).join("") +
+    const items = [...FIGS.map((f) => ({ id: f.id, n: f.n, sp: f.price > 0, price: f.price })), ...PAWNS.map((p) => ({ id: p.id, n: p.n, sp: p.sp })), ...(custom ? [{ id: "custom", n: "La mía", sp: 1 }] : [])];
+    grid.innerHTML = `<div class="pg-title">FIGURAS 3D</div>` + items.map((p, i) => (i === FIGS.length ? `<div class="pg-title">FICHAS CLÁSICAS</div>` : "") + `<div class="pcard ${p.sp ? "sp" : ""} ${sel.id === p.id ? "sel" : ""} ${owns(p.id) ? "" : "locked"}" data-id="${p.id}">
+      ${pawnIcon(p.id === "custom" ? custom : { id: p.id }, 52, 68)}<b>${esc(p.n)}</b>${owns(p.id) ? "" : `<span class="price"><span class="e">🪙</span>${p.price}</span>`}</div>`).join("") +
       `<div class="pcard" data-id="paint" style="justify-content:center;background:radial-gradient(circle at 50% 35%,#e8d9ff,#b99af0 60%,#7b4bc9)"><span class="e" style="font-size:34px">🖌️</span><b style="color:#2c1258">Pintar</b></div>`;
     grid.querySelectorAll(".pcard").forEach((c) => c.onclick = () => {
       if (c.dataset.id === "paint") return painter();
@@ -36,10 +38,19 @@ export function pawnScreen() {
     });
   }
   function renderSide() {
-    const name = sel.id === "custom" ? "Tu ficha pintada" : (PAWNS.find((p) => p.id === sel.id) || {}).n;
+    const f = figById(sel.id);
+    const name = sel.id === "custom" ? "Tu ficha pintada" : f ? f.n : (PAWNS.find((p) => p.id === sel.id) || {}).n;
+    const locked = !owns(sel.id);
     side.innerHTML = `<div style="animation:float 3s ease-in-out infinite">${pawnIcon(sel, 120, 156)}</div>
       <div class="h2">${esc(name)}</div>
-      <button class="btn" id="use">USAR ESTA FICHA</button>`;
+      ${locked ? `<div class="small muted" style="text-align:center">Cómprala con monedas 🪙. Ganas monedas con torneos, victorias y el premio diario.</div><button class="btn gold" id="buy"><span class="e">🪙</span> COMPRAR POR ${f.price}</button>` : `<button class="btn" id="use">USAR ESTA FICHA</button>`}`;
+    if (locked) {
+      side.querySelector("#buy").onclick = async () => {
+        try { await buyItem(f.id, f.price); sfx.buy(); toast(`¡${f.n} es tuya!`); el.querySelector("#coins b").textContent = wallet().coins; renderGrid(); renderSide(); }
+        catch (e) { toast(e.message); }
+      };
+      return;
+    }
     side.querySelector("#use").onclick = async () => {
       await savePawn(sel);
       sfx.buy();
