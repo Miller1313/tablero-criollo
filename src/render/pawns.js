@@ -18,6 +18,57 @@ export const PAWNS = [
   { id: "lava", n: "Lava", c: "url(#g-lava)", sp: 1 },
 ];
 
+// Figuras 3D (carros, animales, estatuas, edificios). price 0 = gratis; las demás se compran con monedas 🪙
+export const FIGS = [
+  { id: "f-carro", n: "Carro", e: "🚗", c: "#e8283a", price: 0 },
+  { id: "f-bus", n: "Autobús", e: "🚌", c: "#ffc414", price: 0 },
+  { id: "f-moto", n: "Moto", e: "🛵", c: "#1f6fff", price: 0 },
+  { id: "f-tractor", n: "Tractor", e: "🚜", c: "#18b04a", price: 0 },
+  { id: "f-leon", n: "León", e: "🦁", c: "#ff7a1a", price: 0 },
+  { id: "f-tigre", n: "Tigre", e: "🐯", c: "#ff9a1f", price: 0 },
+  { id: "f-rana", n: "Rana", e: "🐸", c: "#2fd15a", price: 0 },
+  { id: "f-tortuga", n: "Morrocoy", e: "🐢", c: "#12c2c9", price: 0 },
+  { id: "f-loro", n: "Guacamaya", e: "🦜", c: "#8a3ffc", price: 0 },
+  { id: "f-mono", n: "Mono", e: "🐒", c: "#8a5a2a", price: 0 },
+  { id: "f-pulpo", n: "Pulpo", e: "🐙", c: "#ff5fb7", price: 0 },
+  { id: "f-pinguino", n: "Pingüino", e: "🐧", c: "#33333d", price: 0 },
+  { id: "f-patrulla", n: "Patrulla", e: "🚓", c: "#1f3f8f", price: 100 },
+  { id: "f-formula", n: "Fórmula 1", e: "🏎️", c: "#d21034", price: 150 },
+  { id: "f-caiman", n: "Caimán", e: "🐊", c: "#3f8f38", price: 150 },
+  { id: "f-perezoso", n: "Perezoso", e: "🦥", c: "#a8825a", price: 150 },
+  { id: "f-moai", n: "Moái", e: "🗿", c: "#7a7a72", price: 200 },
+  { id: "f-avion", n: "Avión", e: "✈️", c: "#5ab0ff", price: 200 },
+  { id: "f-robot", n: "Robot", e: "🤖", c: "#9aa4b2", price: 200 },
+  { id: "f-estadio", n: "Estadio", e: "🏟️", c: "#2a9a5a", price: 200 },
+  { id: "f-estatua", n: "Estatua", e: "🗽", c: "#3aa89a", price: 250 },
+  { id: "f-torre", n: "Torre", e: "🗼", c: "#e0552a", price: 250 },
+  { id: "f-cohete", n: "Cohete", e: "🚀", c: "#3b1a8a", price: 250 },
+  { id: "f-alien", n: "Marciano", e: "👽", c: "#7cff6b", price: 250 },
+  { id: "f-castillo", n: "Castillo", e: "🏰", c: "#b9c2cc", price: 300 },
+  { id: "f-trex", n: "T-Rex", e: "🦖", c: "#3f9a3a", price: 300 },
+  { id: "f-unicornio", n: "Unicornio", e: "🦄", c: "#ff8ad8", price: 300 },
+  { id: "f-dragon", n: "Dragón", e: "🐉", c: "#f6b90c", price: 400 },
+];
+export const figById = (id) => FIGS.find((f) => f.id === id);
+export const isFig = (pawn) => !!(pawn && pawn.id && figById(pawn.id));
+
+function figure(f, x, y, s, opts = {}) {
+  const ring = opts.active
+    ? `<ellipse cx="50" cy="122" rx="58" ry="18" fill="#fff6a0" opacity=".9" filter="url(#glow)"/><ellipse cx="50" cy="122" rx="50" ry="14" fill="none" stroke="#fff27a" stroke-width="4"/>`
+    : "";
+  return `<g transform="translate(${x - 50 * s} ${y - 128 * s}) scale(${s})">
+  ${ring}
+  <ellipse cx="50" cy="128" rx="44" ry="9" fill="#000" opacity=".38"/>
+  <path d="M8,110 C8,100 92,100 92,110 L92,119 C92,130 8,130 8,119 Z" fill="${f.c}"/>
+  <path d="M8,110 C8,100 92,100 92,110 L92,119 C92,130 8,130 8,119 Z" fill="url(#shadeH)"/>
+  <ellipse cx="50" cy="109" rx="42" ry="9.5" fill="${f.c}"/>
+  <ellipse cx="50" cy="109" rx="42" ry="9.5" fill="#fff" opacity=".28"/>
+  <ellipse cx="50" cy="109" rx="30" ry="6" fill="#000" opacity=".25"/>
+  <text x="50" y="104" text-anchor="middle" font-size="88" font-family="Noto Color Emoji">${f.e}</text>
+  ${opts.label ? `<g transform="translate(50 -30)"><rect x="${-14 - opts.label.length * 12}" y="-24" width="${28 + opts.label.length * 24}" height="46" rx="23" fill="#1b1040" stroke="#fff" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#fff">${opts.label}</text></g>` : ""}
+</g>`;
+}
+
 export const PAWN_DEFS = `
 <linearGradient id="shadeH" x1="0" x2="1" y1="0" y2="0">
   <stop offset="0" stop-color="#000" stop-opacity=".55"/>
@@ -135,6 +186,8 @@ export function pawnById(id) {
 // pawn: {id} o {id:'custom', img}
 export function pawnSvg(pawn, x, y, s = 1, opts = {}) {
   if (pawn && pawn.id === "custom" && pawn.img) return pawnCustom(pawn.img, x, y, s, opts);
+  const f = pawn && figById(pawn.id);
+  if (f) return figure(f, x, y, s, opts);
   return pawnPreset(pawnById(pawn && pawn.id), x, y, s, opts);
 }
 

@@ -1,4 +1,4 @@
-import { GRID, ESCALERAS as ESC, CONDUCTOS as CON, DINERO as MON, PUNTOS as PTS, cellType, TUNNEL_COLORS } from "../data/board.js";
+import { GRID, ESCALERAS as ESC, CONDUCTOS as CON, DINERO as MON, PUNTOS as PTS, cellType, TUNNEL_COLORS, setMap, mapOf, BLOCK_BOXES, ANCHORS, MAP_ID, SHOP_ICON } from "../data/board.js";
 import { PAWN_DEFS } from "./pawns.js";
 const ty = (n) => cellType(n);
 
@@ -6,6 +6,8 @@ export const THEMES = {
   selva: { name: "Selva de Canaima", ground: "#4f9a3a", frame: "#8a5326", road: ["#d9c49a", "#a98a5c"], pond: ["#5fd0e6", "#1d8fb0", "#0f5f78", "#8a7a55"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🦜", p1: "🪷", p2: "🦆" } },
   playa: { name: "Playa de Los Roques", ground: "#e3c98a", frame: "#6b4a2c", road: ["#b98a55", "#7a5530"], pond: ["#9ff4f0", "#2cc6c8", "#11808f", "#d9c08a"], icons: { P: "🌴", T: "⛱️", F: "🐚", L: "🦀", A: "🐢", p1: "🐠", p2: "🐚" } },
   andes: { name: "Páramo de Mérida", ground: "#7ea86a", frame: "#5c4636", road: ["#dcd8cf", "#9b958a"], pond: ["#b9ecff", "#5aa9d6", "#2b6d99", "#9b958a"], icons: { P: "🌲", T: "🌲", F: "🌼", L: "🪨", A: "🐑", p1: "🦆", p2: "❄️" } },
+  medanos: { name: "Médanos de Coro", ground: "#e6c27a", frame: "#7a4f22", road: ["#c99a5a", "#8a6230"], pond: ["#9fe8e0", "#3ab3b0", "#1d6f6c", "#c99a5a"], icons: { P: "🌵", T: "🌵", F: "🌼", L: "🪨", A: "🐐", p1: "🦎", p2: "🦂" } },
+  delta: { name: "Delta del Orinoco", ground: "#3f7f3a", frame: "#5a3a1a", road: ["#c8b48a", "#8a7350"], pond: ["#7fc9b8", "#2f8a7a", "#16514a", "#6b5a3a"], icons: { P: "🌴", T: "🌳", F: "🌺", L: "🌿", A: "🐒", p1: "🛶", p2: "🐟" } },
   llanos: { name: "Llanos de Apure", ground: "#b4a24a", frame: "#7a4a1e", road: ["#e2c48c", "#9c7a44"], pond: ["#8fd6c8", "#3d9a8a", "#1f5e55", "#8a7046"], icons: { P: "🌳", T: "🐄", F: "🌾", L: "🌾", A: "🐎", p1: "🦩", p2: "🐊" } },
 };
 export const THEME_KEYS = Object.keys(THEMES);
@@ -13,9 +15,20 @@ let TH = THEMES.selva;
 
 export const U = 100, M = 80;
 export const P = {};
-GRID.forEach(([x, y], i) => { P[i] = [(x - 1) * U + M + U / 2, y * U + M + U / 2]; });
 export const BW = 22 * U + 2 * M, BH = 17 * U + 2 * M;
-const OCC = new Set(GRID.map(([x, y]) => x + "," + y));
+let OCC = new Set();
+let curMap = null;
+// Prepara todo para el escenario indicado (distribución + colores)
+export function useBoard(theme = "selva") {
+  TH = THEMES[theme] || THEMES.selva;
+  setMap(mapOf(theme));
+  if (curMap === MAP_ID) return;
+  curMap = MAP_ID;
+  GRID.forEach(([x, y], i) => { P[i] = [(x - 1) * U + M + U / 2, y * U + M + U / 2]; });
+  OCC = new Set(GRID.map(([x, y]) => x + "," + y));
+  for (const k in TUNNEL_SPOTS) delete TUNNEL_SPOTS[k];
+  PIPE_CELLS.length = 0;
+}
 
 const STY = {
   T:     ["#9a6ee0", "#6a3fb8", "#3a1f6e"],
@@ -28,7 +41,7 @@ const STY = {
   pt:    ["#7cc96a", "#3f8f38", "#1c4d18"],
   v:     ["#fbf3e0", "#e3d0a6", "#8a6c3a"],
 };
-const ICON = { T: "🃏", P: "❓", B: "🎁", R: "🌀" };
+const ICON = { T: "🃏", P: "❓", B: SHOP_ICON, R: "🌀" };
 
 function defs2() {
   let d = "";
@@ -152,7 +165,8 @@ function ladder(a, b) {
   <g transform="translate(${cx} ${cy}) rotate(${ang})">${body}</g>`;
 }
 
-const BLOCK = (x, y) => (x >= 14 && x <= 15 && y >= 1 && y <= 3) || (x >= 5 && x <= 8 && y >= 1 && y <= 4) || (x >= 13 && x <= 21 && y >= 9 && y <= 12) || x < 1 || x > 22 || y < 0 || y > 16;
+const inBox = (x, y) => BLOCK_BOXES.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
+const BLOCK = (x, y) => inBox(x, y) || x < 1 || x > 22 || y < 0 || y > 16;
 const PIPE_CELLS = [];
 function ladderNear(px, py) {
   for (const [a, b] of ESC) {
@@ -263,7 +277,9 @@ function groundDecor() {
   const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   if (k === "andes") {
     for (let i = 0; i < 26; i++) out += `<ellipse cx="${(rnd() * BW).toFixed(0)}" cy="${(rnd() * BH).toFixed(0)}" rx="${(60 + rnd() * 140).toFixed(0)}" ry="${(30 + rnd() * 60).toFixed(0)}" fill="#ffffff" opacity="${(0.25 + rnd() * 0.35).toFixed(2)}" filter="url(#castL)"/>`;
-  } else if (k === "playa") {
+  } else if (k === "delta") {
+    for (let i = 0; i < 30; i++) out += `<ellipse cx="${(rnd() * BW).toFixed(0)}" cy="${(rnd() * BH).toFixed(0)}" rx="${(50 + rnd() * 110).toFixed(0)}" ry="${(30 + rnd() * 50).toFixed(0)}" fill="#1f4f1c" opacity="${(0.25 + rnd() * 0.3).toFixed(2)}" filter="url(#castL)"/>`;
+  } else if (k === "playa" || k === "medanos") {
     for (let i = 0; i < 40; i++) out += `<path d="M${(rnd() * BW).toFixed(0)} ${(rnd() * BH).toFixed(0)} q30 -12 60 0 q30 12 60 0" stroke="#fff6dc" stroke-width="5" fill="none" opacity=".35"/>`;
   } else if (k === "llanos") {
     for (let i = 0; i < 70; i++) { const x = rnd() * BW, y = rnd() * BH; out += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l-8 -26 M${(x + 6).toFixed(0)} ${y.toFixed(0)} l4 -30 M${(x + 12).toFixed(0)} ${y.toFixed(0)} l12 -22" stroke="#e8d27a" stroke-width="3" opacity=".55"/>`; }
@@ -282,6 +298,22 @@ function bigFeature(x, y) {
     <text x="110" y="110" font-size="56" text-anchor="middle" font-family="Noto Color Emoji">🐬</text>
     <text x="210" y="40" font-size="40" text-anchor="middle" font-family="Noto Color Emoji">🐟</text>
     ${tree(-260, 150, .7, "🌴")}${tree(250, 170, .65, "🌴")}</g>`;
+  if (k === "medanos") return `<g transform="translate(${x} ${y})">
+    <ellipse cx="20" cy="150" rx="290" ry="40" fill="#5a3a10" opacity=".45" filter="url(#castL)"/>
+    <path d="M-280 150 C-220 40 -140 20 -60 150 Z" fill="url(#duneG)" filter="url(#bevelSoft)"/>
+    <path d="M-120 150 C-40 -40 80 -50 170 150 Z" fill="url(#duneG)" filter="url(#bevelSoft)"/>
+    <path d="M90 150 C150 60 230 50 290 150 Z" fill="url(#duneG)" filter="url(#bevelSoft)"/>
+    ${[-200, -20, 60, 200].map((dx, i) => `<path d="M${dx - 50} ${100 + (i % 2) * 20} q25 -10 50 0 q25 10 50 0" stroke="#fff3d0" stroke-width="4" fill="none" opacity=".55"/>`).join("")}
+    <text x="-170" y="40" font-size="54" text-anchor="middle" font-family="Noto Color Emoji">🐪</text>
+    <text x="40" y="-30" font-size="64" text-anchor="middle" font-family="Noto Color Emoji">☀️</text>
+    ${tree(-260, 175, .8, "🌵")}${tree(250, 180, .75, "🌵")}${tree(150, 120, .5, "🦎")}</g>`;
+  if (k === "delta") return `<g transform="translate(${x} ${y})">
+    <path d="M-300 60 C-180 -20 -60 120 40 40 C140 -40 220 60 300 0 L300 110 C220 170 140 60 40 150 C-60 230 -180 90 -300 170 Z" fill="url(#seaG)" filter="url(#water)"/>
+    <g transform="translate(-60 40)"><rect x="-70" y="-10" width="140" height="10" fill="#6b4422"/>${[-60, -20, 20, 60].map((px) => `<rect x="${px - 3}" y="0" width="6" height="50" fill="#5a3a1a"/>`).join("")}<path d="M-80 -10 L0 -70 L80 -10 Z" fill="#c9a15a" filter="url(#bevelSoft)"/><rect x="-50" y="-48" width="100" height="40" fill="#8a5a2a"/></g>
+    <text x="150" y="110" font-size="60" text-anchor="middle" font-family="Noto Color Emoji">🛶</text>
+    <text x="-220" y="140" font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🐊</text>
+    <text x="230" y="20" font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🦜</text>
+    ${tree(-260, 60, .8, "🌴")}${tree(260, 190, .8, "🌳")}${tree(-120, 200, .6, "🐒")}</g>`;
   if (k === "andes") return `<g transform="translate(${x} ${y})">
     <ellipse cx="20" cy="150" rx="280" ry="40" fill="#061505" opacity=".5" filter="url(#castL)"/>
     <path d="M-250 150 L-110 -40 L20 150 Z" fill="url(#rockG)" filter="url(#bevel)"/>
@@ -301,9 +333,50 @@ function bigFeature(x, y) {
     ${tree(-250, 180, .9, "🌳")}${tree(-30, 200, .6, "🌴")}</g>`;
 }
 
+function pond(cx, cy) {
+  const I = TH.icons, rim = TH.pond[3];
+  return `<g>
+    <ellipse cx="${cx}" cy="${cy}" rx="90" ry="110" fill="#0f3e2a" opacity=".6" transform="translate(6 10)" filter="url(#castS)"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="90" ry="110" fill="${rim}"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="78" ry="98" fill="url(#pondT)" filter="url(#water)"/>
+    <text x="${cx - 46}" y="${cy + 40}" font-size="34" font-family="Noto Color Emoji">${I.p1}</text>
+    <text x="${cx + 4}" y="${cy - 26}" font-size="30" font-family="Noto Color Emoji">${I.p2}</text></g>`;
+}
+// Árboles y adornos en los espacios libres (para las distribuciones nuevas)
+function autoDecor() {
+  const I = TH.icons, pool = [I.P, I.T, I.F, I.L, I.P, I.T, I.A];
+  let r = 7 + curMap.charCodeAt(0);
+  const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  const cells = [];
+  for (let y = 1; y <= 16; y++) for (let x = 1; x <= 22; x++) {
+    if (OCC.has(x + "," + y) || OCC.has(x + "," + (y - 1)) || inBox(x, y) || inBox(x, y - 1)) continue;
+    if (PIPE_CELLS.some(([a, b]) => Math.abs(a - x) <= 1 && (y - b === 0 || y - b === 1 || b - y === 1))) continue;
+    if (ladderNear(gx(x), gy(y)) || ladderNear(gx(x), gy(y) - 50)) continue;
+    cells.push([x, y]);
+  }
+  const used = [];
+  let out = "";
+  for (const [x, y] of cells.sort(() => rnd() - 0.5)) {
+    if (used.some(([a, b]) => Math.abs(a - x) <= 1 && Math.abs(b - y) <= 1)) continue;
+    used.push([x, y]);
+    const e = pool[Math.floor(rnd() * pool.length)];
+    out += rnd() < 0.15 ? rock(gx(x), gy(y) + 10, 0.5) : tree(gx(x) + (rnd() - 0.5) * 20, gy(y) + 36, 0.5 + rnd() * 0.25, e);
+    if (used.length > 34) break;
+  }
+  return out;
+}
+
 function scenery() {
   const I = TH.icons;
   const [p1, p2, p3, rim] = TH.pond;
+  if (ANCHORS) {
+    const A = ANCHORS;
+    return `${pond(gx(A.pond[0]), gy(A.pond[1]))}
+    ${bigFeature(gx(A.feature[0]), gy(A.feature[1]))}
+    ${deck(gx(A.deckT[0]), gy(A.deckT[1]), "T")}
+    ${deck(gx(A.deckP[0]), gy(A.deckP[1]), "P")}
+    ${autoDecor()}`;
+  }
   return `
   <g>
     <ellipse cx="${gx(14.55)}" cy="${gy(2)}" rx="98" ry="118" fill="#0f3e2a" opacity=".6" transform="translate(6 10)" filter="url(#castS)"/>
@@ -327,16 +400,18 @@ function scenery() {
 }
 
 export function buildBoardSVG(fontCss = "", theme = "selva") {
-  TH = THEMES[theme] || THEMES.selva;
+  useBoard(theme);
   let tiles = "";
   for (let n = 1; n <= 154; n++) tiles += tile(n);
   const ladders = ESC.map((e) => ladder(...e)).join("");
   PIPE_CELLS.length = 0;
   const tunnels = CON.map(([a, b, c], i) => tunnelMark(a, b, c, "in", TUNNEL_COLORS[i]) + tunnelMark(b, a, c, "out", TUNNEL_COLORS[i])).join("");
+  const scen = scenery();
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}">
   <defs>${fontCss ? `<style>${fontCss}</style>` : ""}${PAWN_DEFS}${defs2()}
   <radialGradient id="pondT" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="${TH.pond[0]}"/><stop offset=".7" stop-color="${TH.pond[1]}"/><stop offset="1" stop-color="${TH.pond[2]}"/></radialGradient>
   <radialGradient id="seaG" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="${TH.pond[0]}"/><stop offset=".6" stop-color="${TH.pond[1]}"/><stop offset="1" stop-color="${TH.pond[2]}"/></radialGradient>
+  <linearGradient id="duneG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a8"/><stop offset=".5" stop-color="#e0aa5c"/><stop offset="1" stop-color="#a8702e"/></linearGradient>
   <linearGradient id="rockG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9088"/><stop offset=".5" stop-color="#6e655e"/><stop offset="1" stop-color="#3e3832"/></linearGradient>
   <clipPath id="fieldClip"><rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28"/></clipPath>
   <radialGradient id="tunnelGlow" cx=".5" cy=".9" r=".7"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
@@ -346,7 +421,7 @@ export function buildBoardSVG(fontCss = "", theme = "selva") {
   <rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28" fill="${TH.ground}" filter="url(#grass)"/>
   ${groundDecor()}
   <rect x="${M - 18}" y="${M - 14}" width="${BW - 2 * M + 36}" height="${BH - 2 * M + 30}" rx="28" fill="none" stroke="#1d0e04" stroke-width="10" opacity=".55"/>
-  ${scenery()}
+  ${scen}
   ${road()}
   ${tiles}
   ${specials()}
@@ -355,7 +430,8 @@ export function buildBoardSVG(fontCss = "", theme = "selva") {
 </svg>`;
 }
 
-export function ensureTunnelSpots() {
+export function ensureTunnelSpots(theme) {
+  if (theme) useBoard(theme);
   if (Object.keys(TUNNEL_SPOTS).length) return TUNNEL_SPOTS;
   PIPE_CELLS.length = 0;
   CON.forEach(([a, b, c], i) => { tunnelMark(a, b, c, "in", TUNNEL_COLORS[i]); tunnelMark(b, a, c, "out", TUNNEL_COLORS[i]); });
