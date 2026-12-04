@@ -118,35 +118,48 @@ function defs2() {
   <radialGradient id="pondG" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#5fd0e6"/><stop offset=".7" stop-color="#1d8fb0"/><stop offset="1" stop-color="#0f5f78"/></radialGradient>
   <linearGradient id="startG2" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#7fd77a"/><stop offset="1" stop-color="#21883a"/></linearGradient>
   `;
+  for (const k in COLC) {
+    const [a, b, dk] = COLC[k];
+    d += `<linearGradient id="tc-${k}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="side-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${dk}"/></linearGradient>`;
+  }
+  d += `<radialGradient id="ao" cx=".5" cy=".42" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+  <filter id="grainF" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+  <filter id="bl2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+  <filter id="bl6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="bevelC" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b"/><feSpecularLighting in="b" surfaceScale="7" specularConstant="1" specularExponent="20" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="45"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".8" k4="0"/></filter>`;
   return d;
 }
 
 export const gx = (x) => (x - 1) * U + M + U / 2, gy = (y) => y * U + M + U / 2;
 
+const COLC = { T:["#b48cff","#7a4fd8","#3e1f80"], P:["#6fb0ff","#2f6fd8","#183c80"], B:["#ffc25a","#e07a12","#7a3e08"], R:["#5fe0d6","#14a0a8","#08545a"], X:["#ff6fa8","#d0266a","#6e0f38"], plus:["#ffe27a","#e0a820","#7a5406"], minus:["#ff8a72","#d43a2a","#6e1610"], pt:["#8fe07a","#3fa83a","#1c5a18"], v:["#fff8e6","#ecd9ac","#8a6c3a"] };
+// Casilla estilo "caramelo 3D": costado grueso, bisel con brillo, textura fina y sombra sobre el suelo
 function tile(n) {
-  const [x, y] = P[n], t = ty(n), [, , dk] = STY[t], s = 84, h = s / 2, r = 14;
-  const two = n > 99;
-  const numFill = t === "v" ? "#6b4b1e" : "#fff";
-  const numStroke = t === "v" ? "none" : dk;
-  let num, ev = "";
-  if (t === "v") {
-    num = `<text x="${x}" y="${y + 17}" text-anchor="middle" font-family="Archivo Black" font-size="${two ? 38 : 46}" fill="${numFill}" opacity=".92">${n}</text>`;
-  } else {
-    // casillas especiales: icono grande en el centro y el número en una etiqueta arriba
-    const bw = two ? 40 : 32;
-    num = `<rect x="${x - h + 3}" y="${y - h + 3}" width="${bw}" height="25" rx="12" fill="#000" fill-opacity=".5"/><text x="${x - h + 3 + bw / 2}" y="${y - h + 23}" text-anchor="middle" font-family="Archivo Black" font-size="19" fill="#fff">${n}</text>`;
-    if (ICON[t]) ev = `<text x="${x + 4}" y="${y + 33}" text-anchor="middle" font-size="46" font-family="Noto Color Emoji">${ICON[t]}</text>`;
-    if (t === "X") ev = `<text x="${x + 6}" y="${y + 30}" text-anchor="middle" font-family="Archivo Black" font-size="34" fill="#fff" stroke="${dk}" stroke-width="6" paint-order="stroke">X$</text>`;
-    if (t === "plus" || t === "minus") ev = `<text x="${x + 4}" y="${y + 30}" text-anchor="middle" font-family="Archivo Black" font-size="${Math.abs(MON[n]) >= 10 ? 27 : 32}" fill="${t === "plus" ? "#fff8d6" : "#ffe1dc"}" stroke="${dk}" stroke-width="6" paint-order="stroke">${t === "plus" ? "+" : "−"}${Math.abs(MON[n])}$</text>`;
-    if (t === "pt") ev = `<circle cx="${x - 12}" cy="${y + 16}" r="17" fill="url(#coinG)" stroke="#7a5200" stroke-width="2"/><text x="${x - 12}" y="${y + 23}" text-anchor="middle" font-family="Archivo Black" font-size="18" fill="#7a5200">★</text><text x="${x + 20}" y="${y + 28}" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#f0ffe8" stroke="${dk}" stroke-width="6" paint-order="stroke">+${PTS[n]}</text>`;
+  const [x, y] = P[n], t = ty(n), d = COLC[t][2], s = 84, h = 42;
+  const F = `font-family="Archivo Black"`;
+  let lab;
+  if (t === "v") lab = `<text x="${x}" y="${y + 16}" text-anchor="middle" ${F} font-size="${n > 99 ? 42 : 48}" fill="#5a3c10" stroke="#fff" stroke-width="2" paint-order="stroke">${n}</text>`;
+  else {
+    const out = (txt, fs) => `<text x="${x}" y="${y + 14}" text-anchor="middle" ${F} font-size="${fs}" fill="#fff" stroke="${d}" stroke-width="7" paint-order="stroke">${txt}</text>`;
+    let ev = "";
+    if (ICON[t]) ev = `<text x="${x}" y="${y + 18}" text-anchor="middle" font-size="44" font-family="Noto Color Emoji">${ICON[t]}</text>`;
+    if (t === "X") ev = out("X$", 34);
+    if (t === "plus" || t === "minus") ev = out((t === "plus" ? "+" : "−") + Math.abs(MON[n]) + "$", Math.abs(MON[n]) >= 10 ? 27 : 32);
+    if (t === "pt") ev = out("★+" + PTS[n], 28);
+    const bw = n > 99 ? 34 : 28;
+    lab = ev + `<rect x="${x - 40}" y="${y - 48}" width="${bw}" height="20" rx="10" fill="#000" fill-opacity=".55"/><text x="${x - 40 + bw / 2}" y="${y - 33}" text-anchor="middle" ${F} font-size="15" fill="#fff">${n}</text>`;
   }
   return `<g>
-  <rect x="${x - h + 6}" y="${y - h + 12}" width="${s}" height="${s}" rx="${r}" fill="#0b1f08" opacity=".55" filter="url(#castS)"/>
-  <rect x="${x - h}" y="${y - h + 7}" width="${s}" height="${s}" rx="${r}" fill="${dk}"/>
-  <g filter="url(#bevel)"><rect x="${x - h}" y="${y - h}" width="${s}" height="${s}" rx="${r}" fill="url(#tg-${t})"/></g>
-  <rect x="${x - h + 3}" y="${y - h + 3}" width="${s - 6}" height="${s - 6}" rx="${r - 3}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
-  ${num}${ev}
-</g>`;
+   <rect x="${x - h + 10}" y="${y - h + 26}" width="${s}" height="${s}" rx="18" fill="#000" opacity=".5" filter="url(#bl6)"/>
+   <rect x="${x - h - 1}" y="${y - h + 17}" width="${s + 2}" height="${s}" rx="19" fill="#000" opacity=".45" filter="url(#bl2)"/>
+   <rect x="${x - h}" y="${y - h + 16}" width="${s}" height="${s}" rx="18" fill="url(#side-${t})"/>
+   <g filter="url(#bevelC)"><rect x="${x - h}" y="${y - h}" width="${s}" height="${s}" rx="18" fill="url(#tc-${t})"/></g>
+   <rect x="${x - h}" y="${y - h}" width="${s}" height="${s}" rx="18" fill="url(#ao)"/>
+   <rect x="${x - h}" y="${y - h}" width="${s}" height="${s}" rx="18" filter="url(#grainF)" opacity=".18"/>
+   <path d="M${x - h + 9} ${y - h + 24} Q${x - h + 9} ${y - h + 7} ${x - h + 25} ${y - h + 7} L${x + h - 22} ${y - h + 7} Q${x + h - 10} ${y - h + 7} ${x + h - 12} ${y - h + 15} Q${x} ${y - h + 28} ${x - h + 9} ${y - h + 32} Z" fill="#fff" opacity=".42"/>
+   <rect x="${x - h + 1.5}" y="${y - h + 1.5}" width="${s - 3}" height="${s - 3}" rx="17" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+   <rect x="${x - h}" y="${y - h}" width="${s}" height="${s + 16}" rx="18" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>
+   ${lab}</g>`;
 }
 
 function road() {
