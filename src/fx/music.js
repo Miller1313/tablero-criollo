@@ -56,7 +56,7 @@ function schedule() {
       note(c, N(S.scale[melodyIdx] + (S.flute ? 12 : 0)), t, st * (Math.random() < 0.3 ? 2.5 : 1.3), S.wave, S.wave === "sawtooth" ? 0.025 : 0.06);
       if (S.harp && b % 2 === 0) note(c, N(S.scale[(melodyIdx + 2) % S.scale.length]), t + st / 2, st, "triangle", 0.03);
     }
-    if (S.perc) { if (b % 4 === 0) hit(c, t, 0.18, 180); if (b % 4 === 2) hit(c, t, 0.08, 2500); if (b % 2 === 1) hit(c, t, 0.04, 6000); }
+    if (S.perc) { if (b % 4 === 0) hit(c, t, 0.18, 180); if (b % 4 === 2) hit(c, t, 0.08, 2500); }
     nextT += st;
   }
 }
