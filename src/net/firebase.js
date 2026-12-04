@@ -77,7 +77,7 @@ export const firebase = {
       const code = Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
       const r = await runTransaction(ref(db, "rooms/" + code), (cur) => {
         if (cur) return;
-        return { code, host: me.uid, status: "lobby", created: Date.now(), players: { [me.uid]: { name: me.name, pawn: me.pawn, joinedAt: Date.now(), online: true } } };
+        return { code, host: me.uid, status: "lobby", created: Date.now(), players: { [me.uid]: { name: me.name, pawn: me.pawn, dice: me.dice || "clasico", joinedAt: Date.now(), online: true } } };
       });
       if (r.committed) return code;
     }
@@ -89,7 +89,7 @@ export const firebase = {
     if (!r) throw new Error("No existe una sala con ese código");
     const old = r.players && r.players[me.uid];
     if (r.status !== "lobby" && !old) throw new Error("Esa partida ya empezó");
-    await update(ref(db, `rooms/${code}/players/${me.uid}`), { name: me.name, pawn: me.pawn, joinedAt: old?.joinedAt || Date.now(), online: true });
+    await update(ref(db, `rooms/${code}/players/${me.uid}`), { name: me.name, pawn: me.pawn, dice: me.dice || "clasico", joinedAt: old?.joinedAt || Date.now(), online: true });
   },
   async leaveRoom(code, uid) { await remove(ref(db, `rooms/${code}/players/${uid}`)); },
   watchRoom(code, cb) { return onValue(ref(db, "rooms/" + code), (s) => cb(s.val())); },
@@ -110,6 +110,17 @@ export const firebase = {
     onDisconnect(r).set(false);
     set(r, true);
   },
+  // amigos e invitaciones
+  async setFriendCode(code, uid) { await set(ref(db, "friendCodes/" + code), uid).catch(() => {}); },
+  async resolveFriendCode(code) { const s = await get(ref(db, "friendCodes/" + code)); return s.val(); },
+  async getUserPublic(uid) { const s = await get(ref(db, "users/" + uid)); const v = s.val() || {}; return { name: v.name, pawn: v.pawn, lastSeen: v.lastSeen || 0 }; },
+  async addFriend(me, fuid, name) { await set(ref(db, `users/${me}/friends/${fuid}`), { name, t: Date.now() }); },
+  async removeFriend(me, fuid) { await remove(ref(db, `users/${me}/friends/${fuid}`)); },
+  async sendInvite(to, inv) { await push(ref(db, `users/${to}/invites`), inv); },
+  onInvites(uid, cb) {
+    return onChildAdded(ref(db, `users/${uid}/invites`), (s) => { const v = s.val(); remove(s.ref).catch(() => {}); if (v) cb(v); });
+  },
+  async getRoom(code) { const s = await get(ref(db, "rooms/" + code)); return s.val(); },
   async sendChat(code, msg) { await push(ref(db, `rooms/${code}/chat`), msg); },
   onChat(code, cb) { return onChildAdded(query(ref(db, `rooms/${code}/chat`), limitToLast(30)), (s) => cb(s.val())); },
   async sendSignal(code, from, to, data) { await push(ref(db, `rooms/${code}/rtc/${to}`), { from, data: JSON.stringify(data) }); },

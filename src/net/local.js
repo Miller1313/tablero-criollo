@@ -67,14 +67,14 @@ export const local = {
   async createRoom(me) {
     let code;
     do { code = Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join(""); } while (get("rooms/" + code));
-    set("rooms/" + code, { code, host: me.uid, status: "lobby", created: Date.now(), players: { [me.uid]: { name: me.name, pawn: me.pawn, joinedAt: Date.now(), online: true } } });
+    set("rooms/" + code, { code, host: me.uid, status: "lobby", created: Date.now(), players: { [me.uid]: { name: me.name, pawn: me.pawn, dice: me.dice || "clasico", joinedAt: Date.now(), online: true } } });
     return code;
   },
   async joinRoom(code, me) {
     const r = get("rooms/" + code);
     if (!r) throw new Error("No existe una sala con ese código");
     if (r.status !== "lobby" && !(r.players && r.players[me.uid])) throw new Error("Esa partida ya empezó");
-    set("rooms/" + code + "/players/" + me.uid, { ...(r.players?.[me.uid] || {}), name: me.name, pawn: me.pawn, joinedAt: r.players?.[me.uid]?.joinedAt || Date.now(), online: true });
+    set("rooms/" + code + "/players/" + me.uid, { ...(r.players?.[me.uid] || {}), name: me.name, pawn: me.pawn, dice: me.dice || "clasico", joinedAt: r.players?.[me.uid]?.joinedAt || Date.now(), online: true });
   },
   async leaveRoom(code, uid) { set("rooms/" + code + "/players/" + uid, null); },
   watchRoom(code, cb) { return watch("rooms/" + code, cb); },
@@ -89,6 +89,16 @@ export const local = {
     return true;
   },
   setPresence() {},
+  async setFriendCode(code, uid) { set("friendCodes/" + code, uid); },
+  async resolveFriendCode(code) { return get("friendCodes/" + code); },
+  async getUserPublic(uid) { const v = get("users/" + uid) || {}; return { name: v.name, pawn: v.pawn, lastSeen: v.lastSeen || 0 }; },
+  async addFriend(me, fuid, name) { set(`users/${me}/friends/${fuid}`, { name, t: Date.now() }); },
+  async removeFriend(me, fuid) { set(`users/${me}/friends/${fuid}`, null); },
+  async sendInvite(to, inv) { set(`users/${to}/invites/${Date.now()}_${rid()}`, inv); },
+  onInvites(uid, cb) {
+    return watch(`users/${uid}/invites`, (v) => { if (!v) return; set(`users/${uid}/invites`, null); Object.values(v).forEach(cb); });
+  },
+  async getRoom(code) { return get("rooms/" + code); },
   async sendChat(code, msg) { set(`rooms/${code}/chat/${Date.now()}_${rid()}`, msg); },
   onChat(code, cb) {
     const seen = new Set();
