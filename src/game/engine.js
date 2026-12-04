@@ -19,7 +19,7 @@ export function newGame(playerList, rng = Math.random, theme = "selva") {
   const players = {};
   playerList.forEach((p) => {
     players[p.uid] = {
-      name: p.name, pawn: p.pawn, pos: 0, money: START_MONEY, points: 0, earned: 0, skip: 0,
+      name: p.name, pawn: p.pawn, dice: p.dice || "clasico", pos: 0, money: START_MONEY, points: 0, earned: 0, skip: 0,
       ...(p.bot ? { bot: true } : {}),
       boosters: Object.fromEntries(BOOSTER_KEYS.map((k) => [k, 0])),
       star: 0, shield: 0, hongo: false,
