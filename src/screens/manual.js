@@ -1,5 +1,6 @@
 // Manual de cómo jugar (se abre con la "i" en la partida y desde Ajustes)
 import { h, modal } from "../ui.js";
+import { PHOTO_CREDITS } from "./common.js";
 import { BOOSTERS, BOOSTER_KEYS, CARDS, LOOTS, SHOP_ICON } from "../data/board.js";
 
 const SEC = [
@@ -34,6 +35,8 @@ export function showManual() {
       <div class="man-cards">${CARDS.map((c) => `<div><span class="e">${c.icon}</span> ${c.text}</div>`).join("")}</div>
       <div class="man-h">TIEMPO DE SAQUEO</div>
       <div class="man-cards">${Object.values(LOOTS).map((l) => `<div><span class="e">${l.icon}</span> ${l.name}</div>`).join("")}</div>
+      <div class="man-h">CRÉDITOS DE FOTOS</div>
+      <div class="man-cards">${PHOTO_CREDITS.map(([a, b, c]) => `<div>📷 ${a}: ${b} (${c}, Wikimedia Commons)</div>`).join("")}</div>
       <div class="man-h">BOTONES</div>
       <div class="man-cards">${BTNS.map(([i, t]) => `<div><span class="e">${i}</span> ${t}</div>`).join("")}</div>
     </div>

@@ -3,6 +3,7 @@ import { backend, isLocalMode } from "../net/backend.js";
 import { app, settings, saveSettings } from "../store.js";
 import { jungleBg, topBar } from "./common.js";
 import { showManual } from "./manual.js";
+import { checkUpdate } from "../net/update.js";
 import { homeScreen } from "./home.js";
 import { sfx } from "../fx/sound.js";
 import { ambient } from "../fx/ambient.js";
@@ -49,7 +50,7 @@ export function settingsScreen() {
     toast("Nombre actualizado");
   };
   el.querySelector("#manual").onclick = () => showManual();
-  el.querySelector("#upd").onclick = () => { location.href = "https://github.com/Miller1313/tablero-criollo/releases/latest"; };
+  el.querySelector("#upd").onclick = () => checkUpdate(true);
   el.querySelector("#out").onclick = async () => { if (await confirmBox("¿Cerrar sesión?")) backend.signOut(); };
   show(el);
 }

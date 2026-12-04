@@ -1,4 +1,4 @@
-import { h, show, toast, esc, confirmBox } from "../ui.js";
+import { h, show, toast, esc, confirmBox, modal } from "../ui.js";
 import { backend } from "../net/backend.js";
 import { app } from "../store.js";
 import { pawnIcon } from "../render/pawns.js";
@@ -7,6 +7,7 @@ import { homeScreen } from "./home.js";
 import { gameScreen } from "./game.js";
 import { newGame } from "../game/engine.js";
 import { BOARD_KEYS } from "../data/board.js";
+import { inviteFriends } from "./friends.js";
 import { PAWNS, FIGS } from "../render/pawns.js";
 import { sfx } from "../fx/sound.js";
 import { voice } from "../net/voice.js";
@@ -21,7 +22,8 @@ export function makeBot(existing) {
 }
 export const randomBoard = (not) => { const ks = BOARD_KEYS.filter((k) => k !== not); return ks[Math.floor(Math.random() * ks.length)]; };
 
-const me = () => ({ uid: app.user.uid, name: app.user.name, pawn: (app.profile && app.profile.pawn) || { id: "rubi" } });
+export const myPlayer = () => me();
+const me = () => ({ uid: app.user.uid, name: app.user.name, pawn: (app.profile && app.profile.pawn) || { id: "rubi" }, dice: (app.profile && app.profile.dice) || "clasico" });
 
 export function playScreen() {
   const el = h(`<div>${jungleBg()}<div class="page" style="align-items:center;justify-content:center;gap:3vw">
@@ -81,7 +83,7 @@ export function lobbyScreen(code) {
       <div class="muted small" id="status" style="text-align:center">Esperando jugadores…</div>
       <div class="col gap" id="hostCtl" style="display:none;align-items:center;gap:8px">
         <div class="seg" id="mode"><button data-m="normal" class="on">Partida normal</button><button data-m="torneo"><span class="e">🏆</span> Torneo (5)</button></div>
-        <button class="btn ghost sm" id="addBot"><span class="e">🤖</span> Agregar bot</button>
+        <div class="row gap"><button class="btn ghost sm" id="addBot"><span class="e">🤖</span> Agregar bot</button><button class="btn ghost sm" id="invF"><span class="e">📨</span> Invitar amigos</button></div>
       </div>
       <button class="btn" id="start" style="display:none">¡EMPEZAR!</button>
     </div>
@@ -131,6 +133,14 @@ export function lobbyScreen(code) {
   });
   let curRoom = null;
   el.querySelectorAll("#mode button").forEach((b) => b.onclick = () => backend.updateRoom(code, { mode: b.dataset.m }));
+  el.querySelector("#invF").onclick = async () => {
+    const prof = (await backend.getProfile(app.user.uid).catch(() => null)) || {};
+    const fr = Object.entries(prof.friends || {});
+    if (!fr.length) return toast("Agrega amigos en la pantalla AMIGOS");
+    const c = h(`<div class="col gap" style="width:min(80vw,420px)"><div class="m-title">📨 Invitar amigos</div>${fr.map(([u, f]) => `<label class="prow"><input type="checkbox" value="${u}"> <b class="grow">${esc(f.name || "Amigo")}</b></label>`).join("")}<button class="btn" id="go">ENVIAR</button></div>`);
+    const m = modal(c, { closable: true });
+    c.querySelector("#go").onclick = () => { inviteFriends(code, [...c.querySelectorAll("input:checked")].map((x) => x.value)); m.close(); };
+  };
   el.querySelector("#addBot").onclick = () => {
     const ps = (curRoom && curRoom.players) || {};
     if (Object.values(ps).filter((p) => p.bot).length >= 6) return toast("Máximo 6 bots");
@@ -148,7 +158,7 @@ export function lobbyScreen(code) {
 // Empieza una partida en la sala (también sirve para la revancha y la siguiente partida del torneo)
 export async function startMatch(code, room, fresh = false, prevTheme = null) {
   const players = Object.entries(room.players || {}).filter(([, p]) => p.online !== false).sort((a, b) => a[1].joinedAt - b[1].joinedAt)
-    .map(([uid, p]) => ({ uid, name: p.name, pawn: p.pawn, bot: !!p.bot }));
+    .map(([uid, p]) => ({ uid, name: p.name, pawn: p.pawn, bot: !!p.bot, dice: p.dice || "clasico" }));
   const torneo = (room.mode || "normal") === "torneo";
   const tour = torneo ? (fresh || !room.tour || room.tour.done ? { total: 5, n: 1, wins: {} } : { ...room.tour, n: (room.tour.n || 1) + 1 }) : null;
   await backend.updateRoom(code, { tour: tour || null });

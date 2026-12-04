@@ -9,6 +9,7 @@ import { unlock, addCoins } from "../game/progress.js";
 import { music } from "../fx/music.js";
 import { startMatch } from "./play.js";
 import { showManual } from "./manual.js";
+import { addFriendByUid } from "./friends.js";
 import { nextQuestion } from "../data/questions.js";
 import { sfx, vibrate } from "../fx/sound.js";
 import { mountFx, fx, banner, shake, flash, rollDice3D } from "../fx/effects.js";
@@ -41,6 +42,8 @@ const OFFS = [[34, 40], [-30, 40], [34, -2], [-30, -2], [2, 44], [2, -6], [34, 1
 export function gameScreen(code) {
   const myUid = app.user.uid;
   ambient.stop();
+  try { localStorage.setItem("ultima_sala", code); } catch {}
+  backend.updatePlayer(code, myUid, { online: true }).catch(() => {});
   const el = h(`<div class="game">
     <div class="board-vp">
       <canvas class="bcv"></canvas><svg class="ov" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BW} ${BH}" preserveAspectRatio="none">
@@ -101,7 +104,7 @@ export function gameScreen(code) {
   let cam = { s: 1, x: 0, y: 0 }, fitS = 1, userCam = false;
   function vpSize() { return [vp.clientWidth, vp.clientHeight]; }
   // El tablero se dibuja en un lienzo del tamaño de la pantalla (sin capas gigantes = sin parpadeos)
-  let view = { s: 1, x: 0, y: 0 }, camAnim = 0, cvW = 0, cvH = 0;
+  let view = { s: 1, x: 0, y: 0 }, camAnim = 0, cvW = 0, cvH = 0, AX = 1;
   const DPR = Math.min(1.5, window.devicePixelRatio || 1);
   function paint() {
     const [w, hh] = vpSize();
@@ -112,9 +115,9 @@ export function gameScreen(code) {
     if (boardImg) {
       const k = view.s * BW / boardImg.naturalWidth;
       ctx2.imageSmoothingEnabled = true;
-      ctx2.drawImage(boardImg, view.x, view.y, boardImg.naturalWidth * k, boardImg.naturalHeight * k);
+      ctx2.drawImage(boardImg, view.x, view.y, boardImg.naturalWidth * k * AX, boardImg.naturalHeight * k);
     }
-    ov.setAttribute("viewBox", `${(-view.x / view.s).toFixed(1)} ${(-view.y / view.s).toFixed(1)} ${(w / view.s).toFixed(1)} ${(hh / view.s).toFixed(1)}`);
+    ov.setAttribute("viewBox", `${(-view.x / (view.s * AX)).toFixed(1)} ${(-view.y / view.s).toFixed(1)} ${(w / (view.s * AX)).toFixed(1)} ${(hh / view.s).toFixed(1)}`);
   }
   function applyCam(mode = "anim") {
     cancelAnimationFrame(camAnim);
@@ -131,13 +134,15 @@ export function gameScreen(code) {
   }
   function clampCam() {
     const [w, hh] = vpSize();
-    const bw = BW * cam.s, bh = BH * cam.s;
+    const bw = BW * cam.s * AX, bh = BH * cam.s;
     cam.x = bw <= w ? (w - bw) / 2 : Math.min(0, Math.max(w - bw, cam.x));
     cam.y = bh <= hh ? (hh - bh) / 2 : Math.min(0, Math.max(hh - bh, cam.y));
   }
   function fit(mode = "anim") {
     const [w, hh] = vpSize();
-    fitS = Math.min(w / BW, hh / BH);
+    // el tablero se estira a lo ancho (hasta 45%) para aprovechar la pantalla
+    AX = Math.max(1, Math.min(1.45, (w / hh) / (BW / BH)));
+    fitS = Math.min(w / (BW * AX), hh / BH);
     cam.s = fitS; clampCam(); applyCam(mode); userCam = false;
     refreshTokens();
   }
@@ -145,17 +150,17 @@ export function gameScreen(code) {
     if (!settings.autoZoom) return;
     const [w, hh] = vpSize();
     cam.s = Math.max(fitS, Math.min(1.2, Math.min(w, hh * 1.4) / (cells * U)));
-    cam.x = w / 2 - x * cam.s; cam.y = hh / 2 - y * cam.s;
+    cam.x = w / 2 - x * cam.s * AX; cam.y = hh / 2 - y * cam.s;
     clampCam(); applyCam(mode);
     refreshTokens();
   }
   function boardToScreen(x, y) {
     const r = vp.getBoundingClientRect();
-    return [r.left + cam.x + x * cam.s, r.top + cam.y + y * cam.s];
+    return [r.left + cam.x + x * cam.s * AX, r.top + cam.y + y * cam.s];
   }
   function screenToBoard(cx, cy) {
     const r = vp.getBoundingClientRect();
-    return [(cx - r.left - cam.x) / cam.s, (cy - r.top - cam.y) / cam.s];
+    return [(cx - r.left - cam.x) / (cam.s * AX), (cy - r.top - cam.y) / cam.s];
   }
   // gestos: arrastrar y pellizcar
   const pts = new Map(); let pinch = null, dragged = false;
@@ -169,7 +174,7 @@ export function gameScreen(code) {
       const [bx, by] = screenToBoard(pinch.cx, pinch.cy);
       cam.s = Math.max(fitS, Math.min(1.5, pinch.s * d / pinch.d));
       const r = vp.getBoundingClientRect();
-      cam.x = pinch.cx - r.left - bx * cam.s; cam.y = pinch.cy - r.top - by * cam.s;
+      cam.x = pinch.cx - r.left - bx * cam.s * AX; cam.y = pinch.cy - r.top - by * cam.s;
       clampCam(); applyCam(null); userCam = true; dragged = true;
     } else if (pts.size === 1) {
       const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
@@ -190,11 +195,11 @@ export function gameScreen(code) {
   vp.addEventListener("pointerup", up); vp.addEventListener("pointercancel", up);
   el.querySelector(".zoom-mini").onclick = (e) => {
     const z = e.target.closest("button")?.dataset.z; if (!z) return;
-    const [w, hh] = vpSize(); const [bx, by] = [(w / 2 - cam.x) / cam.s, (hh / 2 - cam.y) / cam.s];
+    const [w, hh] = vpSize(); const [bx, by] = [(w / 2 - cam.x) / (cam.s * AX), (hh / 2 - cam.y) / cam.s];
     if (z === "info") return showManual();
     if (z === "fit") return fit();
     cam.s = Math.max(fitS, Math.min(1.5, cam.s * (z === "in" ? 1.5 : 1 / 1.5)));
-    cam.x = w / 2 - bx * cam.s; cam.y = hh / 2 - by * cam.s; clampCam(); applyCam(); userCam = true;
+    cam.x = w / 2 - bx * cam.s * AX; cam.y = hh / 2 - by * cam.s; clampCam(); applyCam(); userCam = true;
     refreshTokens();
   };
   window.addEventListener("resize", onResize);
@@ -226,7 +231,7 @@ export function gameScreen(code) {
       const aura = p.star > 0 ? `<ellipse cx="0" cy="-30" rx="46" ry="56" fill="url(#auraG)" opacity=".8"/>` : "";
       const shield = p.shield > 0 ? `<circle cx="0" cy="-30" r="44" fill="url(#bubble)" stroke="#bff0ff" stroke-width="2"/>` : "";
       const k = tokScale();
-      g.innerHTML = `<g transform="scale(${k})"><ellipse cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${u === s.turnUid ? `<circle cx="0" cy="-30" r="58" fill="none" stroke="#fff27a" stroke-width="7" opacity=".9"/>` : s.turnUid === myUid && u !== myUid ? `<circle cx="0" cy="-30" r="64" fill="#3df5ff" fill-opacity=".12" stroke="#3df5ff" stroke-width="14" stroke-opacity=".35"/><circle cx="0" cy="-30" r="60" fill="none" stroke="#b9fdff" stroke-width="4"/>` : ""}${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid, label: u === s.turnUid ? p.name.slice(0, 8) : "" })}</g>${shield}</g>`;
+      g.innerHTML = `<g transform="scale(${k / AX} ${k})"><ellipse cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${u === s.turnUid ? `<circle cx="0" cy="-30" r="58" fill="none" stroke="#fff27a" stroke-width="7" opacity=".9"/>` : s.turnUid === myUid && u !== myUid ? `<circle cx="0" cy="-30" r="64" fill="#3df5ff" fill-opacity=".12" stroke="#3df5ff" stroke-width="14" stroke-opacity=".35"/><circle cx="0" cy="-30" r="60" fill="none" stroke="#b9fdff" stroke-width="4"/>` : ""}${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid, label: u === s.turnUid ? p.name.slice(0, 8) : "" })}</g>${shield}</g>`;
       gTok.appendChild(g);
     }
   }
@@ -279,7 +284,7 @@ export function gameScreen(code) {
         }
         case "dice":
           await sleep(1000);
-          await rollDice3D(ev.v, { who: ev.x2 ? `${esc(name(s, u))} tira ×2` : ev.small ? `${esc(name(s, u))} intenta…` : `${esc(name(s, u))} lanza el dado`, color: ev.x2 ? "#8a3ffc" : "#e8283a", bonus: ev.bonus || 0 });
+          await rollDice3D(ev.v, { who: ev.x2 ? `${esc(name(s, u))} tira ×2` : ev.small ? `${esc(name(s, u))} intenta…` : `${esc(name(s, u))} lanza el dado`, color: ev.x2 ? "#8a3ffc" : "#e8283a", bonus: ev.bonus || 0, skin: (s.players[u] && s.players[u].dice) || "clasico" });
           if (ev.x2) { banner(`${ev.v} × 2 = ${ev.v * 2}`, { icon: "✖️", color: "#c9b6ff", ms: 1100 }); await sleep(900); }
           await sleep(1000);
           break;
@@ -614,10 +619,45 @@ export function gameScreen(code) {
     sfx.roll && sfx.roll();
     await Promise.all(runs);
     await sleep(500);
+    if (hits.length) await replay(hits[Math.floor(Math.random() * hits.length)], X, Y);
     if ((ev.hits || []).length) {
       await banner(`¡COCOTAZO!`, { icon: "🥥", color: "#ff7a1f", sub: `${(ev.hits || []).map((x) => esc(name(s, x))).join(", ")} vuelve${ev.hits.length > 1 ? "n" : ""} a la SALIDA`, ms: 1400 });
       if (isMe(u)) myKills += ev.hits.length;
     } else await banner("Nadie en la mira…", { icon: "🥥", color: "#ffd23d", ms: 1000 });
+  }
+  // repetición en cámara lenta del eliminado
+  async function replay(hh, X, Y) {
+    const [hx, hy] = hh.pos;
+    const rp = h(`<div class="replay"><div class="rp-bar top"></div><div class="rp-bar bot"></div><div class="rp-tag">● REPETICIÓN</div></div>`);
+    el.appendChild(rp);
+    focus(hx, hy - 30, 5);
+    await sleep(800);
+    const dx = Math.sign(hx - X) * (Math.abs(hx - X) > Math.abs(hy - Y) ? 1 : 0), dy = dx ? 0 : Math.sign(hy - Y);
+    const sx = hx - dx * U * 2.5, sy = hy - dy * U * 2.5;
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.innerHTML = `<g><text y="22" font-size="72" text-anchor="middle" font-family="Noto Color Emoji">🥥</text></g>`;
+    gFx2.appendChild(g);
+    const inner = g.firstChild;
+    sfx.throwCoco();
+    await new Promise((res) => {
+      const t0 = performance.now(), ms = 1800;
+      const f = (t) => {
+        const k = Math.min(1, (t - t0) / ms);
+        g.setAttribute("transform", `translate(${sx + (hx - sx) * k} ${sy + (hy - 30 - sy) * k})`);
+        inner.setAttribute("transform", `rotate(${k * 260})`);
+        if (k < 1) requestAnimationFrame(f); else res();
+      };
+      requestAnimationFrame(f);
+    });
+    g.remove();
+    sfx.boom(); sfx.kill(); vibrate([80, 40, 120]);
+    fx.explosion(...boardToScreen(hx, hy - 30), 1.4);
+    floatText(hx, hy, "¡COCOTAZO!", "#ff5a3d");
+    await sleep(1300);
+    rp.classList.add("out");
+    setTimeout(() => rp.remove(), 400);
+    fit();
+    await sleep(500);
   }
   let myKills = 0;
 
@@ -720,8 +760,9 @@ export function gameScreen(code) {
       const p = s.players[u];
       const online = !room || !room.players || !room.players[u] || room.players[u].online !== false;
       const bs = BOOSTER_KEYS.filter((k) => p.boosters[k] > 0).map((k) => `${BOOSTERS[k].icon}${p.boosters[k] > 1 ? p.boosters[k] : ""}`).join("");
-      return `<div class="prow ${u === t ? "on" : ""} ${online ? "" : "off"}">${pawnIcon(p.pawn, 24, 31)}<div style="min-width:0;flex:1"><b>${esc(p.name)}${isMe(u) ? " (tú)" : ""}</b>${p.star > 0 ? ' <span class="e">⭐</span>' : ""}${p.shield > 0 ? ' <span class="e">🛡️</span>' : ""}${room && room.players && room.players[u] && room.players[u].voice ? ' <span class="e">🎙️</span>' : ""}<div><span class="e">💰</span>${p.money}$ · <span class="e">🪙</span>${p.points} · <span class="e">📍</span>${p.pos >= FINISH ? "META" : p.pos} <span class="e">${bs}</span></div></div></div>`;
+      return `<div class="prow ${u === t ? "on" : ""} ${online ? "" : "off"}">${pawnIcon(p.pawn, 24, 31)}<div style="min-width:0;flex:1"><b>${esc(p.name)}${isMe(u) ? " (tú)" : ""}</b>${p.star > 0 ? ' <span class="e">⭐</span>' : ""}${p.shield > 0 ? ' <span class="e">🛡️</span>' : ""}${room && room.players && room.players[u] && room.players[u].voice ? ' <span class="e">🎙️</span>' : ""}<div><span class="e">💰</span>${p.money}$ · <span class="e">🪙</span>${p.points} · <span class="e">📍</span>${p.pos >= FINISH ? "META" : p.pos} <span class="e">${bs}</span></div></div>${!isMe(u) && !p.bot && !((app.profile && app.profile.friends) || {})[u] ? `<button class="xbtn addf" data-u="${u}" title="Agregar amigo">➕</button>` : ""}</div>`;
     }).join("");
+    el.querySelectorAll("#plist .addf").forEach((b) => b.onclick = () => { const u = b.dataset.u; addFriendByUid(u, s.players[u].name); app.profile.friends = { ...(app.profile.friends || {}), [u]: { name: s.players[u].name } }; b.remove(); });
     el.querySelector("#log").innerHTML = (s.log || []).slice(-8).reverse().map((x) => `<div>${esc(x)}</div>`).join("");
     const total = me ? BOOSTER_KEYS.reduce((a, k) => a + (me.boosters[k] || 0), 0) : 0;
     const badge = el.querySelector("#bagBtn .badge");
@@ -989,6 +1030,7 @@ export function gameScreen(code) {
   async function leaveGame(force) {
     if (!force && !(await confirmBox("¿Salir de la partida? Tu ficha saldrá del juego."))) return;
     voice.leave();
+    try { localStorage.removeItem("ultima_sala"); } catch {}
     if (latest && latest.status === "playing" && latest.players[myUid]) {
       const next = removePlayer(latest, myUid);
       await backend.pushState(code, latest.seq, next).catch(() => {});

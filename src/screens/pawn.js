@@ -1,7 +1,7 @@
 import { h, show, toast, esc } from "../ui.js";
 import { backend } from "../net/backend.js";
 import { app } from "../store.js";
-import { PAWNS, FIGS, figById, pawnIcon, PAWN_DEFS, pawnSvg } from "../render/pawns.js";
+import { PAWNS, FIGS, OBJ3D, figById, pawnIcon, PAWN_DEFS, pawnSvg } from "../render/pawns.js";
 import { wallet, buyItem } from "../game/progress.js";
 import { jungleBg, topBar } from "./common.js";
 import { homeScreen } from "./home.js";
@@ -28,7 +28,7 @@ export function pawnScreen() {
 
   function renderGrid() {
     const items = [...FIGS.map((f) => ({ id: f.id, n: f.n, sp: f.price > 0, price: f.price })), ...PAWNS.map((p) => ({ id: p.id, n: p.n, sp: p.sp })), ...(custom ? [{ id: "custom", n: "La mía", sp: 1 }] : [])];
-    grid.innerHTML = `<div class="pg-title">FIGURAS 3D</div>` + items.map((p, i) => (i === FIGS.length ? `<div class="pg-title">FICHAS CLÁSICAS</div>` : "") + `<div class="pcard ${p.sp ? "sp" : ""} ${sel.id === p.id ? "sel" : ""} ${owns(p.id) ? "" : "locked"}" data-id="${p.id}">
+    grid.innerHTML = `<div class="pg-title">FICHAS 3D</div>` + items.map((p, i) => (i === OBJ3D.length ? `<div class="pg-title">FIGURAS</div>` : i === FIGS.length ? `<div class="pg-title">PEONES 3D</div>` : "") + `<div class="pcard ${p.sp ? "sp" : ""} ${sel.id === p.id ? "sel" : ""} ${owns(p.id) ? "" : "locked"}" data-id="${p.id}">
       ${pawnIcon(p.id === "custom" ? custom : { id: p.id }, 52, 68)}<b>${esc(p.n)}</b>${owns(p.id) ? "" : `<span class="price"><span class="e">🪙</span>${p.price}</span>`}</div>`).join("") +
       `<div class="pcard" data-id="paint" style="justify-content:center;background:radial-gradient(circle at 50% 35%,#e8d9ff,#b99af0 60%,#7b4bc9)"><span class="e" style="font-size:34px">🖌️</span><b style="color:#2c1258">Pintar</b></div>`;
     grid.querySelectorAll(".pcard").forEach((c) => c.onclick = () => {
