@@ -50,6 +50,9 @@ export const BOOSTERS = {
   escudo: { name: "Escudo", icon: "🛡️", price: 10, desc: "Te protege de los remolinos durante 1 turno." },
   estrella: { name: "Estrella", icon: "⭐", price: 20, desc: "Inmune a ataques y boosters durante 3 turnos." },
   coquito: { name: "Coquito", icon: "🥥", price: 20, desc: "Manda a la SALIDA a todos en tu fila y tu columna." },
+  cocoDir: { name: "Coco dirigido", icon: "💣", price: 15, desc: "Le lanzas un coco con mecha a quien elijas: explota y retrocede 30 casillas." },
+  proyectil: { name: "Proyectiles", icon: "🎯", price: 10, desc: "Disparas coquitos por tu fila y tu columna hasta tu próximo turno: quien los cruce retrocede 5." },
+  resortera: { name: "Resortera", icon: "🏹", price: 10, desc: "Sales disparado 10 casillas hacia adelante." },
 };
 export const BOOSTER_KEYS = Object.keys(BOOSTERS);
 export const SHOP_ICON = "⚔️";
