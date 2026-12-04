@@ -390,15 +390,8 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
   radial-gradient(ellipse 20% 60% at 52% 45%, rgba(25,25,40,.95), transparent 70%),
   radial-gradient(ellipse 24% 70% at 75% 30%, rgba(50,45,65,.95), transparent 70%),
   radial-gradient(ellipse 20% 60% at 95% 45%, rgba(30,30,45,.95), transparent 70%);
-  animation: cloudMove 18s linear infinite; }
-.storm .clouds.c2 { top: -18%; opacity: .7; animation-duration: 11s; animation-direction: reverse; }
-@keyframes cloudMove { from { transform: translateX(0); } to { transform: translateX(25%); } }
-.storm .rain { position: absolute; inset: -20% 0 0 0; background-image: repeating-linear-gradient(105deg, rgba(180, 200, 255, .22) 0 1px, transparent 1px 14px); background-size: 140px 140px; animation: rain .35s linear infinite; }
-@keyframes rain { from { background-position: 0 0; } to { background-position: -30px 140px; } }
-.storm .bolt { position: absolute; inset: 0; background: rgba(220, 230, 255, 0); }
-.storm.strike .bolt { animation: bolt .7s ease-out; }
-@keyframes bolt { 0% { background: rgba(230, 236, 255, .85); } 10% { background: rgba(230,236,255,0); } 18% { background: rgba(230, 236, 255, .6); } 100% { background: rgba(230,236,255,0); } }
-.storm-tag { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); font-family: "Archivo Black"; color: #d9c9ff; font-size: 16px; letter-spacing: 2px; text-shadow: 0 0 12px #8a5cff, 0 2px 0 #000; animation: pulseTag 1.2s ease-in-out infinite; white-space: nowrap; }
+  }
+.storm-tag { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); font-family: "Archivo Black"; color: #d9c9ff; font-size: 16px; letter-spacing: 2px; text-shadow: 0 0 12px #8a5cff, 0 2px 0 #000; white-space: nowrap; }
 @keyframes pulseTag { 50% { opacity: .55; } }
 .loot-box .m-title { color: #d9c9ff; }
 .modal:has(.loot-box) { background: linear-gradient(180deg, rgba(40, 20, 70, .97), rgba(12, 6, 26, .97)); border-color: #8a5cff; }
@@ -406,3 +399,31 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
 .end-grid { width: 100%; display: grid; gap: 10px; } .end-grid.two { grid-template-columns: 1.2fr 1fr; align-items: start; }
 
 .dice-cube { will-change: transform; }
+
+/* ---------- v1.2.1: tablero en lienzo y controles a los lados ---------- */
+.game .board-vp { position: absolute; top: 0; bottom: 0; left: 126px; right: 64px; inset: 0 64px 0 126px; background: #0b1a10; }
+.bcv, .board-vp > svg.ov { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.board-vp .loading { z-index: 2; background: #0b1a10; }
+.hud-left { position: absolute; left: 6px; top: 6px; bottom: 120px; width: 114px; z-index: 5; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.hud-left .turn-pill { flex-direction: column; border-radius: 16px; padding: 6px; gap: 3px; text-align: center; align-items: center; }
+.hud-left .tp-txt b { font-size: 11px; display: block; line-height: 1.15; }
+.hud-left .tp-txt small { font-size: 9.5px; display: block; line-height: 1.2; }
+.hud-stats { display: flex; flex-direction: column; gap: 5px; align-items: stretch; }
+.hud-stats .stat-chip { justify-content: center; padding: 3px 6px; }
+.hud-tr { top: 6px; right: 8px; flex-direction: column; gap: 5px; }
+.hud-tr .fbtn { width: 38px; height: 38px; font-size: 17px; }
+.hud-br { right: 6px; bottom: 8px; }
+.dice-btn { width: 74px !important; height: 74px !important; font-size: 11px; }
+.dice-btn.ready { animation: none; box-shadow: 0 0 0 3px #7cff6b, 0 6px 0 #0b4d1d, 0 10px 18px rgba(0, 0, 0, .5); }
+.hud-bl { left: 6px; bottom: 8px; }
+.hud-bl .zoom-mini { flex-direction: column; }
+.hud-bl > .row { flex-direction: row; }
+.chat-feed { left: 132px; top: 8px; }
+.emo-bar { top: 6px; right: 54px; }
+.side { right: 54px; top: 6px; bottom: 90px; }
+.storm-tag { top: 10px; }
+.storm .clouds { opacity: .85; }
+.loading .spinner { animation-duration: 1.2s; }
+.hud-left .turn-pill { width: 100%; box-sizing: border-box; }
+.hud-left .tp-txt { min-width: 0; width: 100%; }
+.hud-left .tp-txt b, .hud-left .tp-txt small { white-space: normal !important; overflow-wrap: anywhere; text-overflow: clip; overflow: visible; max-width: none; }
