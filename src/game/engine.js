@@ -96,6 +96,8 @@ function endTurn(s, ev, rng = Math.random) {
   }
   s.pending = {};
   s.question = null;
+  s.chain = 0;
+  s.resolvedAt = -1;
   // pasar al siguiente (saltando a quien perdió el turno)
   for (let guard = 0; guard < s.order.length + 1; guard++) {
     s.turn = (s.turn + 1) % s.order.length;
@@ -128,10 +130,18 @@ function endTurn(s, ev, rng = Math.random) {
 }
 
 // Tras resolver la casilla: ofrecer atajo, luego la regla de los 3 puntos, luego fin de turno
+let curPicker = null;
 function afterResolve(s, ev, rng) {
   if (s.status === "ended") return;
   const uid = s.turnUid, p = s.players[uid];
   s.pending = s.pending || {};
+  // si una escalera, túnel, banana, tarjeta o pregunta te movió, se activa la casilla nueva
+  if (p.pos !== s.resolvedAt && p.pos > 0 && p.pos < FINISH && (s.chain || 0) < 4) {
+    s.chain = (s.chain || 0) + 1;
+    const q = cellType(p.pos) === "P" && curPicker ? curPicker() : null;
+    ev.push({ t: "chain", uid, cell: p.pos });
+    return resolveLanding(s, ev, rng, q);
+  }
   if (s.pending.shortcutAt !== p.pos && p.pos > 0 && p.pos < FINISH) {
     s.pending.shortcutAt = p.pos;
     const lad = ladderFrom(p.pos);
@@ -262,6 +272,7 @@ function resolveLanding(s, ev, rng, q) {
   const uid = s.turnUid, p = s.players[uid];
   const n = p.pos;
   s.pending = {};
+  s.resolvedAt = n;
   // banana
   const bi = s.bananas.indexOf(n);
   if (bi >= 0) {
@@ -326,6 +337,7 @@ export function canAct(s, uid) {
 // action: {type, ...}. Devuelve nuevo estado con .events o lanza error.
 export function applyAction(state, uid, action, rng = Math.random, questionPicker = null) {
   setMap(state.map || mapOf(state.theme));
+  curPicker = questionPicker;
   const s = clone(state);
   const ev = [];
   s.events = ev;
