@@ -19,9 +19,9 @@ import { ambient } from "../fx/ambient.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIMAS = {
-  niebla: { k: "niebla", storm: "Ventisca de páramo", icon: "🌫️", color: "#dfe8f0" },
-  arena: { k: "arena", storm: "Tormenta de arena", icon: "🏜️", color: "#e8b860" },
-  marea: { k: "marea", storm: "Marea alta", icon: "🌊", color: "#4fd0f0" },
+  niebla: { k: "niebla", storm: "Ventisca de páramo", icon: "🌨️", color: "#e6f2ff" },
+  arena: { k: "arena", storm: "Tormenta de arena", icon: "🌪️", color: "#e0a850" },
+  marea: { k: "marea", storm: "Ola gigante", icon: "🌊", color: "#3fc8f0" },
   viento: { k: "viento", storm: "Ventarrón llanero", icon: "🌪️", color: "#f0c060" },
   llovizna: { k: "llovizna", storm: "Aguacero caraqueño", icon: "⛈️", color: "#8fb8ff" },
   bruma: { k: "bruma", storm: "Crecida del manglar", icon: "🌊", color: "#7fe0c0" },
@@ -100,7 +100,6 @@ export function gameScreen(code) {
     </div>
     <div class="chat-feed" id="feed"></div>
     <div class="emo-zone" id="emoZone"></div>
-    <div class="clima" id="clima"></div>
     <div class="rainfx" id="rainfx" hidden><div class="rain-tag"><span class="e">🌧️</span> ¡LLUVIA DE COCOS!</div></div>
     <div class="storm" id="storm" hidden><div class="clouds"></div><div class="storm-tag"><span class="e">🦝</span> TIEMPO DE SAQUEO</div></div>
     <div class="emo-bar" id="emoBar" hidden></div>
@@ -836,21 +835,23 @@ export function gameScreen(code) {
   async function climaStorm(work, s, ev) {
     const c = climaOf(s.theme);
     fit();
-    const ce = el.querySelector("#clima"); ce && ce.classList.add("fuerte");
     sfx.wind(); vibrate(80);
     banner(`¡${c.storm.toUpperCase()}!`, { icon: c.icon, color: c.color, sub: `Pasa por ${ev.axis === "col" ? "columnas" : "filas"}: quien esté ahí retrocede 5`, ms: 1800 });
-    const rects = (ev.lines || []).map((v) => {
-      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      if (ev.axis === "col") { const X = (v - 1) * U + M + U / 2; r.setAttribute("x", X - 50); r.setAttribute("y", 0); r.setAttribute("width", 100); r.setAttribute("height", BH); }
-      else { const Y = v * U + M + U / 2; r.setAttribute("x", 0); r.setAttribute("y", Y - 50); r.setAttribute("width", BW); r.setAttribute("height", 100); }
-      r.setAttribute("fill", c.color); r.setAttribute("opacity", ".35"); r.setAttribute("class", "storm-band");
-      gFx.appendChild(r); return r;
-    });
-    await sleep(1600);
+    const runs = (ev.lines || []).map((v, i) => new Promise((res) => setTimeout(async () => {
+      let x1, y1, x2, y2;
+      if (ev.axis === "col") { const X = (v - 1) * U + M + U / 2; x1 = x2 = X; y1 = -200; y2 = BH + 200; }
+      else { const Y = v * U + M + U / 2; y1 = y2 = Y; x1 = -200; x2 = BW + 200; }
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.innerHTML = `<ellipse cx="0" cy="10" rx="${ev.axis === "col" ? 90 : 220}" ry="${ev.axis === "col" ? 220 : 90}" fill="${c.color}" opacity=".45" style="filter:blur(18px)"/><ellipse cx="0" cy="10" rx="70" ry="70" fill="#fff" opacity=".25" style="filter:blur(14px)"/><text y="45" font-size="150" text-anchor="middle" font-family="Noto Color Emoji">${c.icon}</text>`;
+      gFx2.appendChild(g);
+      await animTo(g, x1, y1, x2, y2, 2600, { spin: 0 });
+      g.remove();
+      res();
+    }, i * 500)));
+    await sleep(1300);
     for (const v of ev.hits || []) { const [x, y] = tokenPos(work, v); fx.emojiBurst(...boardToScreen(x, y - 30), c.icon, 8); floatText(x, y, "-5 casillas", "#ffffff"); }
-    await sleep(900);
-    rects.forEach((r) => r.remove());
-    ce && ce.classList.remove("fuerte");
+    await Promise.all(runs);
+    await sleep(300);
   }
   // ¡Se fue la luz!
   async function blackout(work, s, ev) {
@@ -1557,7 +1558,6 @@ export function gameScreen(code) {
       const sc = THEMES[th] && THEMES[th].scene;
       el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
       if (sc) { const si = new Image(); si.onload = () => { sceneImg = si; paint(); }; si.src = sc; }
-      const ce = el.querySelector("#clima"); if (ce) ce.className = "clima c-" + climaOf(th).k;
       if (shown) backend.updatePlayer(code, myUid, { ready: shown.gid || "1" }).catch(() => {});
       el.querySelector(".loading")?.remove();
       fit(null);
