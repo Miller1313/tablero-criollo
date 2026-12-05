@@ -53,6 +53,10 @@ export const BOOSTERS = {
   cocoDir: { name: "Coco dirigido", icon: "💣", price: 15, desc: "Le lanzas un coco con mecha a quien elijas: explota y retrocede 30 casillas." },
   proyectil: { name: "Proyectiles", icon: "🎯", price: 10, desc: "Disparas coquitos por tu fila y tu columna hasta tu próximo turno: quien los cruce retrocede 5." },
   resortera: { name: "Resortera", icon: "🏹", price: 10, desc: "Sales disparado 10 casillas hacia adelante." },
+  iman: { name: "Imán", icon: "🧲", price: 10, desc: "Le robas 10$ a cada jugador que esté a 5 casillas o menos de ti." },
+  trampa: { name: "Trampa de arena", icon: "⏳", price: 10, desc: "Pones una trampa en una casilla: quien caiga ahí pierde su próximo turno." },
+  turbo: { name: "Turbo de guarapo", icon: "🥤", price: 10, desc: "En tu tiro lanzas dos dados y se usa el mejor." },
+  espejo: { name: "Espejo", icon: "🪞", price: 15, desc: "Secreto: nadie sabe que lo tienes. Devuelve el próximo coco dirigido, coquito o proyectil a quien te lo lanzó." },
 };
 export const BOOSTER_KEYS = Object.keys(BOOSTERS);
 export const SHOP_ICON = "⚔️";
