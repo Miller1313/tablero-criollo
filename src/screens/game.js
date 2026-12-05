@@ -18,6 +18,16 @@ import { homeScreen } from "./home.js";
 import { ambient } from "../fx/ambient.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const CLIMAS = {
+  niebla: { k: "niebla", storm: "Ventisca de páramo", icon: "🌫️", color: "#dfe8f0" },
+  arena: { k: "arena", storm: "Tormenta de arena", icon: "🏜️", color: "#e8b860" },
+  marea: { k: "marea", storm: "Marea alta", icon: "🌊", color: "#4fd0f0" },
+  viento: { k: "viento", storm: "Ventarrón llanero", icon: "🌪️", color: "#f0c060" },
+  llovizna: { k: "llovizna", storm: "Aguacero caraqueño", icon: "⛈️", color: "#8fb8ff" },
+  bruma: { k: "bruma", storm: "Crecida del manglar", icon: "🌊", color: "#7fe0c0" },
+};
+const CLIMA_DE = { andes: "niebla", pico: "niebla", tovar: "niebla", medanos: "arena", roques: "marea", playa: "marea", maracaibo: "marea", llanos: "viento", roraima: "viento", avila: "llovizna", caracas: "llovizna", selva: "llovizna", teleferico: "llovizna", morrocoy: "bruma", delta: "bruma", canaima: "bruma" };
+const climaOf = (th) => CLIMAS[CLIMA_DE[th] || "llovizna"];
 const rollDie = () => 1 + Math.floor(Math.random() * 6);
 
 // Normaliza lo que devuelve Firebase (borra listas y objetos vacíos)
@@ -25,6 +35,7 @@ function norm(s) {
   if (!s) return s;
   s.bananas = s.bananas ? Object.values(s.bananas) : [];
   s.projs = s.projs ? Object.values(s.projs) : [];
+  s.traps = s.traps ? Object.values(s.traps) : [];
   s.pending = s.pending || {};
   s.log = s.log ? Object.values(s.log) : [];
   s.events = s.events ? Object.values(s.events) : [];
@@ -33,7 +44,7 @@ function norm(s) {
     const p = s.players[u];
     p.boosters = { ...Object.fromEntries(BOOSTER_KEYS.map((k) => [k, 0])), ...(p.boosters || {}) };
   }
-  s.events.forEach((e) => { if (e.path) e.path = Object.values(e.path); if (e.hits) e.hits = Object.values(e.hits); else if (e.t === "coquito") e.hits = []; if (e.t === "coquito" && e.blocked) e.blocked = Object.values(e.blocked); if (e.cols) e.cols = Object.values(e.cols); if (e.t === "rain" && !e.hits) e.hits = []; });
+  s.events.forEach((e) => { if (e.path) e.path = Object.values(e.path); if (e.hits) e.hits = Object.values(e.hits); else if (e.t === "coquito") e.hits = []; if (e.t === "coquito" && e.blocked) e.blocked = Object.values(e.blocked); if (e.cols) e.cols = Object.values(e.cols); if (e.lines) e.lines = Object.values(e.lines); if (e.from && typeof e.from === "object") e.from = Object.values(e.from); if ((e.t === "blackout" || e.t === "climaStorm") && !e.hits) e.hits = []; if (e.t === "rain" && !e.hits) e.hits = []; });
   if (s.question && s.question.options) s.question.options = Object.values(s.question.options);
   return s;
 }
@@ -89,6 +100,7 @@ export function gameScreen(code) {
     </div>
     <div class="chat-feed" id="feed"></div>
     <div class="emo-zone" id="emoZone"></div>
+    <div class="clima" id="clima"></div>
     <div class="rainfx" id="rainfx" hidden><div class="rain-tag"><span class="e">🌧️</span> ¡LLUVIA DE COCOS!</div></div>
     <div class="storm" id="storm" hidden><div class="clouds"></div><div class="storm-tag"><span class="e">🦝</span> TIEMPO DE SAQUEO</div></div>
     <div class="emo-bar" id="emoBar" hidden></div>
@@ -340,7 +352,10 @@ export function gameScreen(code) {
     gProj.innerHTML = L;
   }
   function drawBananas(s) {
-    gBan.innerHTML = (s.bananas || []).map((c) => `<g transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g>`).join("");
+    let tolls = "";
+    for (let n = 1; n < FINISH; n++) if (P[n] && cellType(n) === "minus") tolls += `<g transform="translate(${P[n][0] + 30} ${P[n][1] - 30})"><ellipse cx="0" cy="18" rx="16" ry="5" fill="#000" opacity=".35"/><rect x="-11" y="-14" width="22" height="30" rx="3" fill="#2f6fd8" stroke="#fff" stroke-width="2"/><rect x="-7" y="-9" width="14" height="9" rx="2" fill="#bfe6ff"/><rect x="11" y="4" width="34" height="6" rx="3" fill="#fff" stroke="#d43a2a" stroke-width="1.5" stroke-dasharray="6 6" transform="rotate(-25 11 7)"/><text x="0" y="-20" font-size="13" text-anchor="middle" font-family="Archivo Black" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">PEAJE</text></g>`;
+    gBan.innerHTML = tolls + (s.traps || []).map((c) => `<g transform="translate(${P[c][0]} ${P[c][1] + 6})"><ellipse cx="0" cy="10" rx="40" ry="18" fill="#d9b25a" stroke="#a07a2a" stroke-width="4" opacity=".9"/><ellipse cx="0" cy="8" rx="22" ry="9" fill="#8a6420" opacity=".7"/><text y="6" font-size="34" text-anchor="middle" font-family="Noto Color Emoji">⏳</text></g>`).join("") +
+      (s.bananas || []).map((c) => `<g transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g>`).join("");
   }
   function animTo(g, x1, y1, x2, y2, ms, { arc = 0, spin = 0, scale = null } = {}) {
     return new Promise((res) => {
@@ -428,6 +443,8 @@ export function gameScreen(code) {
           } else if (ev.kind === "bomb") {
             await animTo(gg, x1, y1, x2, y2, 1300, { arc: 420, spin: 1080, scale: (k) => 1 + Math.sin(k * Math.PI) * 0.5 });
             fx.smoke(...boardToScreen(x2, y2 - 20));
+          } else if (ev.kind === "storm") {
+            await animTo(gg, x1, y1, x2, y2, 900, { arc: 120, spin: 360 });
           } else if (ev.kind === "rain") {
             sfx.lose();
             await animTo(gg, x1, y1, x2, y2, 1000, { arc: 260, spin: 720 });
@@ -522,7 +539,7 @@ export function gameScreen(code) {
           sfx.buy();
           work.players[u].boosters[ev.b] += 1;
           const [x, y] = tokenPos(work, u);
-          fx.emojiBurst(...boardToScreen(x, y - 40), BOOSTERS[ev.b].icon, 6);
+          fx.emojiBurst(...boardToScreen(x, y - 40), ev.b === "espejo" && !isMe(u) ? "🛍️" : BOOSTERS[ev.b].icon, 6);
           renderHud(work);
           await sleep(300);
           break;
@@ -582,6 +599,49 @@ export function gameScreen(code) {
           break;
         }
         case "rain": await coconutRain(work, s, ev); break;
+        case "useSecret": {
+          const p0 = work.players[u]; if (p0) p0.boosters[ev.b] = Math.max(0, p0.boosters[ev.b] - 1);
+          if (isMe(u)) { sfx.shield(); banner("ESPEJO ACTIVADO 🤫", { icon: "🪞", color: "#c9f0ff", sub: "Solo tú lo sabes", ms: 1300 }); await sleep(1000); }
+          renderHud(work);
+          break;
+        }
+        case "magnet": {
+          const [x, y] = tokenPos(work, u);
+          sfx.zap(); fx.ring(...boardToScreen(x, y - 40), "#ff5a7a", 18);
+          for (const v of ev.from || []) { const [vx, vy] = tokenPos(work, v); fx.coins(...boardToScreen(vx, vy - 40), 6, "🪙"); }
+          banner("¡IMÁN!", { icon: "🧲", color: "#ff6a8a", sub: (ev.from || []).length ? `${esc(name(s, u))} atrae el dinero de los que están cerca` : "No había nadie cerca", ms: 1300 });
+          await sleep(1100);
+          break;
+        }
+        case "trapSet": {
+          work.traps = [...(work.traps || []), ev.cell];
+          const [x2, y2] = P[ev.cell]; focus(x2, y2, 14); sfx.banana(); drawBananas(work);
+          floatText(x2, y2, "¡Trampa!", "#ffd27a");
+          await sleep(900);
+          break;
+        }
+        case "trap": {
+          work.traps = (work.traps || []).filter((c) => c !== ev.cell); drawBananas(work);
+          const [x, y] = tokenPos(work, u);
+          sfx.slip(); fx.emojiBurst(...boardToScreen(x, y - 30), "⏳", 8);
+          banner("¡TRAMPA DE ARENA!", { icon: "⏳", color: "#ffd27a", sub: `${esc(name(s, u))} pierde su próximo turno`, ms: 1400 });
+          await sleep(1200);
+          break;
+        }
+        case "turbo":
+          sfx.mushroom();
+          banner(`🥤 ${ev.a} y ${ev.b}`, { icon: "🎲", color: "#ffb34a", sub: `Turbo de guarapo: usa el ${Math.max(ev.a, ev.b)}`, ms: 1400 });
+          await sleep(1200);
+          break;
+        case "mirror": {
+          const [x, y] = tokenPos(work, u);
+          sfx.shield(); flash("#e8f8ff"); fx.ring(...boardToScreen(x, y - 40), "#c9f0ff", 20); fx.sparkle(...boardToScreen(x, y - 40), 40, "#ffffff");
+          banner("¡ESPEJO!", { icon: "🪞", color: "#c9f0ff", sub: `${esc(name(s, u))} se lo devolvió a ${esc(name(s, ev.attacker))}`, ms: 1600 });
+          await sleep(1400);
+          break;
+        }
+        case "climaStorm": await climaStorm(work, s, ev); break;
+        case "blackout": await blackout(work, s, ev); break;
         case "swap":
           sfx.swap();
           if (ev.kind === "boosters") { banner("¡INTERCAMBIO!", { icon: "🎒", color: "#b48cff", sub: `${esc(name(s, ev.a))} ⇄ ${esc(name(s, ev.b))}`, ms: 1200 }); await sleep(1000); }
@@ -720,6 +780,15 @@ export function gameScreen(code) {
     g.innerHTML = `<g><text y="22" font-size="70" text-anchor="middle" font-family="Noto Color Emoji">🥥</text><path d="M8 -26 q14 -18 30 -10" stroke="#5a3a1a" stroke-width="5" fill="none"/><circle cx="38" cy="-36" r="9" fill="#ffd23d"><animate attributeName="r" values="6;12;6" dur=".25s" repeatCount="indefinite"/></circle><circle cx="38" cy="-36" r="4" fill="#fff"/></g>`;
     gFx2.appendChild(g);
     await animTo(g, x1, y1 - 60, x2, y2 - 30, 1300, { arc: 520, spin: 540 });
+    if (ev.mirrored) {
+      sfx.shield(); fx.ring(...boardToScreen(x2, y2 - 40), "#c9f0ff", 20);
+      await animTo(g, x2, y2 - 30, x1, y1 - 30, 1100, { arc: 420, spin: -540 });
+      g.remove();
+      sfx.boom(); flash("#ffb347"); shake(vp, 600, 14); fx.explosion(...boardToScreen(x1, y1 - 30), 1.4);
+      const ag = tokenEl(u); if (ag) ag.style.filter = "brightness(.22) sepia(1) saturate(2.5) hue-rotate(-25deg)";
+      await sleep(900);
+      return;
+    }
     g.remove();
     sfx.boom(); flash("#ffb347"); vibrate([80, 40, 120]);
     shake(vp, 600, 14);
@@ -750,7 +819,7 @@ export function gameScreen(code) {
       g.innerHTML = `<g><text y="24" font-size="80" text-anchor="middle" font-family="Noto Color Emoji">🥥</text></g>`;
       gFx2.appendChild(g);
       const victims = hits.filter((h2) => work.players[h2] && cellPosOf(work.players[h2].pos)[0] === c);
-      await animTo(g, X, -150, X, BH - M, 1300, { spin: 720 });
+      await animTo(g, X, -150, X, BH - M, 2800, { spin: 540 });
       g.remove();
       sfx.splat();
       victims.forEach((v) => { const [vx, vy] = tokenPos(work, v); sfx.boom(); fx.explosion(...boardToScreen(vx, vy - 30), 1); floatText(vx, vy, "¡A LA SALIDA!", "#ff5a3d"); });
@@ -762,6 +831,45 @@ export function gameScreen(code) {
     banner(hits.length ? "¡COCOTAZO DEL CIELO!" : "Se salvaron todos", { icon: hits.length ? "🥥" : "😅", color: "#ffd23d", sub: hits.length ? `${hits.map((x) => esc(name(s, x))).join(", ")} vuelve${hits.length > 1 ? "n" : ""} a la SALIDA` : "", ms: 1300 });
     await sleep(1200);
     rainEl.hidden = true;
+  }
+  // Tormenta del clima del tablero: barre 2 filas o columnas
+  async function climaStorm(work, s, ev) {
+    const c = climaOf(s.theme);
+    fit();
+    const ce = el.querySelector("#clima"); ce && ce.classList.add("fuerte");
+    sfx.wind(); vibrate(80);
+    banner(`¡${c.storm.toUpperCase()}!`, { icon: c.icon, color: c.color, sub: `Pasa por ${ev.axis === "col" ? "columnas" : "filas"}: quien esté ahí retrocede 5`, ms: 1800 });
+    const rects = (ev.lines || []).map((v) => {
+      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      if (ev.axis === "col") { const X = (v - 1) * U + M + U / 2; r.setAttribute("x", X - 50); r.setAttribute("y", 0); r.setAttribute("width", 100); r.setAttribute("height", BH); }
+      else { const Y = v * U + M + U / 2; r.setAttribute("x", 0); r.setAttribute("y", Y - 50); r.setAttribute("width", BW); r.setAttribute("height", 100); }
+      r.setAttribute("fill", c.color); r.setAttribute("opacity", ".35"); r.setAttribute("class", "storm-band");
+      gFx.appendChild(r); return r;
+    });
+    await sleep(1600);
+    for (const v of ev.hits || []) { const [x, y] = tokenPos(work, v); fx.emojiBurst(...boardToScreen(x, y - 30), c.icon, 8); floatText(x, y, "-5 casillas", "#ffffff"); }
+    await sleep(900);
+    rects.forEach((r) => r.remove());
+    ce && ce.classList.remove("fuerte");
+  }
+  // ¡Se fue la luz!
+  async function blackout(work, s, ev) {
+    fit();
+    sfx.powerOff();
+    const dark = el.querySelector("#clima");
+    el.classList.add("apagon");
+    const rects = (ev.cols || []).map((v) => {
+      const X = (v - 1) * U + M + U / 2;
+      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      r.setAttribute("x", X - 50); r.setAttribute("y", 0); r.setAttribute("width", 100); r.setAttribute("height", BH); r.setAttribute("fill", "#000"); r.setAttribute("opacity", ".7");
+      gFx.appendChild(r); return r;
+    });
+    banner("¡SE FUE LA LUZ!", { icon: "💡", color: "#ffe36a", sub: (ev.hits || []).length ? `${ev.hits.map((x) => esc(name(s, x))).join(", ")} pierde${ev.hits.length > 1 ? "n" : ""} su próximo turno` : "Nadie quedó a oscuras", ms: 2400 });
+    for (const v of ev.hits || []) { const [x, y] = tokenPos(work, v); floatText(x, y, "😴 sin luz", "#ffe36a"); }
+    await sleep(2600);
+    rects.forEach((r) => r.remove());
+    el.classList.remove("apagon");
+    sfx.ladder(true);
   }
   const cellPosOf = (n) => (n > 0 && GRID[n] ? GRID[n] : [-1, -1]);
 
@@ -951,7 +1059,7 @@ export function gameScreen(code) {
     el.querySelector("#plist").innerHTML = s.order.filter((u) => s.players[u]).map((u) => {
       const p = s.players[u];
       const online = !room || !room.players || !room.players[u] || room.players[u].online !== false;
-      const bs = BOOSTER_KEYS.filter((k) => p.boosters[k] > 0).map((k) => `${BOOSTERS[k].icon}${p.boosters[k] > 1 ? p.boosters[k] : ""}`).join("");
+      const bs = BOOSTER_KEYS.filter((k) => p.boosters[k] > 0 && (k !== "espejo" || isMe(u))).map((k) => `${BOOSTERS[k].icon}${p.boosters[k] > 1 ? p.boosters[k] : ""}`).join("");
       return `<div class="prow ${u === t ? "on" : ""} ${online ? "" : "off"}">${pawnIcon(p.pawn, 24, 31)}<div style="min-width:0;flex:1"><b>${esc(p.name)}${isMe(u) ? " (tú)" : ""}</b>${p.star > 0 ? ' <span class="e">⭐</span>' : ""}${p.shield > 0 ? ' <span class="e">🛡️</span>' : ""}${room && room.players && room.players[u] && room.players[u].voice ? ' <span class="e">🎙️</span>' : ""}<div><span class="e">💰</span>${p.money}$ · <span class="e">🪙</span>${p.points} · <span class="e">📍</span>${p.pos >= FINISH ? "META" : p.pos} <span class="e">${bs}</span></div></div>${!isMe(u) && !p.bot && !((app.profile && app.profile.friends) || {})[u] ? `<button class="xbtn addf" data-u="${u}" title="Agregar amigo">➕</button>` : ""}</div>`;
     }).join("");
     el.querySelectorAll("#plist .addf").forEach((b) => b.onclick = () => { const u = b.dataset.u; addFriendByUid(u, s.players[u].name); app.profile.friends = { ...(app.profile.friends || {}), [u]: { name: s.players[u].name } }; b.remove(); });
@@ -1047,6 +1155,19 @@ export function gameScreen(code) {
       content.querySelectorAll(".pick").forEach((b) => b.onclick = () => { m.close(); act({ type: "use", booster: "cocoDir", target: b.dataset.u }); });
       return;
     }
+    if (k === "trampa") {
+      cancelPick();
+      fit();
+      const hint = h(`<div class="pick-hint"><span class="e">⏳</span> Toca la casilla donde pones la trampa <button class="btn ghost sm">Cancelar</button></div>`);
+      el.appendChild(hint);
+      hint.querySelector("button").onclick = cancelPick;
+      pickMode = (cell) => { cancelPick(); act({ type: "use", booster: "trampa", cell }); };
+      return;
+    }
+    if (k === "espejo") {
+      confirmBox("¿Activar el espejo en secreto? Nadie lo sabrá: el próximo ataque que te lancen le rebota al que lo lanzó.", "Activar", "No").then((y) => y && act({ type: "use", booster: k }));
+      return;
+    }
     if (k === "resortera") {
       confirmBox("¿Usar la resortera? Avanzas 10 casillas y se acaba tu tiro.", "¡Fuego!", "No").then((y) => y && act({ type: "use", booster: k }));
       return;
@@ -1093,7 +1214,7 @@ export function gameScreen(code) {
     if (kind === "cardTarget") list = list.filter((u) => u !== s.pending.drawer && !(s.players[u].star > 0));
     const L = kind === "loot" ? LOOTS[s.pending.loot] : null;
     if (kind === "loot") list = list.filter((u) => u !== myUid && !(s.players[u].star > 0) && (s.pending.loot === "booster" ? BOOSTER_KEYS.some((k) => s.players[u].boosters[k] > 0) : s.pending.loot === "puntos" ? s.players[u].points > 0 : s.players[u].money > 0));
-    const info = (u) => { const p = s.players[u]; if (kind !== "loot") return `casilla ${p.pos}`; if (s.pending.loot === "booster") return BOOSTER_KEYS.filter((k) => p.boosters[k] > 0).map((k) => BOOSTERS[k].icon).join(" "); if (s.pending.loot === "puntos") return `🪙 ${p.points} pts`; return `💰 ${p.money}$`; };
+    const info = (u) => { const p = s.players[u]; if (kind !== "loot") return `casilla ${p.pos}`; if (s.pending.loot === "booster") return BOOSTER_KEYS.filter((k) => p.boosters[k] > 0 && k !== "espejo").map((k) => BOOSTERS[k].icon).join(" "); if (s.pending.loot === "puntos") return `🪙 ${p.points} pts`; return `💰 ${p.money}$`; };
     const title = kind === "loot" ? `<span class="e">🦝</span> ¡SAQUEO! ${L.name}` : kind === "pointsPick" ? "¡3 puntos! ¿Quién saca la tarjeta?" : (s.pending.card === 3 ? "¿Con quién cambias de lugar?" : "¿Con quién cambias boosters?");
     const content = h(`<div class="col gap ${kind === "loot" ? "loot-box" : ""}"><div class="m-title">${title}</div><div class="pick-list">${list.map((u) => `<button class="pick" data-u="${u}">${pawnIcon(s.players[u].pawn, 46, 60)}${esc(s.players[u].name)}${isMe(u) ? " (tú)" : ""}<span class="small muted">${info(u)}</span></button>`).join("")}</div><div class="timer"><div class="tbar" style="width:100%"></div></div></div>`);
     pickModal = modal(content, { closable: false });
@@ -1436,6 +1557,7 @@ export function gameScreen(code) {
       const sc = THEMES[th] && THEMES[th].scene;
       el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
       if (sc) { const si = new Image(); si.onload = () => { sceneImg = si; paint(); }; si.src = sc; }
+      const ce = el.querySelector("#clima"); if (ce) ce.className = "clima c-" + climaOf(th).k;
       if (shown) backend.updatePlayer(code, myUid, { ready: shown.gid || "1" }).catch(() => {});
       el.querySelector(".loading")?.remove();
       fit(null);
