@@ -568,6 +568,14 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
         ev.push({ t: "use", uid, b }, { t: "magnet", uid, from: got.map((g) => g.u) });
         got.forEach((g) => { giveMoney(s, g.u, -g.d, ev); giveMoney(s, uid, g.d, ev); });
         log(s, got.length ? `🧲 ${nm(s, uid)} usó el imán y atrajo ${got.reduce((a, g) => a + g.d, 0)}$` : `🧲 ${nm(s, uid)} usó el imán… pero no había nadie cerca`);
+      } else if (b === "bachaquero") {
+        const t = action.target, o = s.players[t];
+        if (!o || t === uid) throw new Error("Elige a quién robarle");
+        if (protectedByStar(s, t)) throw new Error("Esa ficha tiene estrella: es inmune");
+        const d = o.money > 0 ? Math.max(1, Math.floor(o.money / 2)) : 0;
+        ev.push({ t: "use", uid, b }, { t: "bachaco", uid, target: t, amount: d });
+        if (d) { giveMoney(s, t, -d, ev); giveMoney(s, uid, d, ev); }
+        log(s, d ? `🐜 El bachaco de ${nm(s, uid)} le robó ${d}$ a ${nm(s, t)}` : `🐜 El bachaco de ${nm(s, uid)} fue donde ${nm(s, t)}… pero no tenía ni medio`);
       } else if (b === "trampa") {
         const c = action.cell;
         if (!(c >= 1 && c <= LAST)) throw new Error("Elige una casilla del tablero");
@@ -850,6 +858,7 @@ export function botAction(state, rng = Math.random) {
       if (b.cocoDir > 0 && leader && state.players[leader].pos > p.pos && !(state.players[leader].star > 0) && rng() < 0.6) return { type: "use", booster: "cocoDir", target: leader };
       if (b.resortera > 0 && p.pos + 10 <= FINISH && rng() < 0.4) return { type: "use", booster: "resortera" };
       if (b.proyectil > 0 && p.pos > 0 && !(state.projs || []).some((q) => q.owner === uid) && rng() < 0.35) return { type: "use", booster: "proyectil" };
+      if (b.bachaquero > 0) { const rich = others.filter((u) => state.players[u].money >= 6 && !(state.players[u].star > 0)).sort((a, c) => state.players[c].money - state.players[a].money)[0]; if (rich && rng() < 0.6) return { type: "use", booster: "bachaquero", target: rich }; }
       if (b.espejo > 0 && !p.mirror) return { type: "use", booster: "espejo" };
       if (b.turbo > 0 && !p.turbo && rng() < 0.5) return { type: "use", booster: "turbo" };
       if (b.iman > 0 && others.some((u) => Math.abs(state.players[u].pos - p.pos) <= 5 && state.players[u].money > 0)) return { type: "use", booster: "iman" };
