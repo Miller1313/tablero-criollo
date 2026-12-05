@@ -4,6 +4,7 @@ import { backend } from "./backend.js";
 import { iceServers } from "../config.js";
 
 const peers = new Map(); // uid -> {pc, audio, sender, cands, ready}
+const mutedPeers = new Set();
 let joined = false, micStream = null, micOn = false, speakerOn = true;
 let unsubSig = null, unsubRoom = null, myUid = null, roomCode = null;
 const listeners = new Set();
@@ -24,7 +25,7 @@ function ensurePeer(other, initiator) {
   const pc = new RTCPeerConnection({ iceServers });
   const audio = document.createElement("audio");
   audio.autoplay = true; audio.setAttribute("playsinline", ""); audio.style.display = "none";
-  audio.muted = !speakerOn;
+  audio.muted = !speakerOn || mutedPeers.has(other);
   document.body.appendChild(audio);
   const entry = { pc, audio, sender: null, cands: [], ready: false };
   peers.set(other, entry);
@@ -127,9 +128,15 @@ export const voice = {
     emit();
   },
   // escuchar / silenciar a los demás
+  isPeerMuted(uid) { return mutedPeers.has(uid); },
+  setPeerMuted(uid, on) {
+    on ? mutedPeers.add(uid) : mutedPeers.delete(uid);
+    const p = peers.get(uid);
+    if (p) { p.audio.muted = !speakerOn || on; if (!p.audio.muted) p.audio.play().catch(() => {}); }
+  },
   setSpeaker(on) {
     speakerOn = on;
-    for (const p of peers.values()) { p.audio.muted = !on; if (on) p.audio.play().catch(() => {}); }
+    for (const [u, p] of peers) { p.audio.muted = !on || mutedPeers.has(u); if (on) p.audio.play().catch(() => {}); }
     emit();
   },
   async toggle(code, uid) { await this.setMic(!micOn, code, uid); },
