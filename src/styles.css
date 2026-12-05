@@ -589,3 +589,23 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
 .trophy .base { width: 62px; height: 12px; border-radius: 4px; background: linear-gradient(#6b3a1c, #3a1f0e); box-shadow: 0 3px 6px rgba(0,0,0,.4); margin-top: -4px; }
 .trophy small { font-size: 10px; line-height: 1.1; }
 .trophy b { font-size: 11px; color: #ffd23d; }
+
+/* clima permanente por tablero */
+.clima { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.clima::before, .clima::after { content: ""; position: absolute; inset: -20%; pointer-events: none; }
+.clima.c-niebla::before { background: radial-gradient(ellipse at 20% 40%, rgba(255,255,255,.28), transparent 50%), radial-gradient(ellipse at 75% 65%, rgba(255,255,255,.22), transparent 55%); animation: drift 22s ease-in-out infinite alternate; }
+.clima.c-arena::before { background: repeating-linear-gradient(170deg, transparent 0 40px, rgba(240,200,120,.12) 40px 42px); animation: sweep 3s linear infinite; }
+.clima.c-marea::before { background: radial-gradient(ellipse at 50% 120%, rgba(80,200,240,.18), transparent 60%); animation: tide 6s ease-in-out infinite alternate; }
+.clima.c-viento::before { background: repeating-linear-gradient(95deg, transparent 0 120px, rgba(255,240,200,.10) 120px 123px); animation: sweep 1.6s linear infinite; }
+.clima.c-llovizna::before { background: repeating-linear-gradient(100deg, transparent 0 30px, rgba(200,225,255,.16) 30px 31px, transparent 31px 70px); animation: rainfall 1.1s linear infinite; }
+.clima.c-bruma::before { background: radial-gradient(ellipse at 30% 80%, rgba(180,255,220,.18), transparent 55%), radial-gradient(circle at 70% 30%, rgba(255,255,200,.10), transparent 40%); animation: drift 16s ease-in-out infinite alternate; }
+.clima.fuerte::before { opacity: 1; filter: brightness(1.4) contrast(1.3); animation-duration: .5s; }
+.clima.fuerte { background: rgba(0,0,0,.2); }
+@keyframes drift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+@keyframes sweep { from { transform: translateX(-10%); } to { transform: translateX(10%); } }
+@keyframes tide { from { transform: translateY(4%); } to { transform: translateY(-3%); } }
+.storm-band { animation: pulseBand .5s ease-in-out infinite alternate; }
+@keyframes pulseBand { from { opacity: .2; } to { opacity: .5; } }
+.game.apagon .board-vp { filter: brightness(.35); transition: filter .3s; }
+.game.apagon { animation: flicker .25s steps(2) 3; }
+@keyframes flicker { 50% { filter: brightness(.2); } }
