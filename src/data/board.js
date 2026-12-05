@@ -56,6 +56,7 @@ export const BOOSTERS = {
   iman: { name: "Imán", icon: "🧲", price: 10, desc: "Le robas 10$ a cada jugador que esté a 5 casillas o menos de ti." },
   trampa: { name: "Trampa de arena", icon: "⏳", price: 10, desc: "Pones una trampa en una casilla: quien caiga ahí pierde su próximo turno." },
   turbo: { name: "Turbo de guarapo", icon: "🥤", price: 10, desc: "En tu tiro lanzas dos dados y se usa el mejor." },
+  bachaquero: { name: "Bachaquero", icon: "🐜", price: 15, desc: "Manda un bachaco que le roba la mitad de la plata a un jugador y te la trae." },
   espejo: { name: "Espejo", icon: "🪞", price: 15, desc: "Secreto: nadie sabe que lo tienes. Devuelve el próximo coco dirigido, coquito o proyectil a quien te lo lanzó." },
 };
 export const BOOSTER_KEYS = Object.keys(BOOSTERS);
