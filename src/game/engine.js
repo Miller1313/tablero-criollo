@@ -69,6 +69,12 @@ function otherLand(s, u, ev, rng) {
   for (let i = 0; i < 3; i++) {
     const o = s.players[u];
     if (!o || u === s.turnUid || o.pos <= 0 || o.pos >= FINISH) return;
+    const ti = (s.traps || []).indexOf(o.pos);
+    if (ti >= 0 && !protectedByStar(s, u)) {
+      s.traps.splice(ti, 1); o.skip = (o.skip || 0) + 1;
+      ev.push({ t: "trap", uid: u, cell: o.pos });
+      log(s, `⏳ ${nm(s, u)} cayó en una trampa de arena: pierde su próximo turno`);
+    }
     const bi = (s.bananas || []).indexOf(o.pos);
     if (bi >= 0 && !protectedByStar(s, u)) {
       s.bananas.splice(bi, 1);
@@ -102,6 +108,17 @@ function walk(s, uid, steps, ev) {
   }
   p.pos = path[path.length - 1];
   ev.push({ t: "move", uid, from, path });
+  if (hit && p.mirror > 0) {
+    // el espejo devuelve el proyectil: sigue su camino y retrocede el que disparó
+    p.mirror = 0;
+    for (let i = path.length + 1; i <= steps; i++) path.push(from + i);
+    p.pos = path[path.length - 1];
+    const ow = s.players[hit.owner];
+    ev.push({ t: "mirror", uid, attacker: hit.owner, kind: "proj" });
+    log(s, `🪞 ¡${nm(s, uid)} tenía un espejo! El proyectil le rebotó a ${nm(s, hit.owner)}`);
+    if (ow) jump(s, hit.owner, Math.max(0, ow.pos - 5), "back", ev);
+    hit = null;
+  }
   if (hit) {
     ev.push({ t: "projHit", uid, cell: hit.cell, owner: hit.owner });
     log(s, `🎯 ${nm(s, uid)} cruzó los proyectiles de ${nm(s, hit.owner)} y retrocede 5`);
@@ -175,6 +192,35 @@ function endTurn(s, ev, rng = Math.random) {
     ev.push({ t: "rain", cols, hits });
     hits.forEach((u) => jump(s, u, 0, "rain", ev));
     log(s, hits.length ? `🌧️ ¡Lluvia de cocos! ${hits.map((u) => nm(s, u)).join(", ")} vuelve${hits.length > 1 ? "n" : ""} a la SALIDA` : `🌧️ ¡Lluvia de cocos! No le cayó a nadie`);
+  }
+  // Tormenta del clima del tablero: pasa por 2 filas o columnas y quien esté ahí retrocede 5
+  s.stormCd = (s.stormCd || 0) - 1;
+  if (s.round >= 2 && s.stormCd <= 0 && rng() < 0.08) {
+    s.stormCd = 6;
+    const axis = rng() < 0.5 ? "col" : "row";
+    const vals = [...new Set(GRID.slice(1, FINISH).map((g) => (axis === "col" ? g[0] : g[1])))];
+    const lines = [];
+    while (lines.length < 2 && lines.length < vals.length) { const v = vals[rint(rng, 0, vals.length - 1)]; if (!lines.includes(v)) lines.push(v); }
+    const hits = s.order.filter((u) => { const o = s.players[u]; if (!o || o.pos <= 0 || o.pos >= FINISH || protectedByStar(s, u)) return false; const c = cellPos(o.pos); return lines.includes(axis === "col" ? c[0] : c[1]); });
+    ev.push({ t: "climaStorm", axis, lines, hits });
+    hits.forEach((u) => jump(s, u, Math.max(0, s.players[u].pos - 5), "storm", ev));
+    log(s, hits.length ? `🌪️ ¡Tormenta! ${hits.map((u) => nm(s, u)).join(", ")} retrocede${hits.length > 1 ? "n" : ""} 5` : `🌪️ Pasó una tormenta… sin víctimas`);
+  }
+  // ¡Se fue la luz! (una sola vez por partida): apaga columnas que cubren al menos el 40% del tablero
+  if (!s.blackoutDone && s.round >= 3 && rng() < 0.05) {
+    s.blackoutDone = true;
+    const xs = [...new Set(GRID.slice(1, FINISH).map((g) => g[0]))];
+    const cols = []; let covered = 0;
+    while (covered < LAST * 0.4 && cols.length < xs.length) {
+      const c = xs[rint(rng, 0, xs.length - 1)];
+      if (cols.includes(c)) continue;
+      cols.push(c);
+      covered = GRID.slice(1, FINISH).filter((g) => cols.includes(g[0])).length;
+    }
+    const hits = s.order.filter((u) => { const o = s.players[u]; return o && o.pos > 0 && o.pos < FINISH && !protectedByStar(s, u) && cols.includes(cellPos(o.pos)[0]) && u !== s.turnUid; });
+    hits.forEach((u) => { s.players[u].skip = (s.players[u].skip || 0) + 1; });
+    ev.push({ t: "blackout", cols, hits });
+    log(s, hits.length ? `💡 ¡Se fue la luz! ${hits.map((u) => nm(s, u)).join(", ")} pierde${hits.length > 1 ? "n" : ""} su próximo turno` : `💡 ¡Se fue la luz! Nadie quedó a oscuras`);
   }
   // ¿Tiempo de saqueo?
   s.lootCd = (s.lootCd || 0) - 1;
@@ -331,6 +377,12 @@ function resolveLanding(s, ev, rng, q) {
   const n = p.pos;
   s.pending = {};
   s.resolvedAt = n;
+  const ti = (s.traps || []).indexOf(n);
+  if (ti >= 0 && !protectedByStar(s, uid)) {
+    s.traps.splice(ti, 1); p.skip = (p.skip || 0) + 1;
+    ev.push({ t: "trap", uid, cell: n });
+    log(s, `⏳ ${nm(s, uid)} cayó en una trampa de arena: pierde su próximo turno`);
+  }
   // banana
   const bi = s.bananas.indexOf(n);
   if (bi >= 0) {
@@ -467,15 +519,32 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
             else hits.push({ uid: u, from: o.pos });
           }
         });
+        const mir = hits.filter((h) => s.players[h.uid].mirror > 0).map((h) => h.uid);
+        mir.forEach((u) => { s.players[u].mirror = 0; blocked.push(u); });
+        const real = hits.filter((h) => !mir.includes(h.uid));
+        hits.length = 0; hits.push(...real);
         ev.push({ t: "use", uid, b }, { t: "coquito", uid, x: cx, y: cy, hits: hits.map((h) => h.uid), blocked });
         hits.forEach((h) => { s.players[h.uid].pos = 0; ev.push({ t: "jump", uid: h.uid, from: h.from, to: 0, kind: "killed" }); });
+        if (mir.length) {
+          ev.push({ t: "mirror", uid: mir[0], attacker: uid, kind: "coquito" });
+          log(s, `🪞 ¡${mir.map((u) => nm(s, u)).join(", ")} tenía un espejo! El coquito le rebotó a ${nm(s, uid)}`);
+          if (p.pos > 0) { ev.push({ t: "jump", uid, from: p.pos, to: 0, kind: "killed" }); p.pos = 0; }
+        }
         log(s, hits.length ? `🥥 ¡${nm(s, uid)} lanzó un coquito y mandó a la SALIDA a ${hits.map((h) => nm(s, h.uid)).join(", ")}!` : `🥥 ${nm(s, uid)} lanzó un coquito… y no le dio a nadie`);
       } else if (b === "cocoDir") {
         const t = action.target, o = s.players[t];
         if (!o || t === uid) throw new Error("Elige a quién lanzarle el coco");
         if (protectedByStar(s, t)) throw new Error("Esa ficha tiene estrella: es inmune");
-        const from = o.pos, to = Math.max(0, from - 30);
         p.boosters[b] -= 1;
+        if (o.mirror > 0) {
+          o.mirror = 0;
+          const to2 = Math.max(0, p.pos - 30);
+          ev.push({ t: "use", uid, b }, { t: "cocoBomb", uid, target: t, from: o.pos, to: o.pos, mirrored: true }, { t: "mirror", uid: t, attacker: uid, kind: "bomb" });
+          jump(s, uid, to2, "bomb", ev);
+          log(s, `🪞 ¡${nm(s, t)} tenía un espejo! El coco-bomba le rebotó a ${nm(s, uid)}: retrocede 30`);
+          break;
+        }
+        const from = o.pos, to = Math.max(0, from - 30);
         ev.push({ t: "use", uid, b }, { t: "cocoBomb", uid, target: t, from, to });
         jump(s, t, to, "bomb", ev);
         log(s, `💣 ${nm(s, uid)} le lanzó un coco-bomba a ${nm(s, t)}: retrocede 30`);
@@ -488,6 +557,34 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
         s.projs.push({ owner: uid, x, y });
         ev.push({ t: "use", uid, b }, { t: "proj", uid, x, y });
         log(s, `🎯 ${nm(s, uid)} disparó proyectiles por su fila y columna`);
+      } else if (b === "iman") {
+        const got = [];
+        s.order.forEach((u) => {
+          const o = s.players[u];
+          if (u === uid || !o || protectedByStar(s, u) || Math.abs(o.pos - p.pos) > 5 || o.money <= 0) return;
+          const d = Math.min(10, o.money);
+          got.push({ u, d });
+        });
+        ev.push({ t: "use", uid, b }, { t: "magnet", uid, from: got.map((g) => g.u) });
+        got.forEach((g) => { giveMoney(s, g.u, -g.d, ev); giveMoney(s, uid, g.d, ev); });
+        log(s, got.length ? `🧲 ${nm(s, uid)} usó el imán y atrajo ${got.reduce((a, g) => a + g.d, 0)}$` : `🧲 ${nm(s, uid)} usó el imán… pero no había nadie cerca`);
+      } else if (b === "trampa") {
+        const c = action.cell;
+        if (!(c >= 1 && c <= LAST)) throw new Error("Elige una casilla del tablero");
+        s.traps = s.traps || [];
+        if (s.traps.includes(c)) throw new Error("Ya hay una trampa ahí");
+        s.traps.push(c);
+        ev.push({ t: "use", uid, b }, { t: "trapSet", uid, cell: c });
+        log(s, `⏳ ${nm(s, uid)} puso una trampa de arena en la casilla ${c}`);
+      } else if (b === "turbo") {
+        if (p.turbo) throw new Error("Ya tienes el turbo activo");
+        p.turbo = true;
+        ev.push({ t: "use", uid, b });
+        log(s, `🥤 ${nm(s, uid)} se tomó un guarapo: tira dos dados`);
+      } else if (b === "espejo") {
+        if (p.mirror > 0) throw new Error("Ya tienes un espejo activo");
+        p.mirror = 1;
+        ev.push({ t: "useSecret", uid, b });
       } else if (b === "resortera") {
         if (p.pos + 10 > FINISH) throw new Error("Con la resortera te pasarías de la meta");
         p.boosters[b] -= 1;
@@ -505,7 +602,13 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
     }
     case "roll": {
       if (s.phase !== "roll") throw new Error("Ahora no toca tirar");
-      const v = action.v;
+      let v = action.v;
+      if (p.turbo) {
+        const v2 = rint(rng, 1, 6);
+        ev.push({ t: "turbo", uid, a: v, b: v2 });
+        v = Math.max(v, v2);
+        p.turbo = false;
+      }
       const steps = v + (p.hongo ? 1 : 0);
       p.hongo = false;
       s.lastRoll = { v, steps, uid };
@@ -590,7 +693,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       giveMoney(s, uid, -b.price, ev);
       p.boosters[action.booster] += 1;
       ev.push({ t: "buy", uid, b: action.booster });
-      log(s, `🛒 ${nm(s, uid)} compró ${b.icon} ${b.name}`);
+      log(s, action.booster === "espejo" ? `🛒 ${nm(s, uid)} compró algo` : `🛒 ${nm(s, uid)} compró ${b.icon} ${b.name}`);
       break;
     }
     case "shopDone": {
@@ -747,6 +850,10 @@ export function botAction(state, rng = Math.random) {
       if (b.cocoDir > 0 && leader && state.players[leader].pos > p.pos && !(state.players[leader].star > 0) && rng() < 0.6) return { type: "use", booster: "cocoDir", target: leader };
       if (b.resortera > 0 && p.pos + 10 <= FINISH && rng() < 0.4) return { type: "use", booster: "resortera" };
       if (b.proyectil > 0 && p.pos > 0 && !(state.projs || []).some((q) => q.owner === uid) && rng() < 0.35) return { type: "use", booster: "proyectil" };
+      if (b.espejo > 0 && !p.mirror) return { type: "use", booster: "espejo" };
+      if (b.turbo > 0 && !p.turbo && rng() < 0.5) return { type: "use", booster: "turbo" };
+      if (b.iman > 0 && others.some((u) => Math.abs(state.players[u].pos - p.pos) <= 5 && state.players[u].money > 0)) return { type: "use", booster: "iman" };
+      if (b.trampa > 0 && leader && rng() < 0.4) { const c = state.players[leader].pos + 3; if (c >= 1 && c <= LAST && !(state.traps || []).includes(c)) return { type: "use", booster: "trampa", cell: c }; }
       if (b.hongo > 0 && !p.hongo && rng() < 0.5) return { type: "use", booster: "hongo" };
       if (b.estrella > 0 && !(p.star > 0) && rng() < 0.3) return { type: "use", booster: "estrella" };
       if (b.escudo > 0 && !p.shield && rng() < 0.25) return { type: "use", booster: "escudo" };
