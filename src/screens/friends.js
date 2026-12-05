@@ -30,34 +30,64 @@ export async function inviteFriends(code, uids) {
 }
 
 export function friendsScreen() {
-  const el = h(`<div>${jungleBg()}<div class="page col" style="gap:10px">
+  const el = h(`<div>${jungleBg()}<div class="page col fr-page">
     <div id="tb"></div>
-    <div class="row gap" style="flex-wrap:wrap;align-items:center">
-      <div class="glass" style="padding:8px 12px">Tu código de amigo: <b style="color:#ffd23d;font-size:18px;letter-spacing:2px">${friendCode()}</b></div>
-      <input id="fc" maxlength="6" placeholder="Código de tu pana" style="width:170px;text-transform:uppercase">
-      <button class="btn sm" id="add">Agregar</button>
-      <button class="btn gold sm" id="inv"><span class="e">📨</span> Invitar a jugar</button>
+    <div class="fr-wrap">
+      <div class="fr-side">
+        <div class="glass fr-card fr-code">
+          <div class="fr-lbl">Tu código de amigo</div>
+          <div class="fr-big">${friendCode()}</div>
+          <button class="btn sm" id="share"><span class="e">📤</span> Compartir código</button>
+        </div>
+        <div class="glass fr-card">
+          <div class="fr-lbl">Agregar a un pana</div>
+          <div class="row gap" style="align-items:center">
+            <input id="fc" maxlength="6" placeholder="CÓDIGO" class="fr-in">
+            <button class="btn sm" id="add">➕</button>
+          </div>
+        </div>
+      </div>
+      <div class="glass fr-card fr-main">
+        <div class="fr-head"><div class="fr-lbl" style="margin:0">Mis amigos <span id="cnt"></span></div><span class="small muted" id="hint">Toca a quién invitar</span></div>
+        <div class="fr-list" id="list"><div class="muted small">Cargando…</div></div>
+        <button class="btn gold fr-go" id="inv" disabled><span class="e">📨</span> <span id="invTxt">Invitar a jugar</span></button>
+      </div>
     </div>
-    <div class="glass col" id="list" style="padding:10px;gap:6px;overflow:auto;flex:1"><div class="muted small">Cargando…</div></div>
   </div></div>`);
   el.querySelector("#tb").replaceWith(topBar("AMIGOS", () => homeScreen()));
-  const listEl = el.querySelector("#list");
+  const listEl = el.querySelector("#list"), invBtn = el.querySelector("#inv");
   let friends = [];
   const sel = new Set();
   const render = () => {
-    listEl.innerHTML = friends.length ? friends.map((f) => `<div class="prow ${sel.has(f.uid) ? "on" : ""}" data-u="${f.uid}" style="cursor:pointer">
-      ${pawnIcon(f.pawn || { id: "rubi" }, 30, 40)}<b class="grow">${esc(f.name || "Amigo")}</b>
-      <span class="small" style="color:${online(f.lastSeen) ? "#7cff6b" : "#9aa"}">${online(f.lastSeen) ? "● en línea" : "○ desconectado"}</span>
-      <span class="small muted">${sel.has(f.uid) ? "✔ invitar" : "tocar para invitar"}</span>
-      <button class="xbtn" data-del="${f.uid}">✕</button></div>`).join("")
-      : `<div class="muted small" style="text-align:center;padding:20px">Todavía no tienes amigos agregados.<br>Pásale tu código a tus panas, o agrégalos desde la lista de jugadores en una partida.</div>`;
-    listEl.querySelectorAll(".prow").forEach((r) => r.onclick = (e) => {
-      if (e.target.dataset.del) return;
+    const on = (f) => online(f.lastSeen);
+    friends.sort((a, b) => (on(b) ? 1 : 0) - (on(a) ? 1 : 0));
+    el.querySelector("#cnt").textContent = friends.length ? `(${friends.length})` : "";
+    listEl.innerHTML = friends.length ? friends.map((f) => `<div class="fr-row ${sel.has(f.uid) ? "on" : ""}" data-u="${f.uid}">
+      <div class="fr-av">${pawnIcon(f.pawn || { id: "rubi" }, 34, 44)}<i class="${on(f) ? "g" : ""}"></i></div>
+      <div class="fr-nm"><b>${esc(f.name || "Amigo")}</b><small>${on(f) ? "En línea" : "Desconectado"}</small></div>
+      <span class="fr-chk">${sel.has(f.uid) ? "✔" : ""}</span>
+      <button class="fr-del" data-del="${f.uid}" aria-label="Quitar">🗑️</button></div>`).join("")
+      : `<div class="fr-empty"><div class="e" style="font-size:42px">🤝</div><b>Todavía no tienes amigos</b><span class="small muted">Comparte tu código o escribe el de tu pana para agregarlo.</span></div>`;
+    invBtn.disabled = !sel.size;
+    el.querySelector("#invTxt").textContent = sel.size ? `Invitar a ${sel.size} amigo${sel.size > 1 ? "s" : ""}` : "Invitar a jugar";
+    el.querySelector("#hint").hidden = !friends.length;
+    listEl.querySelectorAll(".fr-row").forEach((r) => r.onclick = (e) => {
+      if (e.target.closest("[data-del]")) return;
       const u = r.dataset.u; sel.has(u) ? sel.delete(u) : sel.add(u); render();
     });
-    listEl.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { await backend.removeFriend(app.user.uid, b.dataset.del); friends = friends.filter((f) => f.uid !== b.dataset.del); render(); });
+    listEl.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+      const f = friends.find((x) => x.uid === b.dataset.del);
+      const c = h(`<div class="col gap" style="align-items:center"><div class="m-text" style="margin:0">¿Quitar a <b>${esc((f && f.name) || "Amigo")}</b> de tus amigos?</div><div class="row gap"><button class="btn sm" id="y">Quitar</button><button class="btn ghost sm" id="n">Cancelar</button></div></div>`);
+      const m = modal(c, { closable: true });
+      c.querySelector("#n").onclick = () => m.close();
+      c.querySelector("#y").onclick = async () => { m.close(); await backend.removeFriend(app.user.uid, b.dataset.del); sel.delete(b.dataset.del); friends = friends.filter((x) => x.uid !== b.dataset.del); render(); };
+    });
   };
   loadFriends().then((f) => { friends = f; render(); }).catch(() => { listEl.innerHTML = '<div class="muted small">No se pudo cargar la lista</div>'; });
+  el.querySelector("#share").onclick = async () => {
+    const text = `¡Agrégame en Cocotazo! Mi código de amigo es ${friendCode()}`;
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(friendCode()); toast("Código copiado"); } } catch {}
+  };
   el.querySelector("#add").onclick = async () => {
     const c = el.querySelector("#fc").value.trim().toUpperCase();
     if (c.length < 6) return toast("Escribe el código de 6 letras");
@@ -65,9 +95,10 @@ export function friendsScreen() {
     if (!uid) return toast("No encontré ese código");
     const pub = await backend.getUserPublic(uid).catch(() => ({}));
     await addFriendByUid(uid, pub.name);
+    el.querySelector("#fc").value = "";
     friends = await loadFriends(); render();
   };
-  el.querySelector("#inv").onclick = async () => {
+  invBtn.onclick = async () => {
     if (!sel.size) return toast("Toca a los amigos que quieres invitar");
     try {
       const code = await backend.createRoom(myPlayer());

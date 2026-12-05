@@ -351,8 +351,17 @@ export function gameScreen(code) {
     gProj.innerHTML = L;
   }
   function drawBananas(s) {
-    let tolls = "";
-    for (let n = 1; n < FINISH; n++) if (P[n] && cellType(n) === "minus") tolls += `<g transform="translate(${P[n][0] + 30} ${P[n][1] - 30})"><ellipse cx="0" cy="18" rx="16" ry="5" fill="#000" opacity=".35"/><rect x="-11" y="-14" width="22" height="30" rx="3" fill="#2f6fd8" stroke="#fff" stroke-width="2"/><rect x="-7" y="-9" width="14" height="9" rx="2" fill="#bfe6ff"/><rect x="11" y="4" width="34" height="6" rx="3" fill="#fff" stroke="#d43a2a" stroke-width="1.5" stroke-dasharray="6 6" transform="rotate(-25 11 7)"/><text x="0" y="-20" font-size="13" text-anchor="middle" font-family="Archivo Black" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">PEAJE</text></g>`;
+    let tolls = "", ti = 0;
+    for (let n = 1; n < FINISH; n++) if (P[n] && cellType(n) === "minus") {
+      const pol = ti++ % 2 === 0;
+      // policía (azul, gorra) o guardia (verde oliva, boina)
+      const uni = pol ? "#1f3f8f" : "#4d5a2a", cap = pol ? `<rect x="-11" y="-38" width="22" height="7" rx="2" fill="#13265a"/><rect x="-13" y="-32" width="26" height="4" rx="2" fill="#0d1b40"/><circle cx="0" cy="-35" r="2.5" fill="#ffd23d"/>` : `<ellipse cx="2" cy="-34" rx="13" ry="6" fill="#7a1e1e"/><circle cx="-6" cy="-35" r="2.5" fill="#ffd23d"/>`;
+      tolls += `<g transform="translate(${P[n][0] + 32} ${P[n][1] - 26})"><ellipse cx="0" cy="22" rx="18" ry="5" fill="#000" opacity=".35"/>
+        <rect x="-9" y="-12" width="18" height="24" rx="5" fill="${uni}" stroke="#000" stroke-width="1.5"/><rect x="-8" y="10" width="7" height="12" rx="2" fill="#1a1a1a"/><rect x="1" y="10" width="7" height="12" rx="2" fill="#1a1a1a"/>
+        <circle cx="0" cy="-22" r="9" fill="#c98b5a" stroke="#000" stroke-width="1.5"/>${cap}<rect x="-6" y="-24" width="12" height="3" rx="1" fill="#111" opacity=".85"/>
+        <rect x="9" y="-10" width="5" height="16" rx="2" fill="${uni}" transform="rotate(-35 11 -8)"/><circle cx="20" cy="-16" r="4" fill="#fff" stroke="#d43a2a" stroke-width="2"/>
+        <text x="0" y="-46" font-size="12" text-anchor="middle" font-family="Archivo Black" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">ALCABALA</text></g>`;
+    }
     gBan.innerHTML = tolls + (s.traps || []).map((c) => `<g transform="translate(${P[c][0]} ${P[c][1] + 6})"><ellipse cx="0" cy="10" rx="40" ry="18" fill="#d9b25a" stroke="#a07a2a" stroke-width="4" opacity=".9"/><ellipse cx="0" cy="8" rx="22" ry="9" fill="#8a6420" opacity=".7"/><text y="6" font-size="34" text-anchor="middle" font-family="Noto Color Emoji">⏳</text></g>`).join("") +
       (s.bananas || []).map((c) => `<g transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g>`).join("");
   }
@@ -641,6 +650,7 @@ export function gameScreen(code) {
         }
         case "climaStorm": await climaStorm(work, s, ev); break;
         case "blackout": await blackout(work, s, ev); break;
+        case "bachaco": await bachaco(work, s, ev); break;
         case "swap":
           sfx.swap();
           if (ev.kind === "boosters") { banner("¡INTERCAMBIO!", { icon: "🎒", color: "#b48cff", sub: `${esc(name(s, ev.a))} ⇄ ${esc(name(s, ev.b))}`, ms: 1200 }); await sleep(1000); }
@@ -857,20 +867,94 @@ export function gameScreen(code) {
   async function blackout(work, s, ev) {
     fit();
     sfx.powerOff();
-    const dark = el.querySelector("#clima");
     el.classList.add("apagon");
+    const dark = h(`<div class="apagon-ov"></div>`); el.appendChild(dark);
     const rects = (ev.cols || []).map((v) => {
       const X = (v - 1) * U + M + U / 2;
       const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      r.setAttribute("x", X - 50); r.setAttribute("y", 0); r.setAttribute("width", 100); r.setAttribute("height", BH); r.setAttribute("fill", "#000"); r.setAttribute("opacity", ".7");
+      r.setAttribute("x", X - U / 2); r.setAttribute("y", 0); r.setAttribute("width", U); r.setAttribute("height", BH); r.setAttribute("fill", "#000"); r.setAttribute("opacity", ".85");
       gFx.appendChild(r); return r;
     });
-    banner("¡SE FUE LA LUZ!", { icon: "💡", color: "#ffe36a", sub: (ev.hits || []).length ? `${ev.hits.map((x) => esc(name(s, x))).join(", ")} pierde${ev.hits.length > 1 ? "n" : ""} su próximo turno` : "Nadie quedó a oscuras", ms: 2400 });
-    for (const v of ev.hits || []) { const [x, y] = tokenPos(work, v); floatText(x, y, "😴 sin luz", "#ffe36a"); }
-    await sleep(2600);
-    rects.forEach((r) => r.remove());
+    await sleep(900);
+    const hits = ev.hits || [];
+    banner("¡SE FUE LA LUZ!", { icon: "💡", color: "#ffe36a", sub: hits.length ? hits.map((x) => `${esc(name(s, x))} se quedó sin luz y perdió su próximo turno`).join("<br>") : "No agarró a nadie, ¡qué suerte!", ms: 3000 });
+    for (const v of hits) { const [x, y] = tokenPos(work, v); floatText(x, y, "😴 sin luz", "#ffe36a"); }
+    if (hits.length) toast(hits.map((x) => `${name(s, x)} se quedó sin luz y perdió su próximo turno`).join(" · "), 3500);
+    await sleep(2400);
+    dark.classList.add("off");
+    await sleep(500);
+    dark.remove(); rects.forEach((r) => r.remove());
     el.classList.remove("apagon");
     sfx.ladder(true);
+  }
+  // 🐜 bachaquero: camina por las casillas, roba y entrega la plata
+  function antSvg() {
+    const leg = (x, y, d, dl) => `<g transform="translate(${x} ${y})"><line x1="0" y1="0" x2="${d * 4}" y2="${d * 22}" stroke="#1a0c04" stroke-width="4" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="-28;28;-28" dur=".28s" begin="${dl}s" repeatCount="indefinite"/></line></g>`;
+    return `<ellipse cx="0" cy="26" rx="44" ry="9" fill="#000" opacity=".3"/>
+      ${leg(-8, 4, 1, 0)}${leg(2, 4, 1, -.14)}${leg(12, 4, 1, 0)}${leg(-8, -4, -1, -.14)}${leg(2, -4, -1, 0)}${leg(12, -4, -1, -.14)}
+      <ellipse cx="-24" cy="0" rx="18" ry="13" fill="#8a2a10" stroke="#1a0c04" stroke-width="3"/><ellipse cx="-28" cy="-4" rx="6" ry="4" fill="#fff" opacity=".25"/>
+      <ellipse cx="2" cy="0" rx="10" ry="8" fill="#a8321a" stroke="#1a0c04" stroke-width="3"/>
+      <circle cx="22" cy="0" r="11" fill="#b53a1e" stroke="#1a0c04" stroke-width="3"/><circle cx="27" cy="-5" r="3" fill="#fff"/><circle cx="27" cy="5" r="3" fill="#fff"/><circle cx="28" cy="-5" r="1.6" fill="#000"/><circle cx="28" cy="5" r="1.6" fill="#000"/>
+      <path d="M30 -6 Q42 -18 48 -12" stroke="#1a0c04" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M30 6 Q42 18 48 12" stroke="#1a0c04" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <g class="loot" opacity="0"><text x="-26" y="-14" font-size="30" text-anchor="middle" font-family="Noto Color Emoji">💰</text></g>`;
+  }
+  function antWalk(g, pts, ms, k) {
+    // recorre la polilínea a velocidad constante mirando hacia donde camina
+    const seg = []; let tot = 0;
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); tot += l; }
+    if (!tot) return sleep(200);
+    let lastStep = 0;
+    return new Promise((res) => {
+      const t0 = performance.now();
+      const frame = (t) => {
+        const q = Math.min(1, (t - t0) / ms); let d = q * tot, i = 0;
+        while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
+        const a = pts[i], b = pts[i + 1], f = seg[i] ? d / seg[i] : 1;
+        const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+        g.setAttribute("transform", `translate(${x} ${y}) rotate(${ang}) scale(${k})`);
+        if (t - lastStep > 260) { lastStep = t; sfx.step && sfx.step(); }
+        if (q < 1) requestAnimationFrame(frame); else res();
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+  async function bachaco(work, s, ev) {
+    const thief = ev.uid, vic = ev.target;
+    if (!work.players[vic] || !work.players[thief]) return;
+    const vp = work.players[vic].pos, tp = work.players[thief].pos;
+    const path = (a, b) => { const r = []; const st = a <= b ? 1 : -1; for (let n = a; n !== b + st; n += st) r.push(P[Math.min(n, FINISH)]); return r; };
+    fit();
+    banner("¡BACHAQUERO!", { icon: "🐜", color: "#ff8a3d", sub: `El bachaco va por la plata de ${esc(name(s, vic))}`, ms: 1600 });
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.innerHTML = antSvg(); gFx2.appendChild(g);
+    const k = Math.max(1, tokScale() * 0.9);
+    const [vx, vy] = tokenPos(work, vic), [tx, ty] = tokenPos(work, thief);
+    const p1 = [...path(0, vp), [vx - 40, vy + 10]];
+    await antWalk(g, p1, Math.min(4800, 900 + vp * 45), k);
+    // robo
+    focus(vx, vy, 4);
+    await sleep(700);
+    const loot = g.querySelector(".loot");
+    sfx.coin(); fx.coins(...boardToScreen(vx, vy - 40), 10, "🪙");
+    floatText(vx, vy, ev.amount ? `-${ev.amount}$` : "¡Pelando!", "#ff6a5a");
+    shake(tokenEl(vic) || g, 500, 6);
+    await sleep(900);
+    if (ev.amount) { loot.setAttribute("opacity", "1"); sfx.zap(); }
+    await sleep(700);
+    fit();
+    const p2 = [[vx - 40, vy + 10], ...path(vp, tp), [tx - 40, ty + 10]];
+    await antWalk(g, p2, Math.min(4200, 900 + Math.abs(vp - tp) * 45), k);
+    // entrega
+    focus(tx, ty, 4);
+    await sleep(700);
+    loot.setAttribute("opacity", "0");
+    if (ev.amount) { sfx.coin(); fx.coins(...boardToScreen(tx, ty - 40), 12, "💵"); floatText(tx, ty, `+${ev.amount}$`, "#7cff6b"); }
+    else floatText(tx, ty, "Nada…", "#ffd23d");
+    await sleep(1600);
+    g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).onfinish = () => g.remove();
+    await sleep(400);
+    fit();
   }
   const cellPosOf = (n) => (n > 0 && GRID[n] ? GRID[n] : [-1, -1]);
 
@@ -1035,7 +1119,9 @@ export function gameScreen(code) {
     tray.hidden = !trayOpen || !me;
     el.querySelector("#bagBtn").classList.toggle("on", trayOpen);
     if (!me || !trayOpen) return;
-    tray.innerHTML = BOOSTER_KEYS.map((k) => `<button class="bslot ${me.boosters[k] ? "" : "off"}" data-b="${k}"><span class="e">${BOOSTERS[k].icon}</span>${me.boosters[k] ? `<span class="cnt">${me.boosters[k]}</span>` : ""}<small>${BOOSTERS[k].name}</small></button>`).join("");
+    const keys = [...BOOSTER_KEYS].sort((a, b) => (me.boosters[b] ? 1 : 0) - (me.boosters[a] ? 1 : 0));
+    const nOwn = keys.filter((k) => me.boosters[k]).length;
+    tray.innerHTML = `<div class="tray-h">🎒 ${nOwn ? "Tus boosters" : "No tienes boosters"}<small>${nOwn ? "toca para usar" : "cómpralos en la Armería"}</small></div><div class="tray-g">` + keys.map((k) => `<button class="bslot ${me.boosters[k] ? "" : "off"}" data-b="${k}"><span class="e">${BOOSTERS[k].icon}</span>${me.boosters[k] ? `<span class="cnt">${me.boosters[k]}</span>` : ""}<small>${BOOSTERS[k].name}</small></button>`).join("") + "</div>";
     tray.querySelectorAll(".bslot").forEach((b) => b.onclick = () => {
       const k = b.dataset.b;
       if (!me.boosters[k]) return toast(`${BOOSTERS[k].icon} ${BOOSTERS[k].name}: ${BOOSTERS[k].desc} Cómpralo en la Armería ${SHOP_ICON}`, 3200);
@@ -1154,6 +1240,15 @@ export function gameScreen(code) {
       const m = modal(content, { closable: true });
       content.querySelector("#nx").onclick = () => m.close();
       content.querySelectorAll(".pick").forEach((b) => b.onclick = () => { m.close(); act({ type: "use", booster: "cocoDir", target: b.dataset.u }); });
+      return;
+    }
+    if (k === "bachaquero") {
+      const s = latest;
+      const list = s.order.filter((u) => u !== myUid && s.players[u]);
+      const content = h(`<div class="col gap"><div class="m-title"><span class="e">🐜</span> ¿A quién le roba el bachaco?</div><div class="small muted" style="text-align:center">Le quita la mitad de su plata y te la trae</div><div class="pick-list">${list.map((u) => { const st = s.players[u].star > 0; return `<button class="pick" data-u="${u}" ${st ? "disabled" : ""}>${pawnIcon(s.players[u].pawn, 46, 60)}${esc(s.players[u].name)}<span class="small muted">${st ? "⭐ inmune" : "💵 " + s.players[u].money + "$"}</span></button>`; }).join("")}</div><button class="btn ghost sm" id="nx">Cancelar</button></div>`);
+      const m = modal(content, { closable: true });
+      content.querySelector("#nx").onclick = () => m.close();
+      content.querySelectorAll(".pick").forEach((b) => b.onclick = () => { m.close(); act({ type: "use", booster: "bachaquero", target: b.dataset.u }); });
       return;
     }
     if (k === "trampa") {
@@ -1389,7 +1484,28 @@ export function gameScreen(code) {
     catch (e) { toast(e.message, 3000); }
     paintMic();
   };
-  spk.onclick = () => { voice.setSpeaker(!voice.speakerOn); toast(voice.speakerOn ? "Escuchando a los demás" : "Silenciaste a los demás"); paintMic(); };
+  spk.onclick = () => {
+    const s = latest || shown;
+    const list = s ? s.order.filter((u) => u !== myUid && s.players[u] && !s.players[u].bot) : [];
+    const content = h(`<div class="col gap mute-box"><div class="m-title"><span class="e">🔊</span> ¿A quién silencias?</div>
+      <div class="mute-list">${list.length ? list.map((u) => `<button class="mute-row" data-u="${u}">${pawnIcon(s.players[u].pawn, 34, 44)}<b>${esc(s.players[u].name)}</b><span class="tg"></span></button>`).join("") : `<div class="small muted" style="text-align:center">No hay otros jugadores con voz</div>`}</div>
+      <div class="row gap" style="justify-content:center"><button class="btn sm" id="all"></button><button class="btn ghost sm" id="ok">Listo</button></div></div>`);
+    const paint = () => {
+      content.querySelectorAll(".mute-row").forEach((r) => { const off = !voice.speakerOn || voice.isPeerMuted(r.dataset.u); r.classList.toggle("off", off); r.querySelector(".tg").textContent = off ? "🔇 Silenciado" : "🔊 Escuchando"; });
+      content.querySelector("#all").textContent = voice.speakerOn ? "🔇 Silenciar a todos" : "🔊 Escuchar a todos";
+      paintMic();
+    };
+    content.querySelectorAll(".mute-row").forEach((r) => r.onclick = () => {
+      const u = r.dataset.u;
+      if (!voice.speakerOn) { voice.setSpeaker(true); list.forEach((x) => voice.setPeerMuted(x, x !== u)); }
+      else voice.setPeerMuted(u, !voice.isPeerMuted(u));
+      paint();
+    });
+    content.querySelector("#all").onclick = () => { if (voice.speakerOn) voice.setSpeaker(false); else { list.forEach((x) => voice.setPeerMuted(x, false)); voice.setSpeaker(true); } paint(); };
+    const m = modal(content, { closable: true });
+    content.querySelector("#ok").onclick = () => m.close();
+    paint();
+  };
 
   // nadie juega hasta que todos tengan el tablero cargado (máximo 25 s de espera)
   const tLoad = performance.now();
