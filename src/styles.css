@@ -573,7 +573,12 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
 
 .game-fg { display: none !important; }
 
-.game .board-vp { left: 40px !important; right: 40px !important; inset: 0 40px 0 40px !important; }
+/* el HUD nunca va encima de las casillas: el tablero vive entre las columnas del HUD */
+.game .board-vp { left: 104px !important; right: 84px !important; inset: 0 84px 0 104px !important; }
+.hud-left { width: 94px !important; }
+.hud-left .tp-txt b { font-size: 10px !important; }
+.hud-left .tp-txt small { font-size: 8.5px !important; }
+.hud-stats .stat-chip { font-size: 12px; padding: 2px 4px !important; }
 
 /* lluvia de cocos */
 .rainfx { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; background: linear-gradient(rgba(20,40,70,.45), rgba(10,20,40,.25)); animation: fadeIn .5s both; }
@@ -593,5 +598,56 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
 .storm-band { animation: pulseBand .5s ease-in-out infinite alternate; }
 @keyframes pulseBand { from { opacity: .2; } to { opacity: .5; } }
 .game.apagon .board-vp { filter: brightness(.35); transition: filter .3s; }
-.game.apagon { animation: flicker .25s steps(2) 3; }
+.game.apagon { animation: flicker .3s steps(2) 2; }
+.apagon-ov { position: absolute; inset: 0; z-index: 40; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(0,0,0,.72), rgba(0,0,0,.93)); animation: apagonIn .35s steps(3); transition: opacity .5s; }
+.apagon-ov.off { opacity: 0; }
+@keyframes apagonIn { 0% { opacity: 0; } 33% { opacity: 1; } 66% { opacity: .3; } 100% { opacity: 1; } }
 @keyframes flicker { 50% { filter: brightness(.2); } }
+
+/* bolso de boosters compacto: cuadrícula */
+.tray { display: block !important; padding: 8px !important; width: auto; max-width: calc(100vw - 20px); }
+.tray[hidden] { display: none !important; }
+.tray-h { font-family: "Archivo Black", sans-serif; font-size: 12px; color: #ffd23d; padding: 0 2px 6px; display: flex; align-items: baseline; gap: 6px; }
+.tray-h small { font-family: inherit; font-weight: 400; font-size: 10px; color: #cfe; opacity: .8; }
+.tray-g { display: grid; grid-template-columns: repeat(5, 48px); gap: 5px; }
+.tray .bslot { width: 48px !important; height: 50px !important; font-size: 19px !important; border-radius: 12px; position: relative; padding: 2px 0 0; }
+.tray .bslot small { font-size: 7.5px !important; line-height: 1; white-space: nowrap; overflow: hidden; max-width: 46px; text-overflow: ellipsis; }
+.tray .bslot.off { opacity: .38; filter: grayscale(.8); }
+.tray .bslot .cnt { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; border-radius: 8px; }
+@media (max-height: 380px) { .tray-g { grid-template-columns: repeat(7, 44px); } .tray .bslot { width: 44px !important; height: 46px !important; } }
+/* silenciar por jugador */
+.mute-box { width: min(84vw, 360px); }
+.mute-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+.mute-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: rgba(124,255,107,.12); border: 1.5px solid rgba(124,255,107,.5); color: #fff; font: inherit; cursor: pointer; text-align: left; }
+.mute-row b { flex: 1; }
+.mute-row .tg { font-size: 12px; color: #7cff6b; }
+.mute-row.off { background: rgba(255,90,90,.1); border-color: rgba(255,90,90,.45); }
+.mute-row.off .tg { color: #ff8a8a; }
+
+/* pantalla de amigos */
+.fr-page { gap: 10px; }
+.fr-wrap { flex: 1; min-height: 0; display: flex; gap: 10px; }
+.fr-side { display: flex; flex-direction: column; gap: 10px; width: 230px; flex: none; }
+.fr-card { padding: 12px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px; }
+.fr-lbl { font-family: "Archivo Black", sans-serif; font-size: 12px; color: #cfe8d2; letter-spacing: .5px; text-transform: uppercase; }
+.fr-code { align-items: center; text-align: center; }
+.fr-big { font-family: "Archivo Black", sans-serif; font-size: 30px; letter-spacing: 5px; color: #ffd23d; background: rgba(0,0,0,.3); border: 2px dashed rgba(255,210,61,.6); border-radius: 14px; padding: 4px 14px; }
+.fr-in { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 3px; text-align: center; font-family: "Archivo Black", sans-serif; }
+.fr-main { flex: 1; min-width: 0; min-height: 0; }
+.fr-head { display: flex; justify-content: space-between; align-items: baseline; }
+.fr-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.fr-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: rgba(255,255,255,.07); border: 2px solid transparent; cursor: pointer; transition: background .15s, border-color .15s; }
+.fr-row.on { background: rgba(255,210,61,.16); border-color: #ffd23d; }
+.fr-av { position: relative; flex: none; }
+.fr-av i { position: absolute; right: -2px; bottom: 2px; width: 11px; height: 11px; border-radius: 50%; background: #889; border: 2px solid #0b1a10; }
+.fr-av i.g { background: #7cff6b; }
+.fr-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fr-nm b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-nm small { font-size: 11px; opacity: .7; }
+.fr-chk { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; font-weight: 900; color: #1a0c04; flex: none; }
+.fr-row.on .fr-chk { background: #ffd23d; border-color: #ffd23d; }
+.fr-del { background: none; border: none; font-size: 16px; opacity: .55; padding: 4px; cursor: pointer; flex: none; }
+.fr-empty { margin: auto; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 16px; max-width: 280px; }
+.fr-go { align-self: stretch; }
+.fr-go:disabled { opacity: .5; filter: grayscale(.5); }
+@media (max-width: 560px) { .fr-wrap { flex-direction: column; } .fr-side { width: auto; flex-direction: row; } .fr-side .fr-card { flex: 1; } .fr-big { font-size: 22px; letter-spacing: 3px; } }
