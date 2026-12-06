@@ -671,7 +671,11 @@ export function gameScreen(code) {
           setTimeout(() => fx.confetti((innerWidth * 2) / 3, innerHeight / 2, 120), 1100);
           await banner(`¡${esc(name(s, u))} GANÓ!`, { icon: "🏆", color: "#ffd23d", ms: 2600 });
           break;
-        case "msg": toast(ev.text); break;
+        case "msg": if (!/salió de la partida/.test(ev.text || "")) toast(ev.text); break;
+        case "kicked":
+          banner("¡FUERA DE LA PARTIDA!", { icon: "🚪", color: "#ff7a5a", sub: `${esc(ev.name || "Un jugador")} no jugó 3 turnos seguidos`, ms: 1800 });
+          await sleep(1400);
+          break;
         case "chain":
           floatText(...tokenPos(work, u), `¡Casilla ${ev.cell}!`, "#ffe066");
           await sleep(500);
@@ -1114,6 +1118,7 @@ export function gameScreen(code) {
   setSide(sideOpen);
   el.querySelector("#bagBtn").onclick = () => { trayOpen = !trayOpen; if (shown) renderTray(shown); };
 
+  let lastTbHtml = "", lastTbUid = null;
   function renderTray(s) {
     const me = s.players[myUid];
     tray.hidden = !trayOpen || !me;
@@ -1141,12 +1146,20 @@ export function gameScreen(code) {
     const ri = el.querySelector("#roomInfo"); if (ri) ri.textContent = `Sala ${code} · Ronda ${s.round || 1}`;
     if (tp) {
       const off = room && room.players && room.players[t] && room.players[t].online === false;
-      el.querySelector("#turnbar").innerHTML = `<div class="turn-pill ${isMe(t) ? "mine" : ""}">${pawnIcon(tp.pawn, 24, 31)}<div class="tp-txt"><b>${s.status === "ended" ? "Fin de la partida" : isMe(t) ? "¡TU TURNO!" : "Turno de " + esc(tp.name)}</b><small>${off ? "⚠️ desconectado" : statusText(s)}</small></div><div class="tp-timer" id="tpTimer"></div></div>`;
+      // solo se redibuja si cambió algo (evita el parpadeo)
+      const tbHtml = `<div class="turn-pill ${isMe(t) ? "mine" : ""}">${pawnIcon(tp.pawn, 24, 31)}<div class="tp-txt"><b>${s.status === "ended" ? "Fin de la partida" : isMe(t) ? "¡TU TURNO!" : "Turno de " + esc(tp.name)}</b><small>${off ? "⚠️ desconectado" : statusText(s)}</small></div><div class="tp-timer" id="tpTimer"></div></div>`;
+      if (tbHtml !== lastTbHtml) {
+        const tbEl = el.querySelector("#turnbar"), oldT = tbEl.querySelector("#tpTimer");
+        const keep = oldT ? [oldT.textContent, oldT.className] : null;
+        lastTbHtml = tbHtml; tbEl.innerHTML = tbHtml;
+        if (keep && t === lastTbUid) { const nt = tbEl.querySelector("#tpTimer"); nt.textContent = keep[0]; nt.className = keep[1]; }
+        lastTbUid = t;
+      }
     }
     el.querySelector("#plist").innerHTML = s.order.filter((u) => s.players[u]).map((u) => {
       const p = s.players[u];
       const online = !room || !room.players || !room.players[u] || room.players[u].online !== false;
-      const bs = BOOSTER_KEYS.filter((k) => p.boosters[k] > 0 && (k !== "espejo" || isMe(u))).map((k) => `${BOOSTERS[k].icon}${p.boosters[k] > 1 ? p.boosters[k] : ""}`).join("");
+      const bs = BOOSTER_KEYS.filter((k) => p.boosters[k] > 0 && k !== "espejo").map((k) => `${BOOSTERS[k].icon}${p.boosters[k] > 1 ? p.boosters[k] : ""}`).join("");
       return `<div class="prow ${u === t ? "on" : ""} ${online ? "" : "off"}">${pawnIcon(p.pawn, 24, 31)}<div style="min-width:0;flex:1"><b>${esc(p.name)}${isMe(u) ? " (tú)" : ""}</b>${p.star > 0 ? ' <span class="e">⭐</span>' : ""}${p.shield > 0 ? ' <span class="e">🛡️</span>' : ""}${room && room.players && room.players[u] && room.players[u].voice ? ' <span class="e">🎙️</span>' : ""}<div><span class="e">💰</span>${p.money}$ · <span class="e">🪙</span>${p.points} · <span class="e">📍</span>${p.pos >= FINISH ? "META" : p.pos} <span class="e">${bs}</span></div></div>${!isMe(u) && !p.bot && !((app.profile && app.profile.friends) || {})[u] ? `<button class="xbtn addf" data-u="${u}" title="Agregar amigo">➕</button>` : ""}</div>`;
     }).join("");
     el.querySelectorAll("#plist .addf").forEach((b) => b.onclick = () => { const u = b.dataset.u; addFriendByUid(u, s.players[u].name); app.profile.friends = { ...(app.profile.friends || {}), [u]: { name: s.players[u].name } }; b.remove(); });
@@ -1309,7 +1322,7 @@ export function gameScreen(code) {
     let list = s.order.filter((u) => s.players[u]);
     if (kind === "cardTarget") list = list.filter((u) => u !== s.pending.drawer && !(s.players[u].star > 0));
     const L = kind === "loot" ? LOOTS[s.pending.loot] : null;
-    if (kind === "loot") list = list.filter((u) => u !== myUid && !(s.players[u].star > 0) && (s.pending.loot === "booster" ? BOOSTER_KEYS.some((k) => s.players[u].boosters[k] > 0) : s.pending.loot === "puntos" ? s.players[u].points > 0 : s.players[u].money > 0));
+    if (kind === "loot") list = list.filter((u) => u !== myUid && !(s.players[u].star > 0) && (s.pending.loot === "booster" ? BOOSTER_KEYS.some((k) => k !== "espejo" && s.players[u].boosters[k] > 0) : s.pending.loot === "puntos" ? s.players[u].points > 0 : s.players[u].money > 0));
     const info = (u) => { const p = s.players[u]; if (kind !== "loot") return `casilla ${p.pos}`; if (s.pending.loot === "booster") return BOOSTER_KEYS.filter((k) => p.boosters[k] > 0 && k !== "espejo").map((k) => BOOSTERS[k].icon).join(" "); if (s.pending.loot === "puntos") return `🪙 ${p.points} pts`; return `💰 ${p.money}$`; };
     const title = kind === "loot" ? `<span class="e">🦝</span> ¡SAQUEO! ${L.name}` : kind === "pointsPick" ? "¡3 puntos! ¿Quién saca la tarjeta?" : (s.pending.card === 3 ? "¿Con quién cambias de lugar?" : "¿Con quién cambias boosters?");
     const content = h(`<div class="col gap ${kind === "loot" ? "loot-box" : ""}"><div class="m-title">${title}</div><div class="pick-list">${list.map((u) => `<button class="pick" data-u="${u}">${pawnIcon(s.players[u].pawn, 46, 60)}${esc(s.players[u].name)}${isMe(u) ? " (tú)" : ""}<span class="small muted">${info(u)}</span></button>`).join("")}</div><div class="timer"><div class="tbar" style="width:100%"></div></div></div>`);
@@ -1513,7 +1526,7 @@ export function gameScreen(code) {
     if (!room || !room.players || st.round > 1 || performance.now() - tLoad > 25000) return false;
     const wait = Object.entries(room.players).some(([u, p]) => !p.bot && p.online !== false && st.players[u] && p.ready !== (st.gid || "1"));
     const tb = el.querySelector("#turnbar .tp-txt small");
-    if (wait && tb) tb.textContent = "Esperando que todos carguen el tablero…";
+    if (wait && tb && tb.textContent !== "Esperando que todos carguen el tablero…") tb.textContent = "Esperando que todos carguen el tablero…";
     el.querySelector("#diceBtn").disabled = wait || el.querySelector("#diceBtn").disabled;
     return wait;
   }
@@ -1529,14 +1542,15 @@ export function gameScreen(code) {
     const left = limit - (performance.now() - stamp.t) / 1000;
     const secs = Math.max(0, Math.ceil(left));
     const tt = el.querySelector("#tpTimer");
-    if (tt) { tt.textContent = secs; tt.classList.toggle("hot", secs <= 5); }
+    if (tt && tt.textContent !== String(secs)) { tt.textContent = secs; tt.classList.toggle("hot", secs <= 5); }
     const k = Math.max(0, Math.min(1, left / limit));
     el.querySelector("#ringFg").style.strokeDashoffset = String(289 * (1 - k));
     document.querySelectorAll(".modal .tbar").forEach((b) => (b.style.width = k * 100 + "%"));
     if (st.phase === "question" && left > 0) { const half = Math.floor(left * 2); if (half !== lastTick) { lastTick = half; sfx.clock(half % 2 === 0); } }
     else if (st.turnUid === myUid && left <= 5 && left > 0 && Math.abs(left - Math.round(left)) < 0.13) sfx.tick();
     if (autoFired === st.seq) return;
-    const isHostMe = room && room.host === myUid;
+    const rp0 = (room && room.players) || {};
+    const isHostMe = room && (room.host === myUid || ((!rp0[room.host] || rp0[room.host].online === false || !st.players[room.host]) && st.order.find((u) => rp0[u] && !rp0[u].bot && rp0[u].online !== false && !st.players[u].bot) === myUid));
     const tp = st.players[st.turnUid];
     if (tp && tp.bot) {
       if (!isHostMe) return;
@@ -1549,12 +1563,15 @@ export function gameScreen(code) {
     }
     const myTurn = st.turnUid === myUid;
     const off = room && room.players && room.players[st.turnUid] && room.players[st.turnUid].online === false;
+    // quién juega por los ausentes: el anfitrión, o si se fue, el primer jugador conectado
+    const rp = (room && room.players) || {};
+    const actor = rp[room && room.host] && rp[room.host].online !== false && st.players[room.host] ? room.host : st.order.find((u) => rp[u] && !rp[u].bot && rp[u].online !== false && !st.players[u].bot);
     if (myTurn && left <= 0) {
       autoFired = st.seq;
       closeDecision(); closeShop(); closePick();
       if (st.phase === "question" && qAnswer) qAnswer(-1);
       else act({ type: "auto", v: rollDie() });
-    } else if (!myTurn && room && room.host === myUid && (left <= -12 || (off && left <= 0))) {
+    } else if (!myTurn && actor === myUid && (left <= -12 || (off && limit - left >= 4))) {
       autoFired = st.seq;
       act({ type: "auto", v: rollDie() });
     }
@@ -1565,37 +1582,78 @@ export function gameScreen(code) {
   const chatLog = [];
   let chatModal = null, unread = 0;
   const feed = el.querySelector("#feed");
+  let chatTo = "", replyTo = null; // "" = todos
+  const visible = (m) => !m.to || m.to === myUid || m.uid === myUid;
+  const shortTxt = (s) => { s = String(s || ""); return s.length > 60 ? s.slice(0, 58) + "…" : s; };
+  const pname = (u) => (latest && latest.players[u] && latest.players[u].name) || (room && room.players && room.players[u] && room.players[u].name) || "Jugador";
+  function privTag(m) {
+    if (!m.to) return "";
+    return m.uid === myUid ? `<span class="pv">🔒 a ${esc(pname(m.to))}</span>` : `<span class="pv">🔒 privado</span>`;
+  }
+  function quoteHtml(m) { return m.reply ? `<div class="rq"><b>${esc(m.reply.name)}</b>${esc(shortTxt(m.reply.text))}</div>` : ""; }
   function addBubble(m) {
-    const b = h(`<div class="bubble ${m.uid === myUid ? "me" : ""}"><b>${esc(m.name)}</b>${esc(m.text)}</div>`);
+    const b = h(`<div class="bubble ${m.uid === myUid ? "me" : ""} ${m.to ? "priv" : ""}"><b>${esc(m.name)} ${privTag(m)}</b>${quoteHtml(m)}${esc(m.text)}</div>`);
     feed.appendChild(b);
     while (feed.children.length > 3) feed.firstElementChild.remove();
     setTimeout(() => { b.classList.add("out"); setTimeout(() => b.remove(), 400); }, 4500);
   }
   function renderChatList() {
     if (!chatModal) return;
-    const list = chatModal.el.querySelector("#chatList");
-    list.innerHTML = chatLog.slice(-40).map((m) => `<div class="cmsg ${m.uid === myUid ? "me" : ""}"><b>${esc(m.name)}</b> ${esc(m.text)}</div>`).join("") || '<div class="small muted" style="text-align:center">Todavía no hay mensajes</div>';
+    const list = chatModal.querySelector("#chatList");
+    const msgs = chatLog.filter(visible).slice(-50);
+    list.innerHTML = msgs.map((m) => `<div class="cmsg ${m.uid === myUid ? "me" : ""} ${m.to ? "priv" : ""}" data-id="${esc(m.id || "")}"><div class="cm-h"><b>${esc(m.name)}</b>${privTag(m)}</div>${quoteHtml(m)}<div class="cm-t">${esc(m.text)}</div><button class="cm-r" aria-label="Responder">↩</button></div>`).join("") || '<div class="small muted" style="text-align:center;margin:auto">Todavía no hay mensajes</div>';
+    list.querySelectorAll(".cmsg").forEach((r) => r.onclick = () => {
+      const m = chatLog.find((x) => x.id && x.id === r.dataset.id); if (!m) return;
+      replyTo = { id: m.id, name: m.name, text: shortTxt(m.text) };
+      if (m.to && m.uid !== myUid) chatTo = m.uid; // responder un privado sigue en privado
+      paintComposer(); chatModal.querySelector("#chatIn").focus();
+    });
     list.scrollTop = list.scrollHeight;
+  }
+  function paintComposer() {
+    if (!chatModal) return;
+    const rb = chatModal.querySelector("#replyBar");
+    rb.hidden = !replyTo;
+    if (replyTo) rb.querySelector("span").innerHTML = `↩ <b>${esc(replyTo.name)}</b>: ${esc(replyTo.text)}`;
+    chatModal.querySelectorAll(".to-chip").forEach((c) => c.classList.toggle("on", c.dataset.u === chatTo));
+    chatModal.querySelector("#chatIn").placeholder = chatTo ? `Mensaje privado a ${pname(chatTo)}…` : "Mensaje para todos…";
   }
   function send(text) {
     text = String(text || "").trim().slice(0, 120);
     if (!text) return;
-    backend.sendChat(code, { uid: myUid, name: app.user.name, text, ts: Date.now() }).catch(() => toast("No se pudo enviar"));
+    const msg = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), uid: myUid, name: app.user.name, text, ts: Date.now() };
+    if (chatTo) msg.to = chatTo;
+    if (replyTo) msg.reply = replyTo;
+    replyTo = null; paintComposer();
+    backend.sendChat(code, msg).catch(() => toast("No se pudo enviar"));
   }
   const chatBadge = el.querySelector("#chatBtn .badge");
+  function closeChat() { if (!chatModal) return; chatModal.remove(); chatModal = null; if (window.visualViewport) visualViewport.removeEventListener("resize", fitDrawer); }
+  function fitDrawer() { if (chatModal && window.visualViewport) { chatModal.style.height = visualViewport.height + "px"; chatModal.style.top = visualViewport.offsetTop + "px"; } }
   el.querySelector("#chatBtn").onclick = () => {
+    if (chatModal) return closeChat();
     unread = 0; chatBadge.hidden = true;
-    const content = h(`<div class="col gap" style="width:min(90vw,640px)"><div class="m-title"><span class="e">💬</span> CHAT</div>
+    const s = latest || shown;
+    const others = s ? s.order.filter((u) => u !== myUid && s.players[u] && !s.players[u].bot) : [];
+    // panel lateral: el tablero sigue a la vista y el teclado no tapa lo que escribes
+    chatModal = h(`<div class="chat-drawer"><div class="cd-head"><b>💬 Chat</b><button class="xbtn" id="cx">✕</button></div>
+      <div class="to-row"><span class="small muted">Para:</span><button class="to-chip" data-u="">👥 Todos</button>${others.map((u) => `<button class="to-chip" data-u="${u}">🔒 ${esc(s.players[u].name)}</button>`).join("")}</div>
       <div class="chat-list" id="chatList"></div>
-      <div class="row gap"><input id="chatIn" maxlength="120" placeholder="Escribe un mensaje…"><button class="btn sm" id="chatSend">Enviar</button></div>
-      <div class="quick">${QUICK.map((q, i) => `<button class="qmsg" data-i="${i}">${esc(q)}</button>`).join("")}</div></div>`);
-    chatModal = modal(content, { onClose: () => (chatModal = null) });
-    const inp = content.querySelector("#chatIn");
+      <div class="quick">${QUICK.map((q, i) => `<button class="qmsg" data-i="${i}">${esc(q)}</button>`).join("")}</div>
+      <div class="reply-bar" id="replyBar" hidden><span></span><button class="xbtn" id="rx">✕</button></div>
+      <div class="cd-in"><input id="chatIn" maxlength="120" enterkeyhint="send" autocomplete="off"><button class="btn sm" id="chatSend">➤</button></div></div>`);
+    el.appendChild(chatModal);
+    const inp = chatModal.querySelector("#chatIn");
     const go = () => { send(inp.value); inp.value = ""; };
-    content.querySelector("#chatSend").onclick = go;
+    chatModal.querySelector("#chatSend").onclick = go;
+    chatModal.querySelector("#cx").onclick = closeChat;
+    chatModal.querySelector("#rx").onclick = () => { replyTo = null; paintComposer(); };
     inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
-    content.querySelectorAll(".qmsg").forEach((b) => b.onclick = () => { send(QUICK[+b.dataset.i]); chatModal && chatModal.close(); chatModal = null; });
-    renderChatList();
+    chatModal.querySelectorAll(".to-chip").forEach((c) => c.onclick = () => { chatTo = c.dataset.u; paintComposer(); });
+    chatModal.querySelectorAll(".qmsg").forEach((b) => b.onclick = () => send(QUICK[+b.dataset.i]));
+    if (window.visualViewport) { visualViewport.addEventListener("resize", fitDrawer); fitDrawer(); }
+    if (chatTo && !others.includes(chatTo)) chatTo = "";
+    paintComposer(); renderChatList();
   };
   const t0chat = Date.now() - 60000;
   // reacciones rápidas
@@ -1621,12 +1679,13 @@ export function gameScreen(code) {
   const unsubChat = backend.onChat(code, (m) => {
     if (m && m.emoji) { if ((m.ts || 0) >= Date.now() - 15000) floatEmoji(m); return; }
     if (!m || !m.text) return;
+    if (!visible(m)) return;
     chatLog.push(m);
     renderChatList();
     if ((m.ts || 0) < t0chat) return;
     sfx.join();
     addBubble(m);
-    if (!chatModal && m.uid !== myUid) { unread++; chatBadge.hidden = false; chatBadge.textContent = unread; }
+    if (!chatModal && m.uid !== myUid) { if (m.to) sfx.pop && sfx.pop(); unread++; chatBadge.hidden = false; chatBadge.textContent = unread; }
   });
 
   // ---------- arranque ----------
@@ -1642,6 +1701,12 @@ export function gameScreen(code) {
       document.querySelectorAll(".modal-wrap").forEach((m) => m.remove());
       gameScreen(code);
       return;
+    }
+    if (r.state && shown && shown.players[myUid] && r.state.players && !r.state.players[myUid] && r.state.status === "playing") {
+      toast("Saliste de la partida por no jugar 3 turnos seguidos", 4000);
+      backend.leaveRoom(code, myUid).catch(() => {});
+      try { localStorage.removeItem("ultima_sala"); } catch {}
+      app.room = null; homeScreen(); return;
     }
     if (r.state) {
       const s = norm(r.state);

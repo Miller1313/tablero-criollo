@@ -13,31 +13,35 @@ export async function recordsScreen() {
   const lv = levelFromXp(s.xp || 0);
   const played = s.played || 0, won = s.won || 0;
   const pct = played ? Math.round((won / played) * 100) : 0;
-  const el = h(`<div>${jungleBg()}<div class="page scroll-page">
-    <div class="glass col" style="flex:.8;padding:14px;align-items:center;justify-content:center;gap:8px">
-      ${pawnIcon(prof.pawn || { id: "rubi" }, 100, 130)}
-      <div class="title-font" style="font-size:calc(var(--u)*4.4)">${esc(app.user.name)}</div>
-      <div class="iconbtn" style="width:64px;height:64px;font-family:'Archivo Black';font-size:24px;color:#4a2e02">${lv.level}</div>
-      <div class="muted small">Nivel ${lv.level}</div>
-      <div class="xpbar" style="width:70%"><div style="width:${Math.round(lv.progress * 100)}%"></div></div>
-      <div class="muted small">${s.xp || 0} / ${lv.next} XP</div>
-    </div>
-    <div class="col" style="flex:1.6;gap:10px">
-      <div class="stats-grid">
-        <div class="glass stat"><b>${played}</b><span>Partidas</span></div>
-        <div class="glass stat"><b style="color:#7fe07a">${won}</b><span>Ganadas</span></div>
-        <div class="glass stat"><b style="color:#ff8a7a">${s.lost || 0}</b><span>Perdidas</span></div>
-        <div class="glass stat"><b>${pct}%</b><span>Efectividad</span></div>
-        <div class="glass stat"><b>${s.points || 0}</b><span>Puntos ganados</span></div>
-        <div class="glass stat"><b>${s.coquitos || 0}</b><span>Rivales eliminados 🥥</span></div>
-        <div class="glass stat"><b style="color:#ffd23d">${wallet().coins}</b><span>Monedas 🪙</span></div>
+  const nTro = Object.keys(TROPHIES).filter((k) => prof.trophies && prof.trophies[k]).length, totTro = Object.keys(TROPHIES).length;
+  const nAch = ACHIEVEMENTS.filter((a) => prof.ach && prof.ach[a.id]).length;
+  const achs = [...ACHIEVEMENTS].sort((a, b) => ((prof.ach && prof.ach[b.id]) ? 1 : 0) - ((prof.ach && prof.ach[a.id]) ? 1 : 0));
+  const stat = (v, l, c = "", ic = "") => `<div class="rc-stat"><span class="e">${ic}</span><b style="${c ? "color:" + c : ""}">${v}</b><small>${l}</small></div>`;
+  const el = h(`<div>${jungleBg()}<div class="page rc-page">
+    <div class="glass rc-prof">
+      <div class="rc-av">${pawnIcon(prof.pawn || { id: "rubi" }, 70, 91)}<span class="rc-lv">${lv.level}</span></div>
+      <div class="rc-who"><div class="title-font rc-name">${esc(app.user.name)}</div>
+        <div class="small muted">Nivel ${lv.level} · ${s.xp || 0} / ${lv.next} XP</div>
+        <div class="xpbar"><div style="width:${Math.round(lv.progress * 100)}%"></div></div>
+        <div class="rc-mini"><span>🏆 ${won} ganadas</span><span>🪙 ${wallet().coins}</span><span>🗿 ${nTro}/${totTro}</span></div>
       </div>
-      <div class="glass col" style="padding:10px 12px;gap:6px"><b class="small">ESTATUILLAS · ${Object.keys(TROPHIES).filter((k) => prof.trophies && prof.trophies[k]).length}/${Object.keys(TROPHIES).length} <span class="muted">(gana en cada paisaje para conseguirlas)</span></b>
-        <div class="trophy-grid">${Object.entries(TROPHIES).map(([k, t]) => { const n = (prof.trophies && prof.trophies[k]) || 0; return `<div class="trophy ${n ? "on" : ""}"><div class="statue"><span class="e">${t.icon}</span></div><div class="base"></div><small>${esc(t.name)}</small>${n > 1 ? `<b>×${n}</b>` : ""}</div>`; }).join("")}</div></div>
-      <div class="glass col" style="padding:10px 12px;gap:6px"><b class="small">LOGROS · ${ACHIEVEMENTS.filter((a) => prof.ach && prof.ach[a.id]).length}/${ACHIEVEMENTS.length} <span class="muted">(cada uno da +25 🪙)</span></b>
-        <div class="ach-grid">${ACHIEVEMENTS.map((a) => `<div class="ach ${prof.ach && prof.ach[a.id] ? "on" : ""}"><span class="e">${a.icon}</span><div><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div></div>`).join("")}</div></div>
+    </div>
+    <div class="glass rc-body">
+      <div class="seg rc-tabs"><button data-t="st" class="on">📊 Estadísticas</button><button data-t="tr">🗿 Estatuillas ${nTro}/${totTro}</button><button data-t="ac">🏅 Logros ${nAch}/${ACHIEVEMENTS.length}</button></div>
+      <div class="rc-tab" data-t="st"><div class="rc-stats">
+        ${stat(played, "Partidas", "", "🎲")}${stat(won, "Ganadas", "#7fe07a", "🏆")}${stat(s.lost || 0, "Perdidas", "#ff8a7a", "💔")}${stat(pct + "%", "Efectividad", "", "🎯")}
+        ${stat(s.points || 0, "Puntos ganados", "", "⭐")}${stat(s.coquitos || 0, "Rivales eliminados", "", "🥥")}${stat(wallet().coins, "Monedas", "#ffd23d", "🪙")}
+      </div></div>
+      <div class="rc-tab" data-t="tr" hidden><div class="small muted" style="text-align:center;margin-bottom:6px">Gana una partida en cada paisaje para conseguir su estatuilla</div>
+        <div class="trophy-grid">${Object.entries(TROPHIES).map(([k, tr]) => { const n = (prof.trophies && prof.trophies[k]) || 0; return `<div class="trophy ${n ? "on" : ""}"><div class="statue"><span class="e">${tr.icon}</span></div><div class="base"></div><small>${esc(tr.name)}</small>${n > 1 ? `<b>×${n}</b>` : ""}</div>`; }).join("")}</div></div>
+      <div class="rc-tab" data-t="ac" hidden><div class="small muted" style="text-align:center;margin-bottom:6px">Cada logro te da +25 🪙</div>
+        <div class="rc-achs">${achs.map((a) => { const ok = prof.ach && prof.ach[a.id]; return `<div class="rc-ach ${ok ? "on" : ""}"><span class="e">${ok ? a.icon : "🔒"}</span><div><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div>${ok ? '<i>✔</i>' : ""}</div>`; }).join("")}</div></div>
     </div>
   </div></div>`);
+  el.querySelectorAll(".rc-tabs button").forEach((b) => b.onclick = () => {
+    el.querySelectorAll(".rc-tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    el.querySelectorAll(".rc-tab").forEach((x) => (x.hidden = x.dataset.t !== b.dataset.t));
+  });
   el.appendChild(topBar("RÉCORDS", () => homeScreen()));
   show(el);
 }

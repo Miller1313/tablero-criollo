@@ -76,15 +76,15 @@ export function lobbyScreen(code) {
   app.room = code;
   backend.setPresence(code, app.user.uid);
   const el = h(`<div>${jungleBg()}<div class="page">
-    <div class="glass col" style="flex:.9;padding:16px;align-items:center;justify-content:center;gap:10px">
-      <div class="muted small">Código de la sala</div>
-      <div class="code-big">${code}</div>
-      <div class="row gap"><button class="btn gold sm" id="share"><span class="e">📤</span> Compartir</button><button class="btn ghost sm" id="mic"><span class="e">🎙️</span> Voz</button></div>
-      <div class="muted small" id="status" style="text-align:center">Esperando jugadores…</div>
-      <div class="col gap" id="hostCtl" style="display:none;align-items:center;gap:8px">
-        <div class="seg" id="mode"><button data-m="normal" class="on">Partida normal</button><button data-m="torneo"><span class="e">🏆</span> Torneo (5)</button></div>
-        <div class="row gap"><button class="btn ghost sm" id="addBot"><span class="e">🤖</span> Agregar bot</button><button class="btn ghost sm" id="invF"><span class="e">📨</span> Invitar amigos</button></div>
+    <div class="glass col lb-side">
+      <div class="lb-code"><div class="fr-lbl">Código de la sala</div><div class="code-big">${code}</div></div>
+      <div class="lb-btns"><button class="btn gold sm" id="share"><span class="e">📤</span> Compartir</button><button class="btn ghost sm" id="mic"><span class="e">🎙️</span> Voz</button></div>
+      <div class="col" id="hostCtl" style="display:none;gap:8px;align-self:stretch">
+        <div class="fr-lbl" style="text-align:center">Modo de juego</div>
+        <div class="seg" id="mode" style="align-self:center"><button data-m="normal" class="on">Normal</button><button data-m="torneo"><span class="e">🏆</span> Torneo (5)</button></div>
+        <div class="lb-btns"><button class="btn ghost sm" id="invF"><span class="e">📨</span> Invitar amigos</button><button class="btn ghost sm" id="addBot"><span class="e">🤖</span> Agregar bot</button></div>
       </div>
+      <div class="lb-status muted small" id="status">Esperando jugadores…</div>
       <button class="btn" id="start" style="display:none">¡EMPEZAR!</button>
     </div>
     <div class="glass col" style="flex:1.4;padding:14px;gap:8px;min-width:0">
@@ -137,9 +137,28 @@ export function lobbyScreen(code) {
     const prof = (await backend.getProfile(app.user.uid).catch(() => null)) || {};
     const fr = Object.entries(prof.friends || {});
     if (!fr.length) return toast("Agrega amigos en la pantalla AMIGOS");
-    const c = h(`<div class="col gap" style="width:min(80vw,420px)"><div class="m-title">📨 Invitar amigos</div>${fr.map(([u, f]) => `<label class="prow"><input type="checkbox" value="${u}"> <b class="grow">${esc(f.name || "Amigo")}</b></label>`).join("")}<button class="btn" id="go">ENVIAR</button></div>`);
+    const inRoom = (curRoom && curRoom.players) || {};
+    const pubs = await Promise.all(fr.map(([u]) => backend.getUserPublic(u).catch(() => ({}))));
+    const on = (x) => Date.now() - ((x && x.lastSeen) || 0) < 3 * 60 * 1000;
+    const rows = fr.map(([u, f], i) => ({ u, name: pubs[i].name || f.name || "Amigo", pawn: pubs[i].pawn, on: on(pubs[i]), here: !!inRoom[u] }))
+      .sort((a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0));
+    const sel = new Set();
+    const c = h(`<div class="col gap inv-box"><div class="m-title"><span class="e">📨</span> Invitar a la sala</div>
+      <div class="small muted" style="text-align:center">Toca a los panas que quieres invitar</div>
+      <div class="fr-list inv-list">${rows.map((r) => `<div class="fr-row ${r.here ? "here" : ""}" data-u="${r.u}">
+        <div class="fr-av">${pawnIcon(r.pawn || { id: "rubi" }, 34, 44)}<i class="${r.on ? "g" : ""}"></i></div>
+        <div class="fr-nm"><b>${esc(r.name)}</b><small>${r.here ? "Ya está en la sala" : r.on ? "En línea" : "Desconectado"}</small></div>
+        <span class="fr-chk">${r.here ? "✓" : ""}</span></div>`).join("")}</div>
+      <div class="row gap" style="justify-content:center"><button class="btn gold" id="go" disabled>Invitar</button><button class="btn ghost sm" id="nx">Cancelar</button></div></div>`);
     const m = modal(c, { closable: true });
-    c.querySelector("#go").onclick = () => { inviteFriends(code, [...c.querySelectorAll("input:checked")].map((x) => x.value)); m.close(); };
+    const go = c.querySelector("#go");
+    c.querySelectorAll(".fr-row:not(.here)").forEach((r) => r.onclick = () => {
+      const u = r.dataset.u; sel.has(u) ? sel.delete(u) : sel.add(u);
+      r.classList.toggle("on", sel.has(u)); r.querySelector(".fr-chk").textContent = sel.has(u) ? "✔" : "";
+      go.disabled = !sel.size; go.textContent = sel.size ? `Invitar a ${sel.size}` : "Invitar";
+    });
+    c.querySelector("#nx").onclick = () => m.close();
+    go.onclick = () => { inviteFriends(code, [...sel]); m.close(); };
   };
   el.querySelector("#addBot").onclick = () => {
     const ps = (curRoom && curRoom.players) || {};
