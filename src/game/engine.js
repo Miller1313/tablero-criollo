@@ -144,7 +144,7 @@ function lootVictims(s, thief, kind) {
   return s.order.filter((u) => {
     if (u === thief || !s.players[u] || protectedByStar(s, u)) return false;
     const p = s.players[u];
-    if (kind === "booster") return BOOSTER_KEYS.some((k) => p.boosters[k] > 0);
+    if (kind === "booster") return BOOSTER_KEYS.some((k) => k !== "espejo" && p.boosters[k] > 0);
     if (kind === "puntos") return p.points > 0;
     return p.money > 0;
   });
@@ -468,8 +468,18 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       case "loot": a = { type: "loot", target: lootVictims(state, t, state.pending.loot).sort((x, y) => state.players[y].money - state.players[x].money)[0] }; break;
       default: throw new Error("Nada que hacer");
     }
-    const r = applyAction(state, t, a, rng, questionPicker);
+    let r = applyAction(state, t, a, rng, questionPicker);
     r.events.unshift({ t: "timeout", uid: t });
+    // 3 turnos seguidos sin jugar → sale de la partida
+    if (state.phase === "roll" && st && !st.bot && r.players[t]) {
+      r.players[t].afk = (st.afk || 0) + 1;
+      if (r.players[t].afk >= 3 && r.order.length > 1) {
+        const who = nm(state, t);
+        r = removePlayer(r, t);
+        r.events.unshift({ t: "kicked", uid: t, name: who });
+        log(r, `🚪 ${who} salió de la partida: 3 turnos sin jugar`);
+      }
+    }
     return r;
   }
   if (action.type === "skip") {
@@ -480,6 +490,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
   }
   if (!canAct(s, uid)) throw new Error("No es tu turno");
   const p = s.players[uid];
+  if (p.afk) p.afk = 0;
   switch (action.type) {
     case "use": {
       if (s.phase !== "roll") throw new Error("Solo antes de tirar el dado");
@@ -769,7 +780,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       const v = s.players[t];
       const e = { t: "lootDone", uid, target: t, kind };
       if (kind === "booster") {
-        const ks = BOOSTER_KEYS.filter((k) => v.boosters[k] > 0);
+        const ks = BOOSTER_KEYS.filter((k) => k !== "espejo" && v.boosters[k] > 0);
         const k = ks[rint(rng, 0, ks.length - 1)];
         v.boosters[k] -= 1; p.boosters[k] += 1; e.b = k;
         log(s, `🦝 ${nm(s, uid)} le robó ${BOOSTERS[k].icon} a ${nm(s, t)}`);
