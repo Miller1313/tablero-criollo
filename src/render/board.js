@@ -20,6 +20,7 @@ export const THEMES = {
   tovar: { isle: "#9bcd6a", scene: "bg/s4_tovar.jpg", name: "Colonia Tovar", like: "andes", ground: "#6aa04a", frame: "#5c3a22", road: ["#e2d2b0", "#a08a68"], pond: ["#b9ecff", "#5aa9d6", "#2b6d99", "#8a7a60"], icons: { P: "🌲", T: "🏡", F: "🌸", L: "🍓", A: "🐄", p1: "🦆", p2: "🌷" } },
   pico: { isle: "#aab884", scene: "bg/s4_paramo.jpg", name: "Pico Bolívar", like: "andes", ground: "#7d8a5e", frame: "#4a3a2e", road: ["#dcd8cf", "#9b958a"], pond: ["#b9ecff", "#5aa9d6", "#2b6d99", "#9b958a"], icons: { P: "🌲", T: "🌵", F: "🌼", L: "🪨", A: "🦅", p1: "❄️", p2: "🦆" } },
 };
+THEMES.coro = { ...THEMES.medanos, like: "medanos", name: "Coro Colonial", icons: { ...THEMES.medanos.icons, T: "⛪", A: "🐦" } };
 export const THEME_KEYS = Object.keys(THEMES);
 let TH = THEMES.selva;
 
