@@ -44,7 +44,7 @@ function norm(s) {
     const p = s.players[u];
     p.boosters = { ...Object.fromEntries(BOOSTER_KEYS.map((k) => [k, 0])), ...(p.boosters || {}) };
   }
-  s.events.forEach((e) => { if (e.path) e.path = Object.values(e.path); if (e.hits) e.hits = Object.values(e.hits); else if (e.t === "coquito") e.hits = []; if (e.t === "coquito" && e.blocked) e.blocked = Object.values(e.blocked); if (e.cols) e.cols = Object.values(e.cols); if (e.lines) e.lines = Object.values(e.lines); if (e.from && typeof e.from === "object") e.from = Object.values(e.from); if ((e.t === "blackout" || e.t === "climaStorm") && !e.hits) e.hits = []; if (e.t === "rain" && !e.hits) e.hits = []; });
+  s.events.forEach((e) => { if (e.path) e.path = Object.values(e.path); if (e.hits) e.hits = Object.values(e.hits); else if (e.t === "coquito") e.hits = []; if (e.t === "coquito" && e.blocked) e.blocked = Object.values(e.blocked); if (e.cols) e.cols = Object.values(e.cols); if (e.lines) e.lines = Object.values(e.lines); if (e.from && typeof e.from === "object") e.from = Object.values(e.from); if (e.t === "climaStorm" && !e.hits) e.hits = []; if (e.t === "rain" && !e.hits) e.hits = []; });
   if (s.question && s.question.options) s.question.options = Object.values(s.question.options);
   return s;
 }
@@ -409,11 +409,11 @@ export function gameScreen(code) {
       const pol = ti++ % 2 === 0;
       // policía (azul, gorra) o guardia (verde oliva, boina)
       const uni = pol ? "#1f3f8f" : "#4d5a2a", cap = pol ? `<rect x="-11" y="-38" width="22" height="7" rx="2" fill="#13265a"/><rect x="-13" y="-32" width="26" height="4" rx="2" fill="#0d1b40"/><circle cx="0" cy="-35" r="2.5" fill="#ffd23d"/>` : `<ellipse cx="2" cy="-34" rx="13" ry="6" fill="#7a1e1e"/><circle cx="-6" cy="-35" r="2.5" fill="#ffd23d"/>`;
-      tolls += `<g transform="translate(${P[n][0] + 32} ${P[n][1] - 26})"><g class="up"><ellipse cx="0" cy="22" rx="18" ry="5" fill="#000" opacity=".35"/>
-        <rect x="-9" y="-12" width="18" height="24" rx="5" fill="${uni}" stroke="#000" stroke-width="1.5"/><rect x="-8" y="10" width="7" height="12" rx="2" fill="#1a1a1a"/><rect x="1" y="10" width="7" height="12" rx="2" fill="#1a1a1a"/>
-        <circle cx="0" cy="-22" r="9" fill="#c98b5a" stroke="#000" stroke-width="1.5"/>${cap}<rect x="-6" y="-24" width="12" height="3" rx="1" fill="#111" opacity=".85"/>
-        <rect x="9" y="-10" width="5" height="16" rx="2" fill="${uni}" transform="rotate(-35 11 -8)"/><circle cx="20" cy="-16" r="4" fill="#fff" stroke="#d43a2a" stroke-width="2"/>
-        <text x="0" y="-46" font-size="12" text-anchor="middle" font-family="Archivo Black" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">ALCABALA</text></g></g>`;
+      tolls += `<g transform="translate(${P[n][0] + 30} ${P[n][1] - 24})"><g class="up"><ellipse cx="8" cy="31" rx="42" ry="10" fill="#000" opacity=".38"/>
+        <rect x="-27" y="-8" width="48" height="34" rx="6" fill="#172a20" stroke="#e9c46a" stroke-width="3"/><rect x="-21" y="-2" width="36" height="12" rx="2" fill="#75c9d6" stroke="#d8f7ef" stroke-width="1.5"/><path d="M-19 14 H13" stroke="#f4d58d" stroke-width="3" stroke-linecap="round"/><rect x="-22" y="20" width="38" height="7" rx="2" fill="#7a4d25"/>
+        <path d="M-30 4 L-30 -18 L-23 -25 L-16 -18 L-16 4" fill="${uni}" stroke="#101a13" stroke-width="2"/><circle cx="-23" cy="-30" r="7" fill="#c98b5a" stroke="#4b2b1a" stroke-width="1.5"/>${cap}
+        <g transform="rotate(-24 16 17)"><rect x="13" y="14" width="55" height="7" rx="3.5" fill="#f6ead0" stroke="#5b3720" stroke-width="1.5"/><path d="M23 14 V21 M38 14 V21 M53 14 V21" stroke="#c83b32" stroke-width="5"/></g>
+        <circle cx="17" cy="-12" r="4" fill="#ffdf70" stroke="#8a5b12" stroke-width="1.5"/><text x="-3" y="-43" font-size="12" text-anchor="middle" font-family="Archivo Black" fill="#fff5d8" stroke="#172a20" stroke-width="3" paint-order="stroke">ALCABALA</text><text x="-3" y="40" font-size="7" text-anchor="middle" font-family="Poppins" font-weight="700" fill="#f8e8b7">CONTROL VIAL</text></g></g>`;
     }
     gBan.innerHTML = tolls + (s.traps || []).map((c) => `<g transform="translate(${P[c][0]} ${P[c][1] + 6})"><ellipse cx="0" cy="10" rx="40" ry="18" fill="#d9b25a" stroke="#a07a2a" stroke-width="4" opacity=".9"/><ellipse cx="0" cy="8" rx="22" ry="9" fill="#8a6420" opacity=".7"/><g class="up"><text y="6" font-size="34" text-anchor="middle" font-family="Noto Color Emoji">⏳</text></g></g>`).join("") +
       (s.bananas || []).map((c) => `<g transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><g class="up"><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g></g>`).join("");
@@ -552,13 +552,16 @@ export function gameScreen(code) {
         case "card": {
           sfx.card();
           const c = CARDS.find((x) => x.id === ev.card);
-          const m = modal(`<div class="col" style="align-items:center;gap:8px"><div class="muted small">${esc(name(s, u))} saca una tarjeta</div><div class="cardbig"><span class="e">${c.icon}</span><b>${esc(c.text)}</b></div></div>`, { closable: false, cls: "plain" });
+          const m = modal(`<div class="col" style="align-items:center;gap:8px"><div class="muted small">${esc(name(s, u))} saca una tarjeta</div><div class="cardbig card-kind-${c.id}"><small class="cardbig-kicker">COCOTAZO · TARJETA</small><span class="e">${c.icon}</span><b>${esc(c.text)}</b><small class="cardbig-footer">EL DESTINO ESTÁ EN TUS MANOS</small></div></div>`, { closable: false, cls: "plain" });
           await sleep(2000); m.close(); await sleep(200);
           break;
         }
         case "remolino":
           banner("¡REMOLINO!", { icon: "🌀", color: "#4ff0de", sub: `${esc(name(s, u))} sale volando a la casilla ${ev.to}`, ms: 1500 });
           await sleep(700);
+          break;
+        case "transactionFailed":
+          sfx.wrong(); showTransactionFailed(); await sleep(1400);
           break;
         case "timeout":
           banner("¡SE ACABÓ EL TIEMPO!", { icon: "⏰", color: "#ff9a5a", sub: isMe(u) ? "Jugamos por ti" : `Se jugó automáticamente por ${esc(name(s, u))}`, ms: 1200 });
@@ -702,7 +705,6 @@ export function gameScreen(code) {
           break;
         }
         case "climaStorm": await climaStorm(work, s, ev); break;
-        case "blackout": await blackout(work, s, ev); break;
         case "bachaco": await bachaco(work, s, ev); break;
         case "swap":
           sfx.swap();
@@ -919,30 +921,6 @@ export function gameScreen(code) {
     for (const v of ev.hits || []) { const [x, y] = tokenPos(work, v); fx.emojiBurst(...boardToScreen(x, y - 30), c.icon, 8); floatText(x, y, "-5 casillas", "#ffffff"); }
     await Promise.all(runs);
     await sleep(300);
-  }
-  // ¡Se fue la luz!
-  async function blackout(work, s, ev) {
-    fit();
-    sfx.powerOff();
-    el.classList.add("apagon");
-    const dark = h(`<div class="apagon-ov"></div>`); el.appendChild(dark);
-    const rects = (ev.cols || []).map((v) => {
-      const X = (v - 1) * U + M + U / 2;
-      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      r.setAttribute("x", X - U / 2); r.setAttribute("y", 0); r.setAttribute("width", U); r.setAttribute("height", BH); r.setAttribute("fill", "#000"); r.setAttribute("opacity", ".85");
-      gFx.appendChild(r); return r;
-    });
-    await sleep(900);
-    const hits = ev.hits || [];
-    banner("¡SE FUE LA LUZ!", { icon: "💡", color: "#ffe36a", sub: hits.length ? hits.map((x) => `${esc(name(s, x))} se quedó sin luz y perdió su próximo turno`).join("<br>") : "No agarró a nadie, ¡qué suerte!", ms: 3000 });
-    for (const v of hits) { const [x, y] = tokenPos(work, v); floatText(x, y, "😴 sin luz", "#ffe36a"); }
-    if (hits.length) toast(hits.map((x) => `${name(s, x)} se quedó sin luz y perdió su próximo turno`).join(" · "), 3500);
-    await sleep(2400);
-    dark.classList.add("off");
-    await sleep(500);
-    dark.remove(); rects.forEach((r) => r.remove());
-    el.classList.remove("apagon");
-    sfx.ladder(true);
   }
   // 🐜 bachaquero: camina por las casillas, roba y entrega la plata
   function antSvg() {
@@ -1163,13 +1141,19 @@ export function gameScreen(code) {
     }
   }
   let sideOpen = localStorage.getItem("panel_jugadores") === "1";
-  let trayOpen = false;
+  let trayOpen = false, trayPausedAt = null;
   const side = el.querySelector("#side"), tray = el.querySelector("#tray");
   function setSide(v) { sideOpen = v; side.hidden = !v; el.querySelector("#plBtn").classList.toggle("on", v); localStorage.setItem("panel_jugadores", v ? "1" : "0"); }
   el.querySelector("#plBtn").onclick = () => setSide(!sideOpen);
   el.querySelector("#sideClose").onclick = () => setSide(false);
   setSide(sideOpen);
-  el.querySelector("#bagBtn").onclick = () => { trayOpen = !trayOpen; if (shown) renderTray(shown); };
+  el.querySelector("#bagBtn").onclick = () => {
+    const now = performance.now();
+    trayOpen = !trayOpen;
+    if (trayOpen && shown && shown.turnUid === myUid && shown.phase === "roll") trayPausedAt = now;
+    else if (!trayOpen && trayPausedAt !== null) { stamp.t += now - trayPausedAt; trayPausedAt = null; }
+    if (shown) renderTray(shown);
+  };
 
   let lastTbHtml = "", lastTbUid = null;
   function renderTray(s) {
@@ -1346,6 +1330,13 @@ export function gameScreen(code) {
   }
   function cancelPick() { pickMode = null; el.querySelector(".pick-hint")?.remove(); }
 
+  function showTransactionFailed() {
+    const content = h(`<div class="transaction-failed-content"><span class="transaction-failed-mark">!</span><b>TRANSACCIÓN FALLIDA</b><small>Saldo Insuficiente</small></div>`);
+    const m = modal(content, { closable: false, cls: "transaction-failed-modal" });
+    setTimeout(() => m.close(), 1850);
+    return m;
+  }
+
   let shopModal = null, shopKey = null;
   function closeShop() { if (shopModal) { shopModal.close(); shopModal = null; shopKey = null; } }
   function openShop(s) {
@@ -1360,7 +1351,7 @@ export function gameScreen(code) {
     shopModal = modal(content, { closable: false });
     content.querySelectorAll(".shop-item").forEach((b) => b.onclick = () => {
       const k = b.dataset.b;
-      if (me.money < BOOSTERS[k].price) return toast("No te alcanza el dinero");
+      if (me.money < BOOSTERS[k].price) return showTransactionFailed();
       act({ type: "buy", booster: k });
     });
     content.querySelector("#done").onclick = () => { closeShop(); act({ type: "shopDone" }); };
@@ -1428,7 +1419,10 @@ export function gameScreen(code) {
       const ok = await backend.pushState(code, latest.seq, next);
       if (!ok) toast("Hubo un cambio en la partida, intenta de nuevo");
       else enqueue(norm(JSON.parse(JSON.stringify(next))));
-    } catch (e) { toast(e.message); }
+    } catch (e) {
+      if (/No te alcanza el dinero|No tienes tanto dinero/i.test(e.message || "")) showTransactionFailed();
+      else toast(e.message);
+    }
     acting = false;
   }
 
@@ -1584,12 +1578,13 @@ export function gameScreen(code) {
     return wait;
   }
   // ---------- tiempo de turno ----------
-  const LIMIT = 20, QLIMIT = 10;
+  const LIMIT = 12, QLIMIT = 10;
   let stamp = { seq: -1, t: performance.now() }, autoFired = -1, lastTick = -1;
   function stampPhase(st) { if (stamp.seq !== st.seq) stamp = { seq: st.seq, t: performance.now() }; }
   const timerIv = setInterval(() => {
     const st = shown;
     if (!st || st.status !== "playing") return;
+    if (trayOpen && st.turnUid === myUid && st.phase === "roll") return;
     if (busy || acting || !boardReady || waitingOthers(st)) { stamp.t = performance.now(); return; }
     const limit = st.phase === "question" ? QLIMIT : LIMIT;
     const left = limit - (performance.now() - stamp.t) / 1000;
