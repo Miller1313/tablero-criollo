@@ -151,6 +151,7 @@ function lootVictims(s, thief, kind) {
 }
 
 function endTurn(s, ev, rng = Math.random) {
+  s.pause = null; s.resumeLeft = null;
   const cur = s.players[s.turnUid];
   if (cur) {
     if (cur.star > 0) cur.star -= 1;
@@ -407,7 +408,7 @@ function resolveLanding(s, ev, rng, q) {
       return;
     case "X":
       if (p.money > 0) { s.phase = "bet"; ev.push({ t: "betOpen", uid }); return; }
-      ev.push({ t: "transactionFailed", uid, reason: "bet" });
+      ev.push({ t: "msg", text: "Sin dinero para apostar" });
       break;
     case "R":
       if (p.shield > 0) {
@@ -476,6 +477,16 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
   const p = s.players[uid];
   if (p.afk) p.afk = 0;
   switch (action.type) {
+    case "pause": {
+      if (s.phase !== "roll") throw new Error("Solo antes de tirar el dado");
+      s.pause = { uid, left: Math.max(0, Math.min(12, +action.left || 0)) };
+      break;
+    }
+    case "resume": {
+      s.pause = null;
+      s.resumeLeft = Math.max(0, Math.min(12, +action.left || 0));
+      break;
+    }
     case "use": {
       if (s.phase !== "roll") throw new Error("Solo antes de tirar el dado");
       const b = action.booster;
@@ -677,7 +688,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       if (s.phase !== "bet") throw new Error("No hay apuesta");
       const amount = Math.floor(action.amount || 0);
       if (amount > 0) {
-        if (amount > p.money) throw new Error("No tienes tanto dinero");
+        if (amount > p.money) throw new Error("SALDO_INSUFICIENTE");
         const v = action.v;
         const lose = v === 2 || v === 4;
         ev.push({ t: "dice", uid, v, small: true }, { t: "bet", uid, amount, v, win: !lose });
@@ -692,7 +703,7 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
       if (s.phase !== "shop") throw new Error("La tienda está cerrada");
       const b = BOOSTERS[action.booster];
       if (!b) throw new Error("Booster desconocido");
-      if (p.money < b.price) throw new Error("No te alcanza el dinero");
+      if (p.money < b.price) throw new Error("SALDO_INSUFICIENTE");
       giveMoney(s, uid, -b.price, ev);
       p.boosters[action.booster] += 1;
       ev.push({ t: "buy", uid, b: action.booster });
@@ -800,6 +811,8 @@ export function applyAction(state, uid, action, rng = Math.random, questionPicke
     default:
       throw new Error("Acción desconocida");
   }
+  // la pausa solo dura mientras el inventario está abierto; cualquier jugada la termina
+  if (action.type !== "pause" && action.type !== "resume") { s.resumeLeft = null; if (action.type !== "use") s.pause = null; }
   s.seq += 1;
   return s;
 }
