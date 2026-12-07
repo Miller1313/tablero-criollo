@@ -1150,7 +1150,7 @@ export function gameScreen(code) {
   el.querySelector("#bagBtn").onclick = () => {
     const now = performance.now();
     trayOpen = !trayOpen;
-    if (trayOpen && shown && shown.turnUid === myUid && shown.phase === "roll") trayPausedAt = now;
+    if (trayOpen && shown && shown.turnUid === myUid) trayPausedAt = now;
     else if (!trayOpen && trayPausedAt !== null) { stamp.t += now - trayPausedAt; trayPausedAt = null; }
     if (shown) renderTray(shown);
   };
@@ -1584,7 +1584,7 @@ export function gameScreen(code) {
   const timerIv = setInterval(() => {
     const st = shown;
     if (!st || st.status !== "playing") return;
-    if (trayOpen && st.turnUid === myUid && st.phase === "roll") return;
+    if (trayOpen && st.turnUid === myUid) return;
     if (busy || acting || !boardReady || waitingOthers(st)) { stamp.t = performance.now(); return; }
     const limit = st.phase === "question" ? QLIMIT : LIMIT;
     const left = limit - (performance.now() - stamp.t) / 1000;
