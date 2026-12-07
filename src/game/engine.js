@@ -206,22 +206,6 @@ function endTurn(s, ev, rng = Math.random) {
     hits.forEach((u) => jump(s, u, Math.max(0, s.players[u].pos - 5), "storm", ev));
     log(s, hits.length ? `🌪️ ¡Tormenta! ${hits.map((u) => nm(s, u)).join(", ")} retrocede${hits.length > 1 ? "n" : ""} 5` : `🌪️ Pasó una tormenta… sin víctimas`);
   }
-  // ¡Se fue la luz! (una sola vez por partida): apaga columnas que cubren al menos el 40% del tablero
-  if (!s.blackoutDone && s.round >= 3 && rng() < 0.05) {
-    s.blackoutDone = true;
-    const xs = [...new Set(GRID.slice(1, FINISH).map((g) => g[0]))];
-    const cols = []; let covered = 0;
-    while (covered < LAST * 0.4 && cols.length < xs.length) {
-      const c = xs[rint(rng, 0, xs.length - 1)];
-      if (cols.includes(c)) continue;
-      cols.push(c);
-      covered = GRID.slice(1, FINISH).filter((g) => cols.includes(g[0])).length;
-    }
-    const hits = s.order.filter((u) => { const o = s.players[u]; return o && o.pos > 0 && o.pos < FINISH && !protectedByStar(s, u) && cols.includes(cellPos(o.pos)[0]) && u !== s.turnUid; });
-    hits.forEach((u) => { s.players[u].skip = (s.players[u].skip || 0) + 1; });
-    ev.push({ t: "blackout", cols, hits });
-    log(s, hits.length ? `💡 ¡Se fue la luz! ${hits.map((u) => nm(s, u)).join(", ")} pierde${hits.length > 1 ? "n" : ""} su próximo turno` : `💡 ¡Se fue la luz! Nadie quedó a oscuras`);
-  }
   // ¿Tiempo de saqueo?
   s.lootCd = (s.lootCd || 0) - 1;
   if (s.order.length > 1 && s.round >= 2 && s.lootCd <= 0 && rng() < 0.1) {
@@ -423,7 +407,7 @@ function resolveLanding(s, ev, rng, q) {
       return;
     case "X":
       if (p.money > 0) { s.phase = "bet"; ev.push({ t: "betOpen", uid }); return; }
-      ev.push({ t: "msg", text: "Sin dinero para apostar" });
+      ev.push({ t: "transactionFailed", uid, reason: "bet" });
       break;
     case "R":
       if (p.shield > 0) {
