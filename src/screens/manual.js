@@ -6,7 +6,7 @@ import { boosterIcon } from "../render/boosterArt.js";
 
 const SEC = [
   ["🎯", "Objetivo", "Llega primero a la casilla 155 (LLEGADA). Tienes que sacar el número <b>exacto</b>: si te pasas, no te mueves."],
-  ["🎲", "Tu turno", "Toca <b>TIRAR</b>. Si en 20 segundos no juegas, el dado se lanza solo. Antes de tirar puedes usar un booster con el bolso 🎒."],
+  ["🎲", "Tu turno", "Toca <b>TIRAR</b>. Si en 12 segundos no juegas, el dado se lanza solo. Antes de tirar puedes usar un booster con el bolso 🎒 (mientras lo tienes abierto el tiempo se detiene)."],
   ["🪜", "Escaleras", "Si caes al pie de una escalera puedes intentar subirla: necesitas sacar <b>4, 5 o 6</b>. También se ofrece si llegas a ella por una tarjeta, banana o remolino."],
   ["🕳️", "Túneles", "Al caer en la entrada de un túnel puedes pagar lo que indica la etiqueta para salir más adelante."],
   ["🌀", "Remolino", "Te manda a una casilla al azar del 1 al 154. Todos ven a dónde fuiste. El escudo 🛡️ te protege."],

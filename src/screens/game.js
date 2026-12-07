@@ -2,7 +2,7 @@ import { h, show, toast, esc, modal, confirmBox } from "../ui.js";
 import { backend } from "../net/backend.js";
 import { app, settings } from "../store.js";
 import { boardImage, P, BW, BH, U, M, TUNNEL_SPOTS, ensureTunnelSpots, THEMES, useBoard } from "../render/board.js";
-import { pawnSvg, PAWN_DEFS, pawnIcon } from "../render/pawns.js";
+import { pawnSvg, PAWN_DEFS, pawnIcon, labelSvg } from "../render/pawns.js";
 import { boosterIcon } from "../render/boosterArt.js";
 import { applyAction, removePlayer, cellPos, checkAnswer, botAction } from "../game/engine.js";
 import { GRID, BOOSTERS, BOOSTER_KEYS, CARDS, FINISH, cellType, CELL_NAMES, LOOTS, SHOP_ICON } from "../data/board.js";
@@ -162,6 +162,34 @@ export function gameScreen(code) {
       }
     }
   }
+  // ---------- fichas y boosters 3D: el mundo 3D copia cada cuadro la posición de los elementos SVG ----------
+  let pid = 0;
+  function readTf(g) {
+    const tr = g.getAttribute("transform") || "";
+    if (g.__t && g.__t.str === tr) return g.__t;
+    const m = /translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)/.exec(tr), r = /rotate\(([-\d.e]+)/.exec(tr), sc = /scale\(([-\d.e]+)/.exec(tr);
+    return { x: m ? +m[1] : 0, y: m ? +m[2] : 0, lift: 0, spin: r ? +r[1] : 0, sc: sc ? +sc[1] : 1 };
+  }
+  const opOf = (g) => (g.style.opacity === "" ? 1 : +g.style.opacity);
+  function proxies3d() {
+    const out = [];
+    for (const g of gTok.children) {
+      if (!g.__pw) continue;
+      const t = readTf(g), pw = g.__pw;
+      out.push({ key: "t" + g.dataset.uid, sig: (pw.id || "") + (pw.img ? pw.img.length : ""), kind: "pawn", uid: g.dataset.uid, pawn: pw, x: t.x, y: t.y, lift: t.lift, spin: t.spin, sc: t.sc, scale: 0.52 * (g.__k || 1), active: g.__act, op: opOf(g), burnt: !!g.style.filter });
+    }
+    for (const g of el.querySelectorAll("[data-b3]")) {
+      const t = readTf(g), kind = g.dataset.b3;
+      let spin = t.spin, heading = null;
+      if (kind === "bachaquero") { const a = spin * Math.PI / 180; heading = Math.atan2(Math.cos(a), Math.sin(a)); spin = 0; }
+      if (kind === "coco" && g.firstElementChild) { const r = /rotate\(([-\d.e]+)/.exec(g.firstElementChild.getAttribute("transform") || ""); if (r) spin = +r[1]; }
+      const lootEl = kind === "bachaquero" ? g.querySelector(".loot") : null;
+      out.push({ key: "b" + (g.__id || (g.__id = ++pid)), sig: kind, kind, x: t.x, y: t.y, lift: t.lift, spin, sc: t.sc, scale: +(g.dataset.s || 0.7), heading, op: opOf(g), loot: !!lootEl && lootEl.getAttribute("opacity") === "1" });
+    }
+    return out;
+  }
+  const pop3 = (k, x, y, o) => { try { if (W3 && W3.boosterPop) W3.boosterPop(k, x, y, o); } catch {} };
+  const react3 = (u, type) => { try { if (W3 && W3.react) W3.react(u, type); } catch {} };
   function lost3D() {
     // el teléfono perdió el 3D: se vuelve al tablero de siempre sin cortar la partida
     try { W3 && W3.dispose(); } catch {}
@@ -387,11 +415,13 @@ export function gameScreen(code) {
       const p = s.players[u];
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.setAttribute("data-uid", u);
+      g.setAttribute("class", "tok");
       g.setAttribute("transform", `translate(${x} ${y})`);
       const aura = p.star > 0 ? `<ellipse cx="0" cy="-30" rx="46" ry="56" fill="url(#auraG)" opacity=".8"/>` : "";
       const shield = p.shield > 0 ? `<circle cx="0" cy="-30" r="44" fill="url(#bubble)" stroke="#bff0ff" stroke-width="2"/>` : "";
       const k = tokScale();
-      g.innerHTML = `<g class="up"><g transform="scale(${k / AX} ${k})"><ellipse cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${u === s.turnUid ? `<circle class="tk-halo" cx="0" cy="-30" r="58" fill="none" stroke="#fff27a" stroke-width="5" stroke-dasharray="22 12" stroke-linecap="round" opacity=".9"/>` : s.turnUid === myUid && u !== myUid ? `<circle cx="0" cy="-30" r="64" fill="#3df5ff" fill-opacity=".12" stroke="#3df5ff" stroke-width="14" stroke-opacity=".35"/><circle cx="0" cy="-30" r="60" fill="none" stroke="#b9fdff" stroke-width="4"/>` : ""}${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid, label: u === s.turnUid ? p.name.slice(0, 8) : "" })}</g>${shield}</g></g>`;
+      g.innerHTML = `<g class="up"><g transform="scale(${k / AX} ${k})"><ellipse class="tk-shadow" cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${u === s.turnUid ? `<circle class="tk-halo" cx="0" cy="-30" r="58" fill="none" stroke="#fff27a" stroke-width="5" stroke-dasharray="22 12" stroke-linecap="round" opacity=".9"/>` : s.turnUid === myUid && u !== myUid ? `<circle cx="0" cy="-30" r="64" fill="#3df5ff" fill-opacity=".12" stroke="#3df5ff" stroke-width="14" stroke-opacity=".35"/><circle cx="0" cy="-30" r="60" fill="none" stroke="#b9fdff" stroke-width="4"/>` : ""}${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid })}</g>${u === s.turnUid ? `<g transform="translate(0 -84.5) scale(.56) translate(-50 0)">${labelSvg(esc(p.name.slice(0, 8)), 0)}</g>` : ""}${shield}</g></g>`;
+      g.__pw = p.pawn; g.__act = u === s.turnUid; g.__k = k;   // datos para la ficha 3D
       gTok.appendChild(g);
     }
   }
@@ -417,8 +447,8 @@ export function gameScreen(code) {
         <rect x="9" y="-10" width="5" height="16" rx="2" fill="${uni}" transform="rotate(-35 11 -8)"/><circle cx="20" cy="-16" r="4" fill="#fff" stroke="#d43a2a" stroke-width="2"/>
         <text x="0" y="-46" font-size="12" text-anchor="middle" font-family="Archivo Black" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">ALCABALA</text></g></g>`;
     }
-    gBan.innerHTML = tolls + (s.traps || []).map((c) => `<g transform="translate(${P[c][0]} ${P[c][1] + 6})"><ellipse cx="0" cy="10" rx="40" ry="18" fill="#d9b25a" stroke="#a07a2a" stroke-width="4" opacity=".9"/><ellipse cx="0" cy="8" rx="22" ry="9" fill="#8a6420" opacity=".7"/><g class="up"><text y="6" font-size="34" text-anchor="middle" font-family="Noto Color Emoji">⏳</text></g></g>`).join("") +
-      (s.bananas || []).map((c) => `<g transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><g class="up"><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g></g>`).join("");
+    gBan.innerHTML = tolls + (s.traps || []).map((c) => `<g data-b3="trampa" data-s="0.55" transform="translate(${P[c][0]} ${P[c][1] + 6})"><ellipse cx="0" cy="10" rx="40" ry="18" fill="#d9b25a" stroke="#a07a2a" stroke-width="4" opacity=".9"/><ellipse cx="0" cy="8" rx="22" ry="9" fill="#8a6420" opacity=".7"/><g class="up"><text y="6" font-size="34" text-anchor="middle" font-family="Noto Color Emoji">⏳</text></g></g>`).join("") +
+      (s.bananas || []).map((c) => `<g data-b3="banana" data-s="0.55" transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><g class="up"><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g></g>`).join("");
   }
   function animTo(g, x1, y1, x2, y2, ms, { arc = 0, spin = 0, scale = null } = {}) {
     return new Promise((res) => {
@@ -427,7 +457,9 @@ export function gameScreen(code) {
         const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
         const x = x1 + (x2 - x1) * e, y = y1 + (y2 - y1) * e - Math.sin(Math.PI * k) * arc;
         const sc = scale ? scale(k) : 1;
-        g.setAttribute("transform", `translate(${x} ${y}) rotate(${spin * k}) scale(${sc})`);
+        const tf = `translate(${x} ${y}) rotate(${spin * k}) scale(${sc})`;
+        g.setAttribute("transform", tf);
+        g.__t = { str: tf, x, y: y + Math.sin(Math.PI * k) * arc, lift: Math.sin(Math.PI * k) * arc, spin: spin * k, sc }; // para el modelo 3D: suelo + altura
         if (k < 1) requestAnimationFrame(frame); else res();
       };
       requestAnimationFrame(frame);
@@ -536,8 +568,8 @@ export function gameScreen(code) {
           if (!work.players[u]) break;
           work.players[u].money += ev.d;
           const [x, y] = tokenPos(work, u);
-          if (ev.d > 0) { sfx.coin(); fx.coins(...boardToScreen(x, y - 40), 12, "🪙"); floatText(x, y, `+${ev.d}$`, "#ffd23d"); }
-          else if (ev.d < 0) { sfx.lose(); fx.emojiBurst(...boardToScreen(x, y - 40), "💸", 7); floatText(x, y, `${ev.d}$`, "#ff6a5a"); }
+          if (ev.d > 0) { sfx.coin(); fx.coins(...boardToScreen(x, y - 40), 12, "🪙"); floatText(x, y, `+${ev.d}$`, "#ffd23d"); react3(u, "win"); }
+          else if (ev.d < 0) { sfx.lose(); fx.emojiBurst(...boardToScreen(x, y - 40), "💸", 7); floatText(x, y, `${ev.d}$`, "#ff6a5a"); react3(u, "lose"); }
           // alcabala: la barrera se levanta en 3D y un aviso corto (solo visual, el cobro ya lo hizo el motor)
           if (ev.d <= 0 && cellType(work.players[u].pos) === "minus") { try { W3 && W3.alcabala && W3.alcabala(work.players[u].pos); } catch {} banner("¡ALCABALA!", { icon: "🚧", color: "#ff7a5a", sub: `${esc(name(work, u))} paga ${Math.abs(ev.d)}$`, ms: 900 }); }
           renderHud(work);
@@ -548,7 +580,7 @@ export function gameScreen(code) {
           work.players[u].points += ev.d;
           const [x, y] = tokenPos(work, u);
           sfx.points(); fx.sparkle(...boardToScreen(x, y - 40), 30, "#fff3a0"); fx.coins(...boardToScreen(x, y - 40), 6, "⭐");
-          floatText(x, y, `+${ev.d} pts`, "#9dff7a");
+          floatText(x, y, `+${ev.d} pts`, "#9dff7a"); react3(u, "win");
           renderHud(work);
           await sleep(700);
           break;
@@ -596,6 +628,7 @@ export function gameScreen(code) {
           break;
         case "shop": sfx.shop(); break;
         case "bet":
+          react3(u, ev.win ? "win" : "lose");
           if (ev.win) { sfx.coin(); fx.confetti(innerWidth / 2, innerHeight / 2, 50); banner(`¡GANÓ ${ev.amount * 2}$!`, { icon: "🎰", color: "#ffd23d", sub: `Sacó ${ev.v}`, ms: 1300 }); }
           else { sfx.wrong(); banner(`PERDIÓ ${ev.amount}$`, { icon: "🎰", color: "#ff6a5a", sub: `Sacó ${ev.v}`, ms: 1300 }); }
           await sleep(1100);
@@ -604,7 +637,7 @@ export function gameScreen(code) {
           sfx.buy();
           work.players[u].boosters[ev.b] += 1;
           const [x, y] = tokenPos(work, u);
-          fx.emojiBurst(...boardToScreen(x, y - 40), ev.b === "espejo" && !isMe(u) ? "🛍️" : BOOSTERS[ev.b].icon, 6);
+          if (W3 && !(ev.b === "espejo" && !isMe(u))) pop3(ev.b, x, y, { ms: 1100 }); else fx.emojiBurst(...boardToScreen(x, y - 40), ev.b === "espejo" && !isMe(u) ? "🛍️" : BOOSTERS[ev.b].icon, 6);
           renderHud(work);
           await sleep(300);
           break;
@@ -612,7 +645,7 @@ export function gameScreen(code) {
         case "gift": {
           sfx.buy();
           const [x, y] = tokenPos(work, u);
-          fx.emojiBurst(...boardToScreen(x, y - 40), BOOSTERS[ev.b].icon, 10);
+          if (W3) pop3(ev.b, x, y, { color: "#ffd23d" }); else fx.emojiBurst(...boardToScreen(x, y - 40), BOOSTERS[ev.b].icon, 10);
           banner(`¡Ganó ${BOOSTERS[ev.b].name}!`, { icon: boosterIcon(ev.b, 44), color: "#ffd23d", ms: 1000 });
           await sleep(900);
           break;
@@ -625,7 +658,7 @@ export function gameScreen(code) {
           sfx.banana();
           const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
           t.setAttribute("font-size", "48"); t.setAttribute("text-anchor", "middle"); t.setAttribute("font-family", "Noto Color Emoji"); t.textContent = "🍌";
-          const gg = document.createElementNS("http://www.w3.org/2000/svg", "g"); gg.appendChild(t); gFx2.appendChild(gg);
+          const gg = document.createElementNS("http://www.w3.org/2000/svg", "g"); gg.setAttribute("data-b3", "banana"); gg.appendChild(t); gFx2.appendChild(gg);
           await animTo(gg, x1, y1 - 40, x2 - 26, y2 + 18, 800, { arc: 220, spin: 720 });
           sfx.splat();
           gg.remove(); drawBananas(work);
@@ -642,7 +675,7 @@ export function gameScreen(code) {
         case "cocoBomb": await cocoBomb(work, s, ev); break;
         case "proj": {
           work.projs = [...(work.projs || []).filter((q) => q.owner !== u), { owner: u, x: ev.x, y: ev.y }];
-          fit(); sfx.throwCoco(); drawProjs(work);
+          fit(); sfx.throwCoco(); drawProjs(work); { const [px, py] = tokenPos(work, u); pop3("proyectil", px, py, { color: "#ff9a3d" }); }
           banner("¡PROYECTILES!", { icon: "🎯", color: "#ff9a3d", sub: `Quien cruce la fila o columna de ${esc(name(s, u))} retrocede 5`, ms: 1600 });
           await sleep(1500);
           break;
@@ -659,6 +692,7 @@ export function gameScreen(code) {
         }
         case "sling": {
           sfx.throwCoco(); vibrate(60);
+          if (work.players[u]) { const pos = work.players[u].pos, [sx, sy] = tokenPos(work, u), nx = P[Math.min(FINISH, pos + 1)] || P[pos]; pop3("resortera", sx, sy, { color: "#7cff6b", dir: Math.atan2(nx[0] - P[pos][0], nx[1] - P[pos][1]) }); }
           banner("¡RESORTERA!", { icon: "🏹", color: "#7cff6b", sub: `${esc(name(s, u))} avanza 10 casillas`, ms: 1100 });
           await sleep(900);
           break;
@@ -666,13 +700,13 @@ export function gameScreen(code) {
         case "rain": await coconutRain(work, s, ev); break;
         case "useSecret": {
           const p0 = work.players[u]; if (p0) p0.boosters[ev.b] = Math.max(0, p0.boosters[ev.b] - 1);
-          if (isMe(u)) { sfx.shield(); banner("ESPEJO ACTIVADO 🤫", { icon: "🪞", color: "#c9f0ff", sub: "Solo tú lo sabes", ms: 1300 }); await sleep(1000); }
+          if (isMe(u)) { const [mx, my] = tokenPos(work, u); pop3("espejo", mx, my, { color: "#c9f0ff" }); sfx.shield(); banner("ESPEJO ACTIVADO 🤫", { icon: "🪞", color: "#c9f0ff", sub: "Solo tú lo sabes", ms: 1300 }); await sleep(1000); }
           renderHud(work);
           break;
         }
         case "magnet": {
           const [x, y] = tokenPos(work, u);
-          sfx.zap(); fx.ring(...boardToScreen(x, y - 40), "#ff5a7a", 18);
+          sfx.zap(); fx.ring(...boardToScreen(x, y - 40), "#ff5a7a", 18); pop3("iman", x, y, { color: "#ff6a8a" });
           for (const v of ev.from || []) { const [vx, vy] = tokenPos(work, v); fx.coins(...boardToScreen(vx, vy - 40), 6, "🪙"); }
           banner("¡IMÁN!", { icon: "🧲", color: "#ff6a8a", sub: (ev.from || []).length ? `${esc(name(s, u))} atrae el dinero de los que están cerca` : "No había nadie cerca", ms: 1300 });
           await sleep(1100);
@@ -680,7 +714,7 @@ export function gameScreen(code) {
         }
         case "trapSet": {
           work.traps = [...(work.traps || []), ev.cell];
-          const [x2, y2] = P[ev.cell]; focus(x2, y2, 14); sfx.banana(); drawBananas(work);
+          const [x2, y2] = P[ev.cell]; focus(x2, y2, 14); sfx.banana(); drawBananas(work); pop3("trampa", x2, y2, { color: "#ffd27a", ms: 1100 });
           floatText(x2, y2, "¡Trampa!", "#ffd27a");
           await sleep(900);
           break;
@@ -688,19 +722,20 @@ export function gameScreen(code) {
         case "trap": {
           work.traps = (work.traps || []).filter((c) => c !== ev.cell); drawBananas(work);
           const [x, y] = tokenPos(work, u);
-          sfx.slip(); fx.emojiBurst(...boardToScreen(x, y - 30), "⏳", 8);
+          sfx.slip(); if (!W3) fx.emojiBurst(...boardToScreen(x, y - 30), "⏳", 8); react3(u, "lose");
           banner("¡TRAMPA DE ARENA!", { icon: "⏳", color: "#ffd27a", sub: `${esc(name(s, u))} pierde su próximo turno`, ms: 1400 });
           await sleep(1200);
           break;
         }
         case "turbo":
           sfx.mushroom();
+          if (work.players[u]) { const [tx, ty] = tokenPos(work, u); pop3("turbo", tx, ty, { color: "#ffb34a" }); }
           banner(`🥤 ${ev.a} y ${ev.b}`, { icon: "🎲", color: "#ffb34a", sub: `Turbo de guarapo: usa el ${Math.max(ev.a, ev.b)}`, ms: 1400 });
           await sleep(1200);
           break;
         case "mirror": {
           const [x, y] = tokenPos(work, u);
-          sfx.shield(); flash("#e8f8ff"); fx.ring(...boardToScreen(x, y - 40), "#c9f0ff", 20); fx.sparkle(...boardToScreen(x, y - 40), 40, "#ffffff");
+          sfx.shield(); flash("#e8f8ff"); fx.ring(...boardToScreen(x, y - 40), "#c9f0ff", 20); pop3("espejo", x, y, { color: "#c9f0ff" }); fx.sparkle(...boardToScreen(x, y - 40), 40, "#ffffff");
           banner("¡ESPEJO!", { icon: "🪞", color: "#c9f0ff", sub: `${esc(name(s, u))} se lo devolvió a ${esc(name(s, ev.attacker))}`, ms: 1600 });
           await sleep(1400);
           break;
@@ -832,9 +867,10 @@ export function gameScreen(code) {
     p.boosters[ev.b] = Math.max(0, p.boosters[ev.b] - 1);
     const [x, y] = tokenPos(work, u);
     const scr = boardToScreen(x, y - 40);
-    if (ev.b === "hongo") { p.hongo = true; sfx.mushroom(); fx.emojiBurst(...scr, "🍄", 8); banner("¡HONGUITO!", { icon: boosterIcon("hongo", 48), color: "#ff6a5a", sub: "+1 al dado", ms: 1000 }); await sleep(900); }
+    if (["hongo", "escudo", "estrella"].includes(ev.b)) pop3(ev.b, x, y, { color: ev.b === "hongo" ? "#ff8a7a" : ev.b === "escudo" ? "#9fd8ff" : "#fff36a" });
+    if (ev.b === "hongo") { p.hongo = true; sfx.mushroom(); if (!W3) fx.emojiBurst(...scr, "🍄", 8); banner("¡HONGUITO!", { icon: boosterIcon("hongo", 48), color: "#ff6a5a", sub: "+1 al dado", ms: 1000 }); await sleep(900); }
     if (ev.b === "escudo") { p.shield = 1; sfx.shield(); drawTokens(work); fx.ring(...scr, "#bff0ff", 16); banner("¡ESCUDO ACTIVADO!", { icon: boosterIcon("escudo", 48), color: "#7fd8ff", ms: 1000 }); await sleep(900); }
-    if (ev.b === "estrella") { p.star = 3; sfx.star(); drawTokens(work); fx.sparkle(...scr, 60, "#fff36a"); fx.emojiBurst(...scr, "⭐", 10); banner("¡INVENCIBLE 3 TURNOS!", { icon: boosterIcon("estrella", 48), color: "#ffe36a", ms: 1200 }); await sleep(1100); }
+    if (ev.b === "estrella") { p.star = 3; sfx.star(); drawTokens(work); fx.sparkle(...scr, 60, "#fff36a"); if (!W3) fx.emojiBurst(...scr, "⭐", 10); banner("¡INVENCIBLE 3 TURNOS!", { icon: boosterIcon("estrella", 48), color: "#ffe36a", ms: 1200 }); await sleep(1100); }
     renderHud(work);
   }
 
@@ -847,7 +883,7 @@ export function gameScreen(code) {
     sfx.fuse(); sfx.whistle();
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.innerHTML = `<g><text y="22" font-size="70" text-anchor="middle" font-family="Noto Color Emoji">🥥</text><path d="M8 -26 q14 -18 30 -10" stroke="#5a3a1a" stroke-width="5" fill="none"/><circle cx="38" cy="-36" r="9" fill="#ffd23d"><animate attributeName="r" values="6;12;6" dur=".25s" repeatCount="indefinite"/></circle><circle cx="38" cy="-36" r="4" fill="#fff"/></g>`;
-    gFx2.appendChild(g);
+    g.setAttribute("data-b3", "cocoDir"); gFx2.appendChild(g);
     await animTo(g, x1, y1 - 60, x2, y2 - 30, 1300, { arc: 520, spin: 540 });
     if (ev.mirrored) {
       sfx.shield(); fx.ring(...boardToScreen(x2, y2 - 40), "#c9f0ff", 20);
@@ -886,7 +922,7 @@ export function gameScreen(code) {
       sfx.whistle();
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.innerHTML = `<g><text y="24" font-size="80" text-anchor="middle" font-family="Noto Color Emoji">🥥</text></g>`;
-      gFx2.appendChild(g);
+      g.setAttribute("data-b3", "coco"); g.setAttribute("data-s", "0.8"); gFx2.appendChild(g);
       const victims = hits.filter((h2) => work.players[h2] && cellPosOf(work.players[h2].pos)[0] === c);
       await animTo(g, X, -150, X, BH - M, 2800, { spin: 540 });
       g.remove();
@@ -963,7 +999,7 @@ export function gameScreen(code) {
     fit();
     banner("¡BACHAQUERO!", { icon: "🐜", color: "#ff8a3d", sub: `El bachaco va por la plata de ${esc(name(s, vic))}`, ms: 1600 });
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    g.innerHTML = antSvg(); gFx2.appendChild(g);
+    g.innerHTML = antSvg(); g.setAttribute("data-b3", "bachaquero"); gFx2.appendChild(g);
     const k = Math.max(1, tokScale() * 0.9);
     const [vx, vy] = tokenPos(work, vic), [tx, ty] = tokenPos(work, thief);
     const p1 = [...path(0, vp), [vx - 40, vy + 10]];
@@ -999,6 +1035,7 @@ export function gameScreen(code) {
     const [cx, cy] = [ev.x, ev.y];
     const X = (cx - 1) * U + M + U / 2, Y = cy * U + M + U / 2;
     fit();
+    pop3("coquito", X, Y, { color: "#ffd27a", ms: 1000 });
     await sleep(700);
     sfx.throwCoco();
     // un coco sale rodando en cada dirección (fila y columna)
@@ -1011,7 +1048,7 @@ export function gameScreen(code) {
       const [ex, ey] = ends[i], dist = Math.hypot(ex - X, ey - Y), ms = Math.max(300, dist / speed);
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.innerHTML = `<g><text y="22" font-size="64" text-anchor="middle" font-family="Noto Color Emoji">🥥</text></g>`;
-      gFx2.appendChild(g);
+      g.setAttribute("data-b3", "coco"); gFx2.appendChild(g);
       const inner = g.firstChild;
       // impactos en esta dirección
       [...hits, ...blocked].forEach((hh) => {
@@ -1813,7 +1850,7 @@ export function gameScreen(code) {
       if (settings.board3d !== false && !w3p) {
         let timedOut = false;
         w3p = Promise.race([
-          init3D(th).then((w) => { if (timedOut || !document.body.contains(el)) { w.dispose(); return; } W3 = w; w3Ready = true; }),
+          init3D(th).then((w) => { if (timedOut || !document.body.contains(el)) { w.dispose(); return; } W3 = w; w3Ready = true; try { w.setProxies(proxies3d); } catch {} }),
           new Promise((r) => setTimeout(() => { timedOut = true; r(); }, 12000)),
         ]).catch(() => { W3 = null; });
       }
