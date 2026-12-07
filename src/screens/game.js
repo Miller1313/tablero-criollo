@@ -2,6 +2,7 @@ import { h, show, toast, esc, modal, confirmBox } from "../ui.js";
 import { backend } from "../net/backend.js";
 import { app, settings } from "../store.js";
 import { boardImage, P, BW, BH, U, M, TUNNEL_SPOTS, ensureTunnelSpots, THEMES, useBoard } from "../render/board.js";
+import { board3D } from "../render/board3d.js";
 import { pawnSvg, PAWN_DEFS, pawnIcon } from "../render/pawns.js";
 import { applyAction, removePlayer, cellPos, checkAnswer, botAction } from "../game/engine.js";
 import { GRID, BOOSTERS, BOOSTER_KEYS, CARDS, FINISH, cellType, CELL_NAMES, LOOTS, SHOP_ICON } from "../data/board.js";
@@ -1732,9 +1733,16 @@ export function gameScreen(code) {
     useBoard(th);
     ensureTunnelSpots(th);
     music.start(th);
+    // tablero 3D (Cocotazo World): se arma una vez antes de mostrar; si tarda o falla, se usa la imagen normal
+    let r3d = null, c3d = null;
     const done = (im) => {
       if (boardReady || !document.body.contains(el)) return;
+      if (settings.board3d !== false && !r3d) {
+        r3d = Promise.race([board3D(th).then((c) => { c3d = c; }), new Promise((r) => setTimeout(r, 9000))]).catch(() => {});
+      }
+      if (r3d && !im._w3d) { im._w3d = true; r3d.then(() => done(im)); return; }
       boardImg = im; boardReady = true; prepBoard(im);
+      if (c3d) boardSrc = c3d;
       const gc = (THEMES[th] && THEMES[th].ground) || "#3f7f3a";
       const sc = THEMES[th] && THEMES[th].scene;
       el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
