@@ -1,44 +1,38 @@
 import { h, show, esc } from "../ui.js";
 import { backend, isLocalMode } from "../net/backend.js";
-import { jungleBg } from "./common.js";
+import { menuBg } from "./common.js";
+import { ambient } from "../fx/ambient.js";
 import { logoFull } from "../render/logo.js";
 
 export function loginScreen() {
-  const el = h(\`<div class="login5">
-    \${jungleBg(false)}
-    <div class="login5-shade"></div>
-    <div class="login5-glow"></div>
-    <div class="login5-layout">
-      <section class="login5-brand">
-        <div class="login5-logo"><img src="logo.png" alt="Cocotazo"></div>
-        <div class="login5-eyebrow"><i></i> BIENVENIDO AL TABLERO</div>
-        <h1>LA SUERTE<br>ES DE QUIEN<br><em>SE ATREVE.</em></h1>
-        <p>Reúne a tus panas, lanza los dados y vive la aventura de Cocotazo desde cualquier ciudad.</p>
-        <div class="login5-footnote">🥥 <span>UN JUEGO. MUCHAS HISTORIAS. CERO ABURRIMIENTO.</span></div>
-        \${isLocalMode() ? \`<div class="small login5-local">Modo local: falta configurar Firebase</div>\` : ""}
+  ambient.start(); // mismo ambiente sonoro que antes (lo encendía jungleBg)
+  // Login (Fase 3): mismo diseño que el menú. La lógica, los IDs y las validaciones no cambian.
+  const el = h(`<div class="login5">${menuBg()}
+    <div class="l5-wrap">
+      <section class="l5-brand">
+        <img class="h5-logo" src="logo.png" alt="Cocotazo">
+        <p class="h5-tag">El juego de mesa para jugar<br>con tus panas desde cualquier ciudad</p>
+        ${isLocalMode() ? `<div class="l5-warn">Modo de prueba local: falta pegar la configuración de Firebase</div>` : ""}
       </section>
-      <section class="glass2 login-card login5-card">
-        <div class="login5-card-head"><span>ACCESO DE JUGADOR</span><b>¡QUÉ BUENO TENERTE AQUÍ!</b><small>Ingresa para continuar tu aventura.</small></div>
+      <section class="l5-card login-card">
+        <div class="l5-head"><b>Bienvenido</b><small>Entra para guardar tu progreso</small></div>
         <div class="tabs"><button class="on" data-t="in">Entrar</button><button data-t="up">Crear cuenta</button><button data-t="guest">Invitado</button></div>
-        <label class="login5-label" for="name">NOMBRE DE USUARIO</label>
-        <input id="name" placeholder="¿Cómo te llamas?" maxlength="16" autocomplete="username">
-        <label class="login5-label" for="pass">CONTRASEÑA</label>
-        <input id="pass" type="password" placeholder="Mínimo 6 caracteres" maxlength="40" autocomplete="current-password">
+        <label class="l5-field"><span class="e">👤</span><input id="name" placeholder="Nombre de usuario" maxlength="16" autocomplete="username"></label>
+        <label class="l5-field" id="passRow"><span class="e">🔒</span><input id="pass" type="password" placeholder="Contraseña (mínimo 6)" maxlength="40" autocomplete="current-password"></label>
         <div class="err" id="err"></div>
-        <button class="btn login5-submit" id="go">ENTRAR <span>→</span></button>
-        <div class="login5-separator"><span>O CONTINÚA CON</span></div>
-        <div class="social"><button data-p="google"><span class="e">🟢</span> Google</button><button data-p="facebook"><span class="e">🔵</span> Facebook</button></div>
+        <button class="btn" id="go">ENTRAR</button>
+        <div class="l5-or"><span>o continúa con</span></div>
+        <div class="social"><button data-p="google"><span class="e">🟢</span> Gmail</button><button data-p="facebook"><span class="e">🔵</span> Facebook</button></div>
       </section>
-    </div>
-  </div>\`);
+    </div></div>`);
   let mode = "in";
   const pass = el.querySelector("#pass"), go = el.querySelector("#go"), err = el.querySelector("#err");
   el.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
     mode = b.dataset.t;
     el.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
     pass.style.display = mode === "guest" ? "none" : "";
-    el.querySelector('label[for="pass"]').style.display = mode === "guest" ? "none" : "";
-    go.innerHTML = (mode === "in" ? "ENTRAR" : mode === "up" ? "CREAR CUENTA" : "JUGAR COMO INVITADO") + " <span>→</span>";
+    el.querySelector("#passRow").style.display = mode === "guest" ? "none" : "";
+    go.textContent = mode === "in" ? "ENTRAR" : mode === "up" ? "CREAR CUENTA" : "JUGAR COMO INVITADO";
     err.textContent = "";
   });
   el.querySelectorAll(".social button").forEach((b) => b.onclick = async () => {

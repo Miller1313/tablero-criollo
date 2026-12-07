@@ -3,6 +3,7 @@ import { backend } from "../net/backend.js";
 import { app, settings } from "../store.js";
 import { boardImage, P, BW, BH, U, M, TUNNEL_SPOTS, ensureTunnelSpots, THEMES, useBoard } from "../render/board.js";
 import { pawnSvg, PAWN_DEFS, pawnIcon } from "../render/pawns.js";
+import { boosterIcon } from "../render/boosterArt.js";
 import { applyAction, removePlayer, cellPos, checkAnswer, botAction } from "../game/engine.js";
 import { GRID, BOOSTERS, BOOSTER_KEYS, CARDS, FINISH, cellType, CELL_NAMES, LOOTS, SHOP_ICON } from "../data/board.js";
 import { unlock, addCoins, addTrophy } from "../game/progress.js";
@@ -52,6 +53,7 @@ function norm(s) {
 const OFFS = [[34, 40], [-30, 40], [34, -2], [-30, -2], [2, 44], [2, -6], [34, 18], [-30, 18]];
 
 export function gameScreen(code) {
+  document.body.classList.toggle("lowfx", !settings.effects);
   const myUid = app.user.uid;
   ambient.stop();
   let wakeLock = null;
@@ -172,7 +174,7 @@ export function gameScreen(code) {
   }
   async function init3D(theme) {
     const mod = await import("../render/world3d.js");
-    return mod.createWorld3D(el, { theme, quality: mod.pickQuality(settings.q3d), onLost: lost3D });
+    return mod.createWorld3D(el, { theme, quality: mod.pickQuality(settings.q3d), onLost: lost3D, onQuality: (q) => document.body.classList.toggle("lowfx", q === "bajo" || !settings.effects) });
   }
   function paint() {
     if (W3) { paint3d(); return; }
@@ -389,7 +391,7 @@ export function gameScreen(code) {
       const aura = p.star > 0 ? `<ellipse cx="0" cy="-30" rx="46" ry="56" fill="url(#auraG)" opacity=".8"/>` : "";
       const shield = p.shield > 0 ? `<circle cx="0" cy="-30" r="44" fill="url(#bubble)" stroke="#bff0ff" stroke-width="2"/>` : "";
       const k = tokScale();
-      g.innerHTML = `<g class="up"><g transform="scale(${k / AX} ${k})"><ellipse cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${u === s.turnUid ? `<circle cx="0" cy="-30" r="58" fill="none" stroke="#fff27a" stroke-width="7" opacity=".9"/>` : s.turnUid === myUid && u !== myUid ? `<circle cx="0" cy="-30" r="64" fill="#3df5ff" fill-opacity=".12" stroke="#3df5ff" stroke-width="14" stroke-opacity=".35"/><circle cx="0" cy="-30" r="60" fill="none" stroke="#b9fdff" stroke-width="4"/>` : ""}${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid, label: u === s.turnUid ? p.name.slice(0, 8) : "" })}</g>${shield}</g></g>`;
+      g.innerHTML = `<g class="up"><g transform="scale(${k / AX} ${k})"><ellipse cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${u === s.turnUid ? `<circle class="tk-halo" cx="0" cy="-30" r="58" fill="none" stroke="#fff27a" stroke-width="5" stroke-dasharray="22 12" stroke-linecap="round" opacity=".9"/>` : s.turnUid === myUid && u !== myUid ? `<circle cx="0" cy="-30" r="64" fill="#3df5ff" fill-opacity=".12" stroke="#3df5ff" stroke-width="14" stroke-opacity=".35"/><circle cx="0" cy="-30" r="60" fill="none" stroke="#b9fdff" stroke-width="4"/>` : ""}${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid, label: u === s.turnUid ? p.name.slice(0, 8) : "" })}</g>${shield}</g></g>`;
       gTok.appendChild(g);
     }
   }
@@ -409,11 +411,11 @@ export function gameScreen(code) {
       const pol = ti++ % 2 === 0;
       // policía (azul, gorra) o guardia (verde oliva, boina)
       const uni = pol ? "#1f3f8f" : "#4d5a2a", cap = pol ? `<rect x="-11" y="-38" width="22" height="7" rx="2" fill="#13265a"/><rect x="-13" y="-32" width="26" height="4" rx="2" fill="#0d1b40"/><circle cx="0" cy="-35" r="2.5" fill="#ffd23d"/>` : `<ellipse cx="2" cy="-34" rx="13" ry="6" fill="#7a1e1e"/><circle cx="-6" cy="-35" r="2.5" fill="#ffd23d"/>`;
-      tolls += `<g transform="translate(${P[n][0] + 30} ${P[n][1] - 24})"><g class="up"><ellipse cx="8" cy="31" rx="42" ry="10" fill="#000" opacity=".38"/>
-        <rect x="-27" y="-8" width="48" height="34" rx="6" fill="#172a20" stroke="#e9c46a" stroke-width="3"/><rect x="-21" y="-2" width="36" height="12" rx="2" fill="#75c9d6" stroke="#d8f7ef" stroke-width="1.5"/><path d="M-19 14 H13" stroke="#f4d58d" stroke-width="3" stroke-linecap="round"/><rect x="-22" y="20" width="38" height="7" rx="2" fill="#7a4d25"/>
-        <path d="M-30 4 L-30 -18 L-23 -25 L-16 -18 L-16 4" fill="${uni}" stroke="#101a13" stroke-width="2"/><circle cx="-23" cy="-30" r="7" fill="#c98b5a" stroke="#4b2b1a" stroke-width="1.5"/>${cap}
-        <g transform="rotate(-24 16 17)"><rect x="13" y="14" width="55" height="7" rx="3.5" fill="#f6ead0" stroke="#5b3720" stroke-width="1.5"/><path d="M23 14 V21 M38 14 V21 M53 14 V21" stroke="#c83b32" stroke-width="5"/></g>
-        <circle cx="17" cy="-12" r="4" fill="#ffdf70" stroke="#8a5b12" stroke-width="1.5"/><text x="-3" y="-43" font-size="12" text-anchor="middle" font-family="Archivo Black" fill="#fff5d8" stroke="#172a20" stroke-width="3" paint-order="stroke">ALCABALA</text><text x="-3" y="40" font-size="7" text-anchor="middle" font-family="Poppins" font-weight="700" fill="#f8e8b7">CONTROL VIAL</text></g></g>`;
+      tolls += `<g class="toll2d" transform="translate(${P[n][0] + 32} ${P[n][1] - 26})"><g class="up"><ellipse cx="0" cy="22" rx="18" ry="5" fill="#000" opacity=".35"/>
+        <rect x="-9" y="-12" width="18" height="24" rx="5" fill="${uni}" stroke="#000" stroke-width="1.5"/><rect x="-8" y="10" width="7" height="12" rx="2" fill="#1a1a1a"/><rect x="1" y="10" width="7" height="12" rx="2" fill="#1a1a1a"/>
+        <circle cx="0" cy="-22" r="9" fill="#c98b5a" stroke="#000" stroke-width="1.5"/>${cap}<rect x="-6" y="-24" width="12" height="3" rx="1" fill="#111" opacity=".85"/>
+        <rect x="9" y="-10" width="5" height="16" rx="2" fill="${uni}" transform="rotate(-35 11 -8)"/><circle cx="20" cy="-16" r="4" fill="#fff" stroke="#d43a2a" stroke-width="2"/>
+        <text x="0" y="-46" font-size="12" text-anchor="middle" font-family="Archivo Black" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">ALCABALA</text></g></g>`;
     }
     gBan.innerHTML = tolls + (s.traps || []).map((c) => `<g transform="translate(${P[c][0]} ${P[c][1] + 6})"><ellipse cx="0" cy="10" rx="40" ry="18" fill="#d9b25a" stroke="#a07a2a" stroke-width="4" opacity=".9"/><ellipse cx="0" cy="8" rx="22" ry="9" fill="#8a6420" opacity=".7"/><g class="up"><text y="6" font-size="34" text-anchor="middle" font-family="Noto Color Emoji">⏳</text></g></g>`).join("") +
       (s.bananas || []).map((c) => `<g transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><g class="up"><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g></g>`).join("");
@@ -536,6 +538,8 @@ export function gameScreen(code) {
           const [x, y] = tokenPos(work, u);
           if (ev.d > 0) { sfx.coin(); fx.coins(...boardToScreen(x, y - 40), 12, "🪙"); floatText(x, y, `+${ev.d}$`, "#ffd23d"); }
           else if (ev.d < 0) { sfx.lose(); fx.emojiBurst(...boardToScreen(x, y - 40), "💸", 7); floatText(x, y, `${ev.d}$`, "#ff6a5a"); }
+          // alcabala: la barrera se levanta en 3D y un aviso corto (solo visual, el cobro ya lo hizo el motor)
+          if (ev.d <= 0 && cellType(work.players[u].pos) === "minus") { try { W3 && W3.alcabala && W3.alcabala(work.players[u].pos); } catch {} banner("¡ALCABALA!", { icon: "🚧", color: "#ff7a5a", sub: `${esc(name(work, u))} paga ${Math.abs(ev.d)}$`, ms: 900 }); }
           renderHud(work);
           await sleep(650);
           break;
@@ -552,16 +556,13 @@ export function gameScreen(code) {
         case "card": {
           sfx.card();
           const c = CARDS.find((x) => x.id === ev.card);
-          const m = modal(`<div class="col" style="align-items:center;gap:8px"><div class="muted small">${esc(name(s, u))} saca una tarjeta</div><div class="cardbig card-kind-${c.id}"><small class="cardbig-kicker">COCOTAZO · TARJETA</small><span class="e">${c.icon}</span><b>${esc(c.text)}</b><small class="cardbig-footer">EL DESTINO ESTÁ EN TUS MANOS</small></div></div>`, { closable: false, cls: "plain" });
+          const m = modal(`<div class="col" style="align-items:center;gap:8px"><div class="muted small">${esc(name(s, u))} saca una tarjeta</div><div class="cardbig"><div class="cb-face"><div class="cb-tag">SUERTE</div><div class="cb-med"><span class="e">${c.icon}</span></div><b>${esc(c.text)}</b><div class="cb-foot">COCOTAZO</div></div></div></div>`, { closable: false, cls: "plain gc-card" });
           await sleep(2000); m.close(); await sleep(200);
           break;
         }
         case "remolino":
           banner("¡REMOLINO!", { icon: "🌀", color: "#4ff0de", sub: `${esc(name(s, u))} sale volando a la casilla ${ev.to}`, ms: 1500 });
           await sleep(700);
-          break;
-        case "transactionFailed":
-          sfx.wrong(); showTransactionFailed(); await sleep(1400);
           break;
         case "timeout":
           banner("¡SE ACABÓ EL TIEMPO!", { icon: "⏰", color: "#ff9a5a", sub: isMe(u) ? "Jugamos por ti" : `Se jugó automáticamente por ${esc(name(s, u))}`, ms: 1200 });
@@ -612,7 +613,7 @@ export function gameScreen(code) {
           sfx.buy();
           const [x, y] = tokenPos(work, u);
           fx.emojiBurst(...boardToScreen(x, y - 40), BOOSTERS[ev.b].icon, 10);
-          banner(`¡Ganó ${BOOSTERS[ev.b].name}!`, { icon: BOOSTERS[ev.b].icon, color: "#ffd23d", ms: 1000 });
+          banner(`¡Ganó ${BOOSTERS[ev.b].name}!`, { icon: boosterIcon(ev.b, 44), color: "#ffd23d", ms: 1000 });
           await sleep(900);
           break;
         }
@@ -831,9 +832,9 @@ export function gameScreen(code) {
     p.boosters[ev.b] = Math.max(0, p.boosters[ev.b] - 1);
     const [x, y] = tokenPos(work, u);
     const scr = boardToScreen(x, y - 40);
-    if (ev.b === "hongo") { p.hongo = true; sfx.mushroom(); fx.emojiBurst(...scr, "🍄", 8); banner("¡HONGUITO!", { icon: "🍄", color: "#ff6a5a", sub: "+1 al dado", ms: 1000 }); await sleep(900); }
-    if (ev.b === "escudo") { p.shield = 1; sfx.shield(); drawTokens(work); fx.ring(...scr, "#bff0ff", 16); banner("¡ESCUDO ACTIVADO!", { icon: "🛡️", color: "#7fd8ff", ms: 1000 }); await sleep(900); }
-    if (ev.b === "estrella") { p.star = 3; sfx.star(); drawTokens(work); fx.sparkle(...scr, 60, "#fff36a"); fx.emojiBurst(...scr, "⭐", 10); banner("¡INVENCIBLE 3 TURNOS!", { icon: "⭐", color: "#ffe36a", ms: 1200 }); await sleep(1100); }
+    if (ev.b === "hongo") { p.hongo = true; sfx.mushroom(); fx.emojiBurst(...scr, "🍄", 8); banner("¡HONGUITO!", { icon: boosterIcon("hongo", 48), color: "#ff6a5a", sub: "+1 al dado", ms: 1000 }); await sleep(900); }
+    if (ev.b === "escudo") { p.shield = 1; sfx.shield(); drawTokens(work); fx.ring(...scr, "#bff0ff", 16); banner("¡ESCUDO ACTIVADO!", { icon: boosterIcon("escudo", 48), color: "#7fd8ff", ms: 1000 }); await sleep(900); }
+    if (ev.b === "estrella") { p.star = 3; sfx.star(); drawTokens(work); fx.sparkle(...scr, 60, "#fff36a"); fx.emojiBurst(...scr, "⭐", 10); banner("¡INVENCIBLE 3 TURNOS!", { icon: boosterIcon("estrella", 48), color: "#ffe36a", ms: 1200 }); await sleep(1100); }
     renderHud(work);
   }
 
@@ -864,7 +865,7 @@ export function gameScreen(code) {
     fx.smoke(...boardToScreen(x2, y2 - 20));
     const tg = tokenEl(t);
     if (tg) tg.style.filter = "brightness(.22) sepia(1) saturate(2.5) hue-rotate(-25deg)";
-    banner("¡BOOM!", { icon: "💣", color: "#ff7a1f", sub: `${esc(name(s, t))} retrocede 30 casillas`, ms: 1500 });
+    banner("¡BOOM!", { icon: boosterIcon("cocoDir", 48), color: "#ff7a1f", sub: `${esc(name(s, t))} retrocede 30 casillas`, ms: 1500 });
     await sleep(1400);
   }
 
@@ -1141,19 +1142,13 @@ export function gameScreen(code) {
     }
   }
   let sideOpen = localStorage.getItem("panel_jugadores") === "1";
-  let trayOpen = false, trayPausedAt = null;
+  let trayOpen = false;
   const side = el.querySelector("#side"), tray = el.querySelector("#tray");
   function setSide(v) { sideOpen = v; side.hidden = !v; el.querySelector("#plBtn").classList.toggle("on", v); localStorage.setItem("panel_jugadores", v ? "1" : "0"); }
   el.querySelector("#plBtn").onclick = () => setSide(!sideOpen);
   el.querySelector("#sideClose").onclick = () => setSide(false);
   setSide(sideOpen);
-  el.querySelector("#bagBtn").onclick = () => {
-    const now = performance.now();
-    trayOpen = !trayOpen;
-    if (trayOpen && shown && shown.turnUid === myUid) trayPausedAt = now;
-    else if (!trayOpen && trayPausedAt !== null) { stamp.t += now - trayPausedAt; trayPausedAt = null; }
-    if (shown) renderTray(shown);
-  };
+  el.querySelector("#bagBtn").onclick = () => { trayOpen = !trayOpen; if (shown) renderTray(shown); if (trayOpen) pauseTurn(); else resumeTurn(); };
 
   let lastTbHtml = "", lastTbUid = null;
   function renderTray(s) {
@@ -1163,13 +1158,14 @@ export function gameScreen(code) {
     if (!me || !trayOpen) return;
     const keys = [...BOOSTER_KEYS].sort((a, b) => (me.boosters[b] ? 1 : 0) - (me.boosters[a] ? 1 : 0));
     const nOwn = keys.filter((k) => me.boosters[k]).length;
-    tray.innerHTML = `<div class="tray-h">🎒 ${nOwn ? "Tus boosters" : "No tienes boosters"}<small>${nOwn ? "toca para usar" : "cómpralos en la Armería"}</small></div><div class="tray-g">` + keys.map((k) => `<button class="bslot ${me.boosters[k] ? "" : "off"}" data-b="${k}"><span class="e">${BOOSTERS[k].icon}</span>${me.boosters[k] ? `<span class="cnt">${me.boosters[k]}</span>` : ""}<small>${BOOSTERS[k].name}</small></button>`).join("") + "</div>";
+    tray.innerHTML = `<div class="tray-h">🎒 ${nOwn ? "Tus boosters" : "No tienes boosters"}<small>${nOwn ? "toca para usar" : "cómpralos en la Armería"}</small></div><div class="tray-g">` + keys.map((k) => `<button class="bslot ${me.boosters[k] ? "on" : "off"}" data-b="${k}"><span class="bi">${boosterIcon(k, 40)}</span>${me.boosters[k] ? `<span class="cnt">${me.boosters[k]}</span>` : ""}<small>${BOOSTERS[k].name}</small></button>`).join("") + "</div>";
     tray.querySelectorAll(".bslot").forEach((b) => b.onclick = () => {
       const k = b.dataset.b;
       if (!me.boosters[k]) return toast(`${BOOSTERS[k].icon} ${BOOSTERS[k].name}: ${BOOSTERS[k].desc} Cómpralo en la Armería ${SHOP_ICON}`, 3200);
       const myTurn = s.turnUid === myUid && s.status === "playing" && !busy;
       if (!myTurn || s.phase !== "roll") return toast("Los boosters se usan en tu turno, antes de tirar");
       trayOpen = false; renderTray(s);
+      resumeTurn();
       useBooster(k);
     });
   }
@@ -1233,44 +1229,44 @@ export function gameScreen(code) {
     const me = s.players[myUid];
     let content;
     if (s.phase === "ladder") {
-      content = h(`<div class="col gap" style="align-items:center;width:min(80vw,420px)"><span class="e" style="font-size:54px">🪜</span><div class="m-title">¡ESCALERA!</div>
+      content = h(`<div class="col gap" style="align-items:center;width:min(80vw,420px)"><div class="gc-med"><span class="e">🪜</span></div><div class="m-title">¡ESCALERA!</div>
         <div class="m-text" style="margin:0">Puede llevarte hasta la casilla <b style="color:#ffd23d">${s.pending.to}</b>.<br>Tira el dado: con <b>4, 5 o 6</b> subes.</div>
         <div class="row gap"><button class="btn" id="a"><span class="e">🎲</span> INTENTAR</button><button class="btn ghost" id="b">Seguir</button></div></div>`);
       content.querySelector("#a").onclick = () => { closeDecision(); act({ type: "ladder", v: rollDie() }); };
       content.querySelector("#b").onclick = () => { closeDecision(); act({ type: "ladder", skip: true }); };
     } else if (s.phase === "conduct") {
-      content = h(`<div class="col gap" style="align-items:center;width:min(80vw,420px)"><span class="e" style="font-size:54px">🚇</span><div class="m-title">TÚNEL</div>
+      content = h(`<div class="col gap" style="align-items:center;width:min(80vw,420px)"><div class="gc-med"><span class="e">🚇</span></div><div class="m-title">TÚNEL</div>
         <div class="m-text" style="margin:0">Paga <b style="color:#ffd23d">${s.pending.cost}$</b> y sal en la casilla <b style="color:#ffd23d">${s.pending.to}</b>.<br><span class="small muted">Tienes ${me.money}$</span></div>
         <div class="row gap"><button class="btn blue" id="a">PAGAR ${s.pending.cost}$</button><button class="btn ghost" id="b">No, gracias</button></div></div>`);
       content.querySelector("#a").onclick = () => { closeDecision(); act({ type: "conduct", pay: true }); };
       content.querySelector("#b").onclick = () => { closeDecision(); act({ type: "conduct", pay: false }); };
     } else if (s.phase === "cardDice") {
       const x2 = s.pending.mode === "x2";
-      content = h(`<div class="col gap" style="align-items:center;width:min(80vw,420px)"><span class="e" style="font-size:54px">${x2 ? "✖️" : "🎲"}</span><div class="m-title">${x2 ? "¡DADO POR DOS!" : "¡OTRO DADO!"}</div>
+      content = h(`<div class="col gap" style="align-items:center;width:min(80vw,420px)"><div class="gc-med"><span class="e">${x2 ? "✖️" : "🎲"}</span></div><div class="m-title">${x2 ? "¡DADO POR DOS!" : "¡OTRO DADO!"}</div>
         <div class="m-text" style="margin:0">${x2 ? "Lo que saques se multiplica por 2." : "Tira de nuevo y avanza."}</div>
         <button class="btn gold" id="a"><span class="e">🎲</span> TIRAR</button></div>`);
       content.querySelector("#a").onclick = () => { closeDecision(); act({ type: "cardRoll", v: rollDie() }); };
     } else if (s.phase === "plomo") {
-      content = h(`<div class="col gap" style="align-items:center;width:min(80vw,440px)"><span class="e" style="font-size:54px">💀</span><div class="m-title">¿PLOMO O PLATA?</div>
+      content = h(`<div class="col gap" style="align-items:center;width:min(80vw,440px)"><div class="gc-med"><span class="e">💀</span></div><div class="m-title">¿PLOMO O PLATA?</div>
         <div class="m-text" style="margin:0">Paga <b style="color:#ffd23d">10$</b> o retrocede <b style="color:#ff6a5a">5 casillas</b>.<br><span class="small muted">Tienes ${me.money}$</span></div>
         <div class="row gap"><button class="btn gold" id="a"><span class="e">💵</span> PLATA (10$)</button><button class="btn red" id="b"><span class="e">💀</span> PLOMO (−5)</button></div></div>`);
       content.querySelector("#a").onclick = () => { closeDecision(); act({ type: "plomo", pay: true }); };
       content.querySelector("#b").onclick = () => { closeDecision(); act({ type: "plomo", pay: false }); };
     } else {
-      let amount = Math.min(5, me.money);
-      content = h(`<div class="col gap" style="align-items:center;width:min(84vw,460px)"><span class="e" style="font-size:54px">🎰</span><div class="m-title">CASILLA X$</div>
+      let amount = 5;
+      content = h(`<div class="col gap" style="align-items:center;width:min(84vw,460px)"><div class="gc-med"><span class="e">🎰</span></div><div class="m-title">CASILLA X$</div>
         <div class="small muted" style="text-align:center">Si sale 2 o 4 pierdes lo apostado. Con 1, 3, 5 o 6 ganas el doble.</div>
         <div class="row gap center"><button class="btn ghost sm" data-d="-5">−5</button><div class="title-font" style="font-size:30px;min-width:90px;text-align:center;color:#ffd23d" id="amt">${amount}$</div><button class="btn ghost sm" data-d="5">+5</button><button class="btn ghost sm" data-d="all">Todo</button></div>
         <div class="row gap"><button class="btn gold" id="a">APOSTAR Y TIRAR</button><button class="btn ghost" id="b">No apostar</button></div></div>`);
       content.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => {
-        amount = b.dataset.d === "all" ? me.money : Math.max(1, Math.min(me.money, amount + +b.dataset.d));
+        amount = b.dataset.d === "all" ? Math.max(1, me.money) : Math.max(1, Math.min(100, amount + +b.dataset.d));
         content.querySelector("#amt").textContent = amount + "$";
       });
-      content.querySelector("#a").onclick = () => { closeDecision(); act({ type: "bet", amount, v: rollDie() }); };
+      content.querySelector("#a").onclick = () => { if (amount > me.money) return failTx(); closeDecision(); act({ type: "bet", amount, v: rollDie() }); };
       content.querySelector("#b").onclick = () => { closeDecision(); act({ type: "bet", amount: 0 }); };
     }
     content.appendChild(h(`<div class="timer"><div class="tbar" style="width:100%"></div></div>`));
-    decision = modal(content, { closable: false });
+    decision = modal(content, { closable: false, cls: `gc gc-${s.phase}` });
   }
 
   function useBooster(k) {
@@ -1286,8 +1282,8 @@ export function gameScreen(code) {
     if (k === "cocoDir") {
       const s = latest;
       const list = s.order.filter((u) => u !== myUid && s.players[u]);
-      const content = h(`<div class="col gap"><div class="m-title"><span class="e">💣</span> ¿A quién le lanzas el coco?</div><div class="small muted" style="text-align:center">Explota y lo manda 30 casillas atrás</div><div class="pick-list">${list.map((u) => { const st = s.players[u].star > 0; return `<button class="pick" data-u="${u}" ${st ? "disabled" : ""}>${pawnIcon(s.players[u].pawn, 46, 60)}${esc(s.players[u].name)}<span class="small muted">${st ? "⭐ inmune" : "casilla " + s.players[u].pos}</span></button>`; }).join("")}</div><button class="btn ghost sm" id="nx">Cancelar</button></div>`);
-      const m = modal(content, { closable: true });
+      const content = h(`<div class="col gap"><div class="gc-med">${boosterIcon("cocoDir", 64)}</div><div class="m-title">¿A quién le lanzas el coco?</div><div class="small muted" style="text-align:center">Explota y lo manda 30 casillas atrás</div><div class="pick-list">${list.map((u) => { const st = s.players[u].star > 0; return `<button class="pick" data-u="${u}" ${st ? "disabled" : ""}>${pawnIcon(s.players[u].pawn, 46, 60)}${esc(s.players[u].name)}<span class="small muted">${st ? "⭐ inmune" : "casilla " + s.players[u].pos}</span></button>`; }).join("")}</div><button class="btn ghost sm" id="nx">Cancelar</button></div>`);
+      const m = modal(content, { closable: true, cls: "gc gc-pick gc-cocoDir" });
       content.querySelector("#nx").onclick = () => m.close();
       content.querySelectorAll(".pick").forEach((b) => b.onclick = () => { m.close(); act({ type: "use", booster: "cocoDir", target: b.dataset.u }); });
       return;
@@ -1295,8 +1291,8 @@ export function gameScreen(code) {
     if (k === "bachaquero") {
       const s = latest;
       const list = s.order.filter((u) => u !== myUid && s.players[u]);
-      const content = h(`<div class="col gap"><div class="m-title"><span class="e">🐜</span> ¿A quién le roba el bachaco?</div><div class="small muted" style="text-align:center">Le quita la mitad de su plata y te la trae</div><div class="pick-list">${list.map((u) => { const st = s.players[u].star > 0; return `<button class="pick" data-u="${u}" ${st ? "disabled" : ""}>${pawnIcon(s.players[u].pawn, 46, 60)}${esc(s.players[u].name)}<span class="small muted">${st ? "⭐ inmune" : "💵 " + s.players[u].money + "$"}</span></button>`; }).join("")}</div><button class="btn ghost sm" id="nx">Cancelar</button></div>`);
-      const m = modal(content, { closable: true });
+      const content = h(`<div class="col gap"><div class="gc-med">${boosterIcon("bachaquero", 64)}</div><div class="m-title">¿A quién le roba el bachaco?</div><div class="small muted" style="text-align:center">Le quita la mitad de su plata y te la trae</div><div class="pick-list">${list.map((u) => { const st = s.players[u].star > 0; return `<button class="pick" data-u="${u}" ${st ? "disabled" : ""}>${pawnIcon(s.players[u].pawn, 46, 60)}${esc(s.players[u].name)}<span class="small muted">${st ? "⭐ inmune" : "💵 " + s.players[u].money + "$"}</span></button>`; }).join("")}</div><button class="btn ghost sm" id="nx">Cancelar</button></div>`);
+      const m = modal(content, { closable: true, cls: "gc gc-pick gc-bachaquero" });
       content.querySelector("#nx").onclick = () => m.close();
       content.querySelectorAll(".pick").forEach((b) => b.onclick = () => { m.close(); act({ type: "use", booster: "bachaquero", target: b.dataset.u }); });
       return;
@@ -1330,13 +1326,14 @@ export function gameScreen(code) {
   }
   function cancelPick() { pickMode = null; el.querySelector(".pick-hint")?.remove(); }
 
-  function showTransactionFailed() {
-    const content = h(`<div class="transaction-failed-content"><span class="transaction-failed-mark">!</span><b>TRANSACCIÓN FALLIDA</b><small>Saldo Insuficiente</small></div>`);
-    const m = modal(content, { closable: false, cls: "transaction-failed-modal" });
-    setTimeout(() => m.close(), 1850);
-    return m;
+  // ---------- transacción fallida (saldo insuficiente): no se ejecuta nada ----------
+  function failTx() {
+    el.querySelector(".tx-fail")?.remove();
+    const f = h(`<div class="tx-fail" role="alert"><div class="tx-card"><div class="tx-ico">✕</div><div class="tx-main">TRANSACCIÓN FALLIDA</div><div class="tx-sub">Saldo Insuficiente</div></div></div>`);
+    el.appendChild(f); vibrate([40, 60, 40]); try { (sfx.wrong || sfx.zap).call(sfx); } catch {}
+    const close = () => { f.classList.add("out"); setTimeout(() => f.remove(), 260); };
+    f.onclick = close; setTimeout(close, 1900);
   }
-
   let shopModal = null, shopKey = null;
   function closeShop() { if (shopModal) { shopModal.close(); shopModal = null; shopKey = null; } }
   function openShop(s) {
@@ -1346,12 +1343,12 @@ export function gameScreen(code) {
     const me = s.players[myUid];
     const content = h(`<div class="col gap" style="width:min(88vw,640px)"><div class="m-title"><span class="e">${SHOP_ICON}</span> ARMERÍA</div>
       <div class="small muted" style="text-align:center">Tienes <b style="color:#ffd23d">${me.money}$</b> · Los boosters se usan en tu turno antes de tirar</div>
-      <div class="shop-grid">${BOOSTER_KEYS.map((k) => { const b = BOOSTERS[k]; return `<button class="shop-item ${me.money >= b.price ? "" : "no"}" data-b="${k}"><span class="e">${b.icon}</span><b>${b.name}</b><span>${b.desc}</span><div class="price">${b.price}$</div></button>`; }).join("")}</div>
+      <div class="shop-grid">${BOOSTER_KEYS.map((k) => { const b = BOOSTERS[k]; return `<button class="shop-item ${me.money >= b.price ? "" : "no"}" data-b="${k}"><span class="bi">${boosterIcon(k, 52)}</span><b>${b.name}</b><span>${b.desc}</span><div class="price">${b.price}$</div></button>`; }).join("")}</div>
       <button class="btn" id="done">LISTO</button><div class="timer"><div class="tbar" style="width:100%"></div></div></div>`);
-    shopModal = modal(content, { closable: false });
+    shopModal = modal(content, { closable: false, cls: "gc gc-shop" });
     content.querySelectorAll(".shop-item").forEach((b) => b.onclick = () => {
       const k = b.dataset.b;
-      if (me.money < BOOSTERS[k].price) return showTransactionFailed();
+      if (me.money < BOOSTERS[k].price) return failTx();
       act({ type: "buy", booster: k });
     });
     content.querySelector("#done").onclick = () => { closeShop(); act({ type: "shopDone" }); };
@@ -1370,7 +1367,7 @@ export function gameScreen(code) {
     const info = (u) => { const p = s.players[u]; if (kind !== "loot") return `casilla ${p.pos}`; if (s.pending.loot === "booster") return BOOSTER_KEYS.filter((k) => p.boosters[k] > 0 && k !== "espejo").map((k) => BOOSTERS[k].icon).join(" "); if (s.pending.loot === "puntos") return `🪙 ${p.points} pts`; return `💰 ${p.money}$`; };
     const title = kind === "loot" ? `<span class="e">🦝</span> ¡SAQUEO! ${L.name}` : kind === "pointsPick" ? "¡3 puntos! ¿Quién saca la tarjeta?" : (s.pending.card === 3 ? "¿Con quién cambias de lugar?" : "¿Con quién cambias boosters?");
     const content = h(`<div class="col gap ${kind === "loot" ? "loot-box" : ""}"><div class="m-title">${title}</div><div class="pick-list">${list.map((u) => `<button class="pick" data-u="${u}">${pawnIcon(s.players[u].pawn, 46, 60)}${esc(s.players[u].name)}${isMe(u) ? " (tú)" : ""}<span class="small muted">${info(u)}</span></button>`).join("")}</div><div class="timer"><div class="tbar" style="width:100%"></div></div></div>`);
-    pickModal = modal(content, { closable: false });
+    pickModal = modal(content, { closable: false, cls: `gc gc-pick gc-${kind}` });
     content.querySelectorAll(".pick").forEach((b) => b.onclick = () => { closePick(); act({ type: kind, target: b.dataset.u }); });
   }
 
@@ -1382,12 +1379,12 @@ export function gameScreen(code) {
     closeQuestion();
     qShownFor = q.id + s.seq;
     const mine = q.asker === myUid;
-    const content = h(`<div class="qbox"><div class="m-title"><span class="e">❓</span> PREGUNTA ${mine ? "PARA TI" : "PARA " + esc(name(s, q.asker)).toUpperCase()}</div>
+    const content = h(`<div class="qbox"><div class="q-head"><div class="gc-med sm"><span class="e">❓</span></div><div class="m-title">PREGUNTA ${mine ? "PARA TI" : "PARA " + esc(name(s, q.asker)).toUpperCase()}</div></div>
       <div class="qtext">${esc(q.text)}</div>
-      <div class="qopts">${q.options.map((o, i) => `<button class="qopt" data-i="${i}">${esc(o)}</button>`).join("")}</div>
+      <div class="qopts">${q.options.map((o, i) => `<button class="qopt" data-i="${i}" style="--d:${i * 60}ms"><i>${"ABCD"[i] || i + 1}</i><span>${esc(o)}</span></button>`).join("")}</div>
       <div class="timer"><div class="tbar" style="width:100%"></div></div>
       ${mine ? "" : `<div class="small muted" style="text-align:center;margin-top:6px">Solo ${esc(name(s, q.asker))} puede responder</div>`}</div>`);
-    qModal = modal(content, { closable: false });
+    qModal = modal(content, { closable: false, cls: "gc gc-q" });
     qAnswer = mine ? answer : null;
     if (mine) content.querySelectorAll(".qopt").forEach((b) => b.onclick = () => answer(+b.dataset.i));
     function answer(i) {
@@ -1411,18 +1408,19 @@ export function gameScreen(code) {
 
   // ---------- acciones ----------
   let acting = false;
-  async function act(action, asUid = myUid) {
-    if (acting || busy || !latest) return;
+  async function act(action, asUid = myUid, quiet = false, tries = 0) {
+    if (acting || busy || !latest) {
+      // pausar/reanudar el tiempo no se puede perder: se reintenta en cuanto se pueda
+      if (quiet && tries < 25) setTimeout(() => act(action, asUid, quiet, tries + 1), 250);
+      return;
+    }
     acting = true;
     try {
       const next = applyAction(latest, asUid, action, Math.random, () => nextQuestion());
       const ok = await backend.pushState(code, latest.seq, next);
-      if (!ok) toast("Hubo un cambio en la partida, intenta de nuevo");
+      if (!ok) { if (quiet && tries < 25) { acting = false; setTimeout(() => act(action, asUid, quiet, tries + 1), 250); return; } toast("Hubo un cambio en la partida, intenta de nuevo"); }
       else enqueue(norm(JSON.parse(JSON.stringify(next))));
-    } catch (e) {
-      if (/No te alcanza el dinero|No tienes tanto dinero/i.test(e.message || "")) showTransactionFailed();
-      else toast(e.message);
-    }
+    } catch (e) { if (e.message === "SALDO_INSUFICIENTE") failTx(); else if (!quiet) toast(e.message); }
     acting = false;
   }
 
@@ -1498,13 +1496,13 @@ export function gameScreen(code) {
     const champs = tour && tour.done ? Object.entries(tour.wins).filter(([, w]) => w === Math.max(...Object.values(tour.wins))).map(([u]) => u) : [];
     const title = tour && tour.done ? (champs.includes(myUid) ? "¡ERES EL CAMPEÓN!" : `Campeón: ${esc(champs.map(names).join(" y "))}`) : won ? "¡GANASTE!" : `¡Ganó ${esc(name(s, s.winner))}!`;
     const nextLbl = tour && !tour.done ? `SIGUIENTE PARTIDA (${tour.n + 1}/${tour.total})` : tour ? "NUEVO TORNEO" : "REVANCHA";
-    const content = h(`<div class="col gap" style="align-items:center;min-width:min(84vw,${tour ? 640 : 460}px)"><div class="m-title"><span class="e">${tour && tour.done ? "👑" : "🏆"}</span> ${title}</div>
+    const content = h(`<div class="col gap" style="align-items:center;min-width:min(84vw,${tour ? 640 : 460}px)"><div class="gc-med big"><span class="e">${tour && tour.done ? "👑" : won ? "🏆" : "🥥"}</span></div><div class="m-title">${title}</div>
       <div class="end-grid ${tour ? "two" : ""}"><div class="col" style="gap:4px;width:100%">${ranking.map((u, i) => `<div class="prow ${u === s.winner ? "on" : ""}" style="font-size:12px;padding:3px 8px"><b style="width:18px;text-align:center">${i + 1}</b>${pawnIcon(s.players[u].pawn, 22, 29)}<b class="grow">${esc(s.players[u].name)}</b><span>${s.players[u].pos >= FINISH ? "META" : "casilla " + s.players[u].pos}</span></div>`).join("")}</div>
       ${tourHtml}</div>
       ${me ? `<div class="small muted">+${20 + (won ? 100 : 0) + (me.earned || 0) * 5} XP · +${coins} 🪙</div>` : ""}
       <div class="row gap">${isHost ? `<button class="btn gold" id="again"><span class="e">🔁</span> ${nextLbl}</button>` : `<div class="small muted">${tour && !tour.done ? "Esperando la siguiente partida…" : "El anfitrión puede pedir revancha"}</div>`}
       <button class="btn ghost" id="menu">MENÚ</button></div></div>`);
-    const m = modal(content, { closable: false });
+    const m = modal(content, { closable: false, cls: `gc gc-end ${won || champs.includes(myUid) ? "win" : "lose"}` });
     content.querySelector("#menu").onclick = () => { m.close(); leaveGame(true); };
     const again = content.querySelector("#again");
     if (again) again.onclick = async () => {
@@ -1578,15 +1576,44 @@ export function gameScreen(code) {
     return wait;
   }
   // ---------- tiempo de turno ----------
-  const LIMIT = 12, QLIMIT = 10;
+  const LIMIT = 12, QLIMIT = 10, PAUSE_MAX = 120;
   let stamp = { seq: -1, t: performance.now() }, autoFired = -1, lastTick = -1;
-  function stampPhase(st) { if (stamp.seq !== st.seq) stamp = { seq: st.seq, t: performance.now() }; }
+  // al reanudar después del inventario se sigue desde el segundo exacto en que se pausó
+  function stampPhase(st) { if (stamp.seq !== st.seq) stamp = { seq: st.seq, t: performance.now() - (st.resumeLeft != null && st.phase === "roll" ? (LIMIT - st.resumeLeft) * 1000 : 0) }; }
+  let localPause = null, remotePause = null;   // localPause: mi inventario abierto; remotePause: el de otro jugador
+  const leftNow = (st) => (st.phase === "question" ? QLIMIT : LIMIT) - (performance.now() - stamp.t) / 1000;
+  function pauseTurn() {
+    const st = shown;
+    if (!st || st.status !== "playing" || st.turnUid !== myUid || st.phase !== "roll" || busy || localPause) return;
+    const left = Math.max(1, Math.min(LIMIT, leftNow(st)));
+    localPause = { left, at: performance.now(), turn: st.turnUid + ":" + st.round };
+    act({ type: "pause", left: Math.ceil(left * 10) / 10 }, myUid, true);
+  }
+  function resumeTurn() {
+    if (!localPause) return;
+    const lp = localPause; localPause = null;
+    const st = shown;
+    stamp.t = performance.now() - (LIMIT - lp.left) * 1000;
+    if (st && st.status === "playing" && st.turnUid === myUid && st.phase === "roll") act({ type: "resume", left: Math.ceil(lp.left * 10) / 10 }, myUid, true);
+  }
   const timerIv = setInterval(() => {
     const st = shown;
     if (!st || st.status !== "playing") return;
-    if (trayOpen && st.turnUid === myUid) return;
     if (busy || acting || !boardReady || waitingOthers(st)) { stamp.t = performance.now(); return; }
     const limit = st.phase === "question" ? QLIMIT : LIMIT;
+    // pausa por inventario: el tiempo no corre (con tope de seguridad para que nunca quede congelado)
+    if (localPause && (st.turnUid !== myUid || st.phase !== "roll" || localPause.turn !== st.turnUid + ":" + st.round)) localPause = null;
+    if (localPause && performance.now() - localPause.at > PAUSE_MAX * 1000) { trayOpen = false; renderTray(st); resumeTurn(); }
+    const rp_ = st.pause && st.pause.uid === st.turnUid && st.pause.uid !== myUid ? st.pause : null;
+    if (rp_ && (!remotePause || remotePause.seq !== st.seq)) remotePause = { seq: st.seq, at: performance.now() };
+    if (!rp_) remotePause = null;
+    const frozen = localPause ? localPause.left : rp_ && performance.now() - remotePause.at < PAUSE_MAX * 1000 ? rp_.left : null;
+    if (frozen != null) {
+      stamp.t = performance.now() - (limit - frozen) * 1000;
+      const tt0 = el.querySelector("#tpTimer"); if (tt0) { tt0.textContent = "⏸"; tt0.classList.remove("hot"); }
+      el.querySelector("#ringFg").style.strokeDashoffset = String(289 * (1 - frozen / limit));
+      return;
+    }
     const left = limit - (performance.now() - stamp.t) / 1000;
     const secs = Math.max(0, Math.ceil(left));
     const tt = el.querySelector("#tpTimer");

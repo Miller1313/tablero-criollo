@@ -2,6 +2,7 @@
 import { h, modal } from "../ui.js";
 import { PHOTO_CREDITS } from "./common.js";
 import { BOOSTERS, BOOSTER_KEYS, CARDS, LOOTS, SHOP_ICON } from "../data/board.js";
+import { boosterIcon } from "../render/boosterArt.js";
 
 const SEC = [
   ["🎯", "Objetivo", "Llega primero a la casilla 155 (LLEGADA). Tienes que sacar el número <b>exacto</b>: si te pasas, no te mueves."],
@@ -30,7 +31,7 @@ export function showManual() {
     <div class="man-body">
       ${SEC.map(([i, t, d]) => `<div class="man-row"><span class="e">${i}</span><div><b>${t}</b><p>${d}</p></div></div>`).join("")}
       <div class="man-h">BOOSTERS</div>
-      ${BOOSTER_KEYS.map((k) => `<div class="man-row"><span class="e">${BOOSTERS[k].icon}</span><div><b>${BOOSTERS[k].name} · ${BOOSTERS[k].price}$</b><p>${BOOSTERS[k].desc}</p></div></div>`).join("")}
+      ${BOOSTER_KEYS.map((k) => `<div class="man-row"><span class="bi">${boosterIcon(k, 40)}</span><div><b>${BOOSTERS[k].name} · ${BOOSTERS[k].price}$</b><p>${BOOSTERS[k].desc}</p></div></div>`).join("")}
       <div class="man-h">TARJETAS</div>
       <div class="man-cards">${CARDS.map((c) => `<div><span class="e">${c.icon}</span> ${c.text}</div>`).join("")}</div>
       <div class="man-h">TIEMPO DE SAQUEO</div>
