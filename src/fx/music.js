@@ -9,6 +9,7 @@ const SONGS = {
   selva: { scale: [60, 62, 64, 67, 69, 72, 74], step: 0.28, wave: "triangle", bass: [48, 48, 55, 53], perc: true },
   llanos: { scale: [62, 64, 66, 67, 69, 71, 74], step: 0.22, wave: "triangle", bass: [50, 57, 50, 57], perc: true, harp: true },
   playa: { scale: [65, 67, 69, 72, 74, 77, 79], step: 0.3, wave: "sine", bass: [53, 53, 48, 50], perc: true },
+  get coro() { return this.medanos; },
   medanos: { scale: [62, 63, 66, 67, 69, 70, 74], step: 0.34, wave: "sawtooth", bass: [50, 50, 51, 50], perc: false },
   andes: { scale: [57, 60, 62, 64, 67, 69, 72], step: 0.36, wave: "sine", bass: [45, 52, 50, 48], perc: false, flute: true },
   delta: { scale: [55, 58, 60, 62, 65, 67, 70], step: 0.3, wave: "triangle", bass: [43, 43, 46, 48], perc: true },
