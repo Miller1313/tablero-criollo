@@ -34,7 +34,7 @@ function hit(c, t, vol, freq) {
 
 function schedule() {
   const c = audioCtx(); if (!c || !song) return;
-  const vol = settings.sound && settings.music !== false ? settings.volume * 0.5 : 0;
+  const vol = settings.sound && settings.music !== false ? settings.volume * 0.5 * (settings.musicVol ?? 0.8) : 0;
   gain.gain.setTargetAtTime(vol, c.currentTime, 0.3);
   if (nextT < c.currentTime) nextT = c.currentTime + 0.05;
   while (nextT < c.currentTime + 0.6) {

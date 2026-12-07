@@ -121,8 +121,17 @@ export function rollDice3D(value, { who = "", color = "#e8283a", bonus = 0, skin
     <div class="dice-result"></div>
   </div>`);
   layer.appendChild(wrap);
-  sfx.dice();
+  const special = skin === "dorado" || skin === "electrico";
+  if (special) sfx.diceSkin(skin); else sfx.dice();
   const cube = wrap.querySelector(".dice-cube"), mover = wrap.querySelector(".dice-move");
+  if (special) {   // dado 3D especial (WebGL); si el teléfono no puede, se queda el dado de siempre con sus colores
+    cube.style.visibility = "hidden";
+    const tc = skin === "dorado" ? "#ffd86a" : "#8ff6ff";
+    import("./dice3d.js").then((m) => m.rollSpecial(mover, value, skin, 1500, {
+      onTrail: (x, y) => { if (settings.effects !== false) for (let i = 0; i < 3; i++) add({ x: x + rnd(-14, 14), y: y + rnd(-14, 14), vx: rnd(-1, 1), vy: rnd(-1, 1), color: tc, color2: "rgba(255,255,255,0)", size: rnd(3, 7), life: rnd(350, 650), drag: 0.92 }); },
+      onLand: () => { const rc = mover.getBoundingClientRect(); fx.sparkle(rc.left + rc.width / 2, rc.top + rc.height / 2, 34, tc); fx.ring(rc.left + rc.width / 2, rc.top + rc.height / 2, tc, 16); },
+    })).then((ok) => { if (!ok) cube.style.visibility = ""; }).catch(() => { cube.style.visibility = ""; });
+  }
   const [fx_, fy] = FACE_ROT[value];
   const sx = 360 * (3 + Math.floor(Math.random() * 2)), sy = 360 * (2 + Math.floor(Math.random() * 2));
   const z0 = rnd(-180, 180);
@@ -143,7 +152,7 @@ export function rollDice3D(value, { who = "", color = "#e8283a", bonus = 0, skin
   ], { duration: dur, easing: "ease-out", fill: "forwards" });
   return new Promise((res) => {
     setTimeout(() => {
-      sfx.diceLand();
+      if (special) sfx.diceStop(skin); else sfx.diceLand();
       const r = wrap.querySelector(".dice-result");
       r.innerHTML = `${value}${bonus ? ` <span class="e">🍄</span>+${bonus}` : ""}`;
       r.classList.add("show");

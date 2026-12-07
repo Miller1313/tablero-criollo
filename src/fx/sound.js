@@ -15,15 +15,20 @@ function ac() {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ctx.state === "suspended") ctx.resume();
-  master.gain.value = settings.sound ? settings.volume : 0;
+  master.gain.value = settings.sound ? settings.volume * (settings.sfxVol ?? 1) : 0;
   return ctx;
 }
+// límite de sonidos simultáneos: en teléfonos modestos demasiadas voces a la vez crujen y gastan batería
+let voices = 0;
+const MAXV = 36;
+const busy = () => voices >= MAXV;
+const track = (node) => { voices++; node.onended = () => { voices--; }; };
 
 export function unlockAudio() { ac(); }
 export function audioCtx() { return ac(); }
 
 function tone(freq, t0, dur, { type = "sine", vol = 0.3, slide = 0, attack = 0.005 } = {}) {
-  const c = ac(); if (!c) return;
+  const c = ac(); if (!c || busy()) return;
   const o = c.createOscillator(), g = c.createGain();
   o.type = type;
   o.frequency.setValueAtTime(freq, c.currentTime + t0);
@@ -31,12 +36,12 @@ function tone(freq, t0, dur, { type = "sine", vol = 0.3, slide = 0, attack = 0.0
   g.gain.setValueAtTime(0.0001, c.currentTime + t0);
   g.gain.exponentialRampToValueAtTime(vol, c.currentTime + t0 + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur);
-  o.connect(g); g.connect(master);
+  o.connect(g); g.connect(master); track(o);
   o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + 0.05);
 }
 
 function noise(t0, dur, { vol = 0.3, freq = 2000, q = 1, type = "bandpass", sweep = 0 } = {}) {
-  const c = ac(); if (!c) return;
+  const c = ac(); if (!c || busy()) return;
   const s = c.createBufferSource(); s.buffer = noiseBuf;
   const f = c.createBiquadFilter(); f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(freq, c.currentTime + t0);
@@ -44,8 +49,52 @@ function noise(t0, dur, { vol = 0.3, freq = 2000, q = 1, type = "bandpass", swee
   const g = c.createGain();
   g.gain.setValueAtTime(vol, c.currentTime + t0);
   g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur);
-  s.connect(f); f.connect(g); g.connect(master);
+  s.connect(f); f.connect(g); g.connect(master); track(s);
   s.start(c.currentTime + t0, Math.random()); s.stop(c.currentTime + t0 + dur + 0.05);
+}
+
+// ---------- voz sintetizada (formantes): risas, llanto, quejas… sin archivos de audio de terceros ----------
+// Cada sílaba es una fuente glotal (diente de sierra + aire) filtrada por 3 formantes de la vocal.
+const VOW = { a: [800, 1200, 2500], e: [500, 1900, 2600], i: [320, 2300, 3000], o: [500, 900, 2400], u: [350, 700, 2300], ay: [700, 1600, 2600] };
+function syl(t0, dur, { f0 = 220, f1 = null, vow = "a", vol = 0.22, breath = 0.25, vib = 0, hold = 0.6 } = {}) {
+  const c = ac(); if (!c || busy()) return;
+  const T = c.currentTime + t0, F = VOW[vow] || VOW.a;
+  const src = c.createOscillator(); src.type = "sawtooth";
+  src.frequency.setValueAtTime(f0, T);
+  if (f1) src.frequency.exponentialRampToValueAtTime(Math.max(60, f1), T + dur);
+  if (vib) { const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 6; lg.gain.value = vib; lfo.connect(lg); lg.connect(src.frequency); lfo.start(T); lfo.stop(T + dur + 0.05); }
+  const env = c.createGain(); env.gain.setValueAtTime(0.0001, T); env.gain.exponentialRampToValueAtTime(vol, T + 0.025);
+  env.gain.setValueAtTime(vol, T + dur * hold); env.gain.exponentialRampToValueAtTime(0.0001, T + dur);
+  const mix = c.createGain(); mix.gain.value = 1;
+  src.connect(mix);
+  if (breath) { const n = c.createBufferSource(); n.buffer = noiseBuf; const ng = c.createGain(); ng.gain.value = breath; n.connect(ng); ng.connect(mix); n.start(T, Math.random()); n.stop(T + dur + 0.05); }
+  F.forEach((fr, i) => { const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = fr * (f0 > 260 ? 1.12 : 1); bp.Q.value = 9 - i * 2; const g = c.createGain(); g.gain.value = [1, 0.6, 0.25][i]; mix.connect(bp); bp.connect(g); g.connect(env); });
+  env.connect(master); track(src);
+  src.start(T); src.stop(T + dur + 0.05);
+}
+// archivos de audio opcionales: si algún día se agregan grabaciones propias en public/sfx/<nombre>.ogg
+// basta con listarlas aquí y se usan en lugar del sonido sintetizado.
+const FILES = {};
+const bufs = {};
+function file(name) {
+  if (!FILES[name]) return false;
+  const c = ac(); if (!c) return false;
+  if (bufs[name]) { const s = c.createBufferSource(); s.buffer = bufs[name]; s.connect(master); s.start(); return true; }
+  fetch(`sfx/${FILES[name]}`).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)).then((d) => { bufs[name] = d; }).catch(() => { delete FILES[name]; });
+  return false;
+}
+// golpes realistas de dado: rebotes que se acortan (física de caída), cuerpo del dado y la mesa, y el rodar final
+function diceHits({ metal = 0, elec = 0, dur = 1.5 } = {}) {
+  let t = 0, gap = 0.2, v = 0.5;
+  for (let i = 0; i < 6 && t < dur * 0.55; i++) {                   // rebotes
+    noise(t, 0.045, { vol: v, freq: 1400 + Math.random() * 1400, q: 2.5 });
+    noise(t, 0.09, { vol: v * 0.7, freq: 260 + Math.random() * 80, q: 4 });          // golpe sordo de la mesa
+    tone(180 + Math.random() * 60, t, 0.06, { vol: v * 0.25 });
+    if (metal) [2.76, 5.4, 8.9].forEach((m, k) => tone(900 * m * (0.97 + Math.random() * 0.06), t, 0.5 - k * 0.12, { vol: 0.025 * metal * v * 2 }));
+    if (elec) { tone(70, t, 0.12, { type: "sawtooth", vol: 0.05 * elec }); noise(t, 0.08, { vol: 0.12 * elec, freq: 5000 + Math.random() * 3000, q: 6 }); }
+    t += gap; gap *= 0.62; v *= 0.72;
+  }
+  for (let i = 0; i < 9; i++) { noise(t, 0.03, { vol: 0.12 - i * 0.011, freq: 1800 + Math.random() * 1200, q: 3 }); t += 0.05 + i * 0.012; } // rodando sobre las aristas
 }
 
 export const sfx = {
@@ -60,14 +109,14 @@ export const sfx = {
   },
   emo(e) {
     switch (e) {
-      case "😂": case "🤣": for (let i = 0; i < 6; i++) { tone(520 - i * 18, i * 0.13, 0.09, { type: "triangle", vol: 0.16, slide: 0.8 }); noise(i * 0.13, 0.05, { vol: 0.08, freq: 1500, q: 2 }); } break;
-      case "😡": tone(90, 0, 0.6, { type: "sawtooth", vol: 0.18, slide: 1.3 }); noise(0, 0.6, { vol: 0.15, freq: 300, q: 1 }); break;
-      case "😱": tone(500, 0, 0.7, { type: "sawtooth", vol: 0.08, slide: 2.6 }); noise(0, 0.7, { vol: 0.15, freq: 2500, q: 1, sweep: 2 }); break;
+      case "😂": case "🤣": this.voice("risa"); break;
+      case "😡": this.voice("molesto"); break;
+      case "😱": this.voice("sorpresa"); break;
       case "😎": tone(392, 0, 0.25, { type: "triangle", vol: 0.12 }); tone(494, 0.12, 0.25, { type: "triangle", vol: 0.12 }); tone(587, 0.24, 0.45, { type: "triangle", vol: 0.12 }); break;
       case "🥥": tone(180, 0, 0.12, { vol: 0.35, slide: 0.5 }); noise(0, 0.08, { vol: 0.35, freq: 900, q: 1 }); tone(1200, 0.12, 0.25, { type: "sine", vol: 0.08, slide: 1.5 }); break;
       case "🔥": noise(0, 0.8, { vol: 0.25, freq: 600, q: 0.8, sweep: 3 }); for (let i = 0; i < 6; i++) noise(0.1 + i * 0.1, 0.02, { vol: 0.25, freq: 3000, q: 3 }); break;
-      case "👏": for (let i = 0; i < 6; i++) noise(i * 0.14 + Math.random() * 0.03, 0.05, { vol: 0.45, freq: 1800, q: 1.2 }); break;
-      case "😭": for (let i = 0; i < 3; i++) tone(700 - i * 60, i * 0.35, 0.32, { type: "sine", vol: 0.12, slide: 0.6 }); break;
+      case "👏": this.voice("celebra"); break;
+      case "😭": this.voice("llanto"); break;
       case "💩": tone(70, 0, 0.5, { type: "sawtooth", vol: 0.2, slide: 0.8 }); noise(0, 0.5, { vol: 0.15, freq: 180, q: 3 }); break;
       case "🙏": [784, 988, 1175].forEach((f, i) => tone(f, i * 0.1, 0.8, { type: "sine", vol: 0.08 })); break;
       case "😴": noise(0, 0.9, { vol: 0.15, freq: 250, q: 1, sweep: 0.6 }); noise(1.0, 0.8, { vol: 0.12, freq: 400, q: 1, sweep: 1.5 }); break;
@@ -76,15 +125,7 @@ export const sfx = {
   },
   pop() { tone(520, 0, 0.08, { type: "sine", vol: 0.2, slide: 1.8 }); tone(900, 0.06, 0.08, { type: "triangle", vol: 0.12 }); },
   click() { tone(660, 0, 0.06, { type: "triangle", vol: 0.15 }); },
-  dice() {
-    // golpes de dado rodando sobre la mesa, cada vez más espaciados
-    let t = 0;
-    for (let i = 0; i < 14; i++) {
-      noise(t, 0.05, { vol: 0.35 - i * 0.018, freq: 1800 + Math.random() * 1600, q: 3 });
-      tone(180 + Math.random() * 120, t, 0.04, { type: "square", vol: 0.05 });
-      t += 0.045 + i * 0.012;
-    }
-  },
+  dice() { if (file("dice")) return; diceHits(); },     // dado: rebotes, golpes contra el tablero, rodar y detenerse
   diceLand() { noise(0, 0.12, { vol: 0.4, freq: 900, q: 2 }); tone(140, 0, 0.12, { vol: 0.25 }); },
   step(i = 0) { tone(520 + (i % 6) * 40, 0, 0.07, { type: "triangle", vol: 0.12 }); noise(0, 0.04, { vol: 0.08, freq: 3000 }); },
   coin() { tone(988, 0, 0.09, { type: "square", vol: 0.1 }); tone(1319, 0.08, 0.25, { type: "square", vol: 0.1 }); },
@@ -137,6 +178,53 @@ export const sfx = {
   },
   wind() { noise(0, 3, { vol: 0.4, freq: 300, q: 1.5, sweep: 4 }); noise(0.8, 2.2, { vol: 0.3, freq: 900, q: 2, sweep: 0.4 }); },
   join() { tone(660, 0, 0.1, { type: "triangle", vol: 0.12 }); tone(990, 0.08, 0.15, { type: "triangle", vol: 0.12 }); },
+  // ---------- biblioteca ampliada ----------
+  diceSkin(skin) { if (file("dice-" + skin)) return; diceHits({ metal: skin === "dorado" ? 1 : 0, elec: skin === "electrico" ? 1 : 0 }); if (skin === "electrico") { noise(0, 0.35, { vol: 0.16, freq: 3000, q: 1.5, sweep: 0.4 }); tone(55, 0, 0.4, { type: "sawtooth", vol: 0.05 }); } if (skin === "dorado") tone(2600, 0, 0.6, { vol: 0.03, slide: 1.2 }); },
+  diceStop(skin) { noise(0, 0.08, { vol: 0.28, freq: 700, q: 2 }); tone(150, 0, 0.1, { vol: 0.18 }); if (skin === "dorado") [1, 2.76, 5.4].forEach((m, i) => tone(1320 * m, 0.02, 1.1 - i * 0.25, { vol: 0.05 / (i + 1) })); if (skin === "electrico") { tone(1400, 0, 0.25, { type: "sawtooth", vol: 0.06, slide: 0.25 }); for (let i = 0; i < 5; i++) noise(i * 0.04, 0.03, { vol: 0.2, freq: 6000, q: 5 }); } },
+  hop() { noise(0, 0.04, { vol: 0.05, freq: 900, q: 2 }); },                                            // la ficha despega
+  land() { noise(0, 0.06, { vol: 0.16, freq: 420, q: 2.2 }); tone(210, 0, 0.07, { vol: 0.08, slide: 0.7 }); }, // apoya en la casilla
+  bag() { noise(0, 0.18, { vol: 0.12, freq: 1800, q: 0.8, sweep: 0.5 }); noise(0.12, 0.12, { vol: 0.09, freq: 900, q: 1.2 }); tone(330, 0.1, 0.08, { type: "triangle", vol: 0.05 }); },
+  select() { tone(880, 0, 0.05, { type: "triangle", vol: 0.1 }); tone(1320, 0.04, 0.07, { type: "sine", vol: 0.06 }); },
+  reward() { [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.06, 0.3, { type: "sine", vol: 0.08 })); noise(0, 0.3, { vol: 0.05, freq: 8000, q: 3 }); },
+  // activación propia de cada booster
+  booster(k) {
+    if (file("b-" + k)) return;
+    switch (k) {
+      case "banana": noise(0, 0.12, { vol: 0.15, freq: 1200, q: 1.5 }); tone(500, 0.05, 0.2, { vol: 0.07, slide: 1.6 }); break;
+      case "hongo": this.mushroom(); break;
+      case "escudo": this.shield(); break;
+      case "estrella": this.star(); break;
+      case "coquito": noise(0, 0.25, { vol: 0.2, freq: 500, q: 1.2, sweep: 2 }); tone(260, 0, 0.18, { vol: 0.1, slide: 1.5 }); break;
+      case "cocoDir": this.fuse(); break;
+      case "proyectil": for (let i = 0; i < 3; i++) noise(i * 0.09, 0.12, { vol: 0.18, freq: 900, q: 2, sweep: 3 }); break;
+      case "resortera": tone(120, 0, 0.25, { type: "triangle", vol: 0.12, slide: 3 }); noise(0.2, 0.25, { vol: 0.25, freq: 2000, q: 1, sweep: 0.3 }); break;
+      case "iman": tone(60, 0, 0.7, { type: "sawtooth", vol: 0.06 }); tone(61.5, 0, 0.7, { type: "sawtooth", vol: 0.06 }); noise(0, 0.6, { vol: 0.06, freq: 1200, q: 6 }); break;
+      case "trampa": for (let i = 0; i < 12; i++) noise(i * 0.05, 0.05, { vol: 0.08, freq: 5000 + Math.random() * 2000, q: 2 }); break;
+      case "turbo": noise(0, 0.3, { vol: 0.15, freq: 900, q: 4, sweep: 0.5 }); for (let i = 0; i < 3; i++) tone(300 + i * 40, 0.25 + i * 0.12, 0.08, { vol: 0.08 }); tone(200, 0.65, 0.5, { type: "sawtooth", vol: 0.05, slide: 4 }); break;
+      case "bachaquero": for (let i = 0; i < 10; i++) noise(i * 0.045, 0.02, { vol: 0.12, freq: 3500, q: 6 }); break;
+      case "espejo": [1, 1.5, 2].forEach((m, i) => tone(1046 * m, i * 0.06, 0.9, { vol: 0.05 })); break;
+      default: this.pop();
+    }
+  },
+  // estela de la ficha (suena al moverse, muy suave)
+  trail(kind) { if (kind === "fuego") { noise(0, 0.22, { vol: 0.07, freq: 500, q: 0.7, sweep: 1.8 }); noise(0.05, 0.05, { vol: 0.05, freq: 2500, q: 3 }); } else if (kind === "electrico") { tone(90, 0, 0.12, { type: "sawtooth", vol: 0.03 }); noise(0, 0.05, { vol: 0.07, freq: 6000, q: 6 }); } },
+  // reacciones con voz (emotes)
+  voice(kind) {
+    if (file("v-" + kind)) return;
+    const r = (a, b) => a + Math.random() * (b - a);
+    switch (kind) {
+      case "risa": for (let i = 0; i < 6; i++) syl(i * 0.16, 0.13, { f0: r(250, 280) - i * 8, f1: r(200, 230) - i * 8, vow: i % 2 ? "a" : "e", vol: 0.2 - i * 0.015, breath: 0.45 }); syl(0.98, 0.35, { f0: 230, f1: 160, vow: "a", vol: 0.12, breath: 0.6 }); break;
+      case "llanto": syl(0, 0.55, { f0: 420, f1: 330, vow: "u", vol: 0.14, vib: 18 }); syl(0.62, 0.7, { f0: 450, f1: 300, vow: "a", vol: 0.15, vib: 22 }); syl(1.4, 0.3, { f0: 380, f1: 300, vow: "u", vol: 0.08, breath: 0.6 }); break;
+      case "molesto": syl(0, 0.35, { f0: 120, f1: 105, vow: "u", vol: 0.18, breath: 0.5, vib: 10 }); syl(0.38, 0.28, { f0: 150, f1: 115, vow: "a", vol: 0.2, breath: 0.4 }); noise(0.05, 0.6, { vol: 0.05, freq: 180, q: 2 }); break;
+      case "sorpresa": syl(0, 0.42, { f0: 210, f1: 330, vow: "o", vol: 0.2, hold: 0.4, breath: 0.3 }); break;
+      case "celebra": syl(0, 0.18, { f0: 240, f1: 280, vow: "e", vol: 0.18 }); syl(0.17, 0.4, { f0: 300, f1: 240, vow: "ay", vol: 0.2 }); for (let i = 0; i < 6; i++) noise(0.35 + i * 0.12 + Math.random() * 0.03, 0.05, { vol: 0.3, freq: 1800, q: 1.2 }); break;
+      case "dolor": syl(0, 0.32, { f0: 330, f1: 210, vow: "ay", vol: 0.22, hold: 0.3, breath: 0.35 }); break;
+      case "enfado": syl(0, 0.24, { f0: 140, f1: 120, vow: "a", vol: 0.2, breath: 0.55 }); syl(0.26, 0.4, { f0: 125, f1: 95, vow: "o", vol: 0.18, breath: 0.6, vib: 12 }); noise(0.1, 0.5, { vol: 0.06, freq: 2000, q: 2, sweep: 2 }); break;
+    }
+  },
+  // efectos sociales
+  fireworks() { if (file("fuegos")) return; for (let k = 0; k < 3; k++) { const t = k * 0.35; tone(900, t, 0.9, { vol: 0.05, slide: 2.4, attack: 0.1 }); noise(t, 0.9, { vol: 0.06, freq: 3000, q: 4, sweep: 1.8 }); noise(t + 0.95, 0.9, { vol: 0.45, freq: 900, q: 0.5, type: "lowpass", sweep: 0.2 }); tone(70, t + 0.95, 0.5, { vol: 0.25, slide: 0.5 }); for (let i = 0; i < 10; i++) noise(t + 1.1 + Math.random() * 0.8, 0.03, { vol: 0.12, freq: 4000 + Math.random() * 4000, q: 4 }); } },
+  cocoRain() { if (file("cocos")) return; for (let i = 0; i < 6; i++) { const t = 0.35 + i * 0.17 + Math.random() * 0.08; tone(170 + Math.random() * 50, t, 0.12, { vol: 0.25, slide: 0.55 }); noise(t, 0.07, { vol: 0.25, freq: 800, q: 1.2 }); tone(700 + i * 50, t + 0.02, 0.18, { type: "sine", vol: 0.05, slide: 1.6 }); } this.voice("sorpresa"); },
 };
 
 export function vibrate(ms) {

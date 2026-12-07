@@ -60,6 +60,7 @@ function bird() {
 }
 
 export const ambient = {
+  level() { if (ctx && running) master.gain.setTargetAtTime(0.32 * settings.volume * (settings.musicVol ?? 0.8), ctx.currentTime, 0.2); },
   start() {
     if (!settings.ambient || !settings.sound) return;
     if (!ctx && !make()) return;
@@ -67,7 +68,7 @@ export const ambient = {
     if (running) return;
     running = true;
     master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.linearRampToValueAtTime(0.32 * settings.volume, ctx.currentTime + 1.5);
+    master.gain.linearRampToValueAtTime(0.32 * settings.volume * (settings.musicVol ?? 0.8), ctx.currentTime + 1.5);
     bird();
   },
   stop() {
