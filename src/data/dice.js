@@ -10,6 +10,9 @@ export const DICE = [
   { id: "coco", n: "Coco", price: 180, face: "#6b3f1d", pip: "#fff6e0" },
   { id: "oro", n: "Oro", price: 250, face: "linear-gradient(135deg,#fff1a8,#e0a91d 55%,#a8730a)", pip: "#5a3a00" },
   { id: "galaxia", n: "Galaxia", price: 300, face: "radial-gradient(circle at 30% 30%,#7b4fff,#1d0a4a 70%)", pip: "#ffffff" },
+  // dados especiales 3D (gratis): modelo WebGL con material propio, estela, destello y sonido propio
+  { id: "dorado", n: "Dado Dorado", price: 0, special: true, face: "linear-gradient(135deg,#fff6c8,#f2c040 45%,#9a6a08)", pip: "#3a2400" },
+  { id: "electrico", n: "Dado Eléctrico", price: 0, special: true, face: "radial-gradient(circle at 35% 30%,#2a3a5a,#0a0e18 70%)", pip: "#5ff0ff" },
 ];
 export const diceById = (id) => DICE.find((d) => d.id === id) || DICE[0];
 // CSS de cada diseño (se inyecta una vez)
