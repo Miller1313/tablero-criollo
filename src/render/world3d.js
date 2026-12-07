@@ -218,6 +218,80 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
     anims.push((t) => { flag.rotation.y = Math.sin(t * 2.4) * 0.35; });
   }
 
+  // ---------------------------------------------------------------- ALCABALAS: garita + barrera + guardia en cada casilla "pierdes dinero"
+  // Todo instanciado (≈11 llamadas de dibujo para las 15 alcabalas). Se colocan en el hueco libre más cercano
+  // a su casilla para no tapar números; la barrera se levanta cuando alguien cae ahí (W3.alcabala(casilla)).
+  const tolls = [];
+  {
+    const taken = [];
+    for (const n of cells) {
+      if (typeOf(n) !== "minus") continue;
+      const [cx, cz] = cellXZ(n); let best = null, bd = -1;
+      for (let a = 0; a < 16; a++) {
+        const ang = (a / 16) * Math.PI * 2;
+        for (const r of [0.66, 0.78]) {
+          const x = cx + Math.cos(ang) * r, z = cz + Math.sin(ang) * r;
+          let d = k.distPath(x, z);
+          if (nearRes(x, z) || taken.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 0.7)) d -= 1;
+          if (z > cz) d += 0.02;                     // por delante se ve mejor desde la cámara
+          if (d > bd) { bd = d; best = [x, z]; }
+        }
+      }
+      taken.push(best);
+      const [x, z] = best, face = Math.atan2(cx - x, cz - z);
+      tolls.push({ n, x, z, y: Math.max(hfn(x, z), -0.05), face, pol: tolls.length % 2 === 0, sc: bd > 0.18 ? 1 : 0.8, t0: -99 });
+    }
+  }
+  const tollArm = [];
+  if (tolls.length) {
+    const L = (t, lx, ly, lz) => { const c = Math.cos(t.face), sn = Math.sin(t.face); return [t.x + (lx * c + lz * sn) * t.sc, t.y + ly * t.sc, t.z + (-lx * sn + lz * c) * t.sc]; };
+    const put = (o, t, lx, ly, lz) => { const [x, y, z] = L(t, lx, ly, lz); o.position.set(x, y, z); o.rotation.y = t.face; o.scale.setScalar(t.sc); };
+    // garita: cuerpo blanco, franja, techo, ventana
+    inst(new THREE.BoxGeometry(0.28, 0.36, 0.26).translate(0, 0.18, 0), std("#f2efe6", { roughness: 0.7 }), tolls, (o, t) => put(o, t, -0.16, 0, 0));
+    inst(new THREE.BoxGeometry(0.29, 0.05, 0.27).translate(0, 0.1, 0), std("#ffffff", { roughness: 0.6 }), tolls, (o, t) => { put(o, t, -0.16, 0, 0); return t.pol ? "#1f3f8f" : "#4d5a2a"; });
+    inst(new THREE.BoxGeometry(0.36, 0.05, 0.34).translate(0, 0.385, 0), std("#ffffff", { roughness: 0.55 }), tolls, (o, t) => { put(o, t, -0.16, 0, 0); return t.pol ? "#13265a" : "#7a1e1e"; });
+    inst(new THREE.PlaneGeometry(0.18, 0.11).translate(0, 0.26, 0.131), new THREE.MeshBasicMaterial({ color: "#9fd8ff", toneMapped: false }), tolls, (o, t) => put(o, t, -0.16, 0, 0), false);
+    // poste de la barrera
+    inst(new THREE.CylinderGeometry(0.03, 0.035, 0.26, 6).translate(0, 0.13, 0), std("#e8e8e8", { roughness: 0.5 }), tolls, (o, t) => put(o, t, 0.04, 0, 0.1));
+    // guardia (policía azul / guardia verde oliva), cuerpo + cabeza + gorra
+    inst(new THREE.CylinderGeometry(0.05, 0.06, 0.2, 7).translate(0, 0.1, 0), std("#ffffff", { roughness: 0.8 }), tolls, (o, t) => { put(o, t, 0.06, 0, -0.1); return t.pol ? "#24479e" : "#56652e"; });
+    inst(new THREE.SphereGeometry(0.048, 8, 6).translate(0, 0.245, 0), std("#c98b5a", { roughness: 0.8 }), tolls, (o, t) => put(o, t, 0.06, 0, -0.1));
+    inst(new THREE.CylinderGeometry(0.052, 0.056, 0.03, 8).translate(0, 0.29, 0), std("#ffffff", { roughness: 0.7 }), tolls, (o, t) => { put(o, t, 0.06, 0, -0.1); return t.pol ? "#0d1b40" : "#7a1e1e"; });
+    // brazo de la barrera a rayas (textura pequeña compartida); se anima solo cuando hay evento
+    const sv = document.createElement("canvas"); sv.width = 64; sv.height = 8; const sg = sv.getContext("2d");
+    for (let i = 0; i < 8; i++) { sg.fillStyle = i % 2 ? "#ffffff" : "#d8261e"; sg.fillRect(i * 8, 0, 8, 8); }
+    const stx = new THREE.CanvasTexture(sv); stx.colorSpace = THREE.SRGBColorSpace;
+    const arm = inst(new THREE.BoxGeometry(0.5, 0.028, 0.028).translate(0.25, 0, 0), new THREE.MeshLambertMaterial({ map: stx }), tolls, (o, t) => putArm(o, t, 0), false);
+    function putArm(o, t, lift) { const [x, y, z] = L(t, 0.04, 0.24, 0.1); o.position.set(x, y, z); o.rotation.set(0, t.face, lift, "YXZ"); o.scale.setScalar(t.sc); }
+    tollArm.push(arm, putArm);
+    // luces de la garita (roja / azul) que parpadean; un solo material por color
+    const lr = new THREE.MeshBasicMaterial({ color: "#ff2a2a", toneMapped: false }), lb = new THREE.MeshBasicMaterial({ color: "#2a6aff", toneMapped: false });
+    const bulb = new THREE.SphereGeometry(0.03, 6, 4);
+    inst(bulb, lr, tolls, (o, t) => put(o, t, -0.24, 0.43, 0), false);
+    inst(bulb, lb, tolls, (o, t) => put(o, t, -0.08, 0.43, 0), false);
+    // letrero "ALCABALA" (una sola textura, sprites con prueba de profundidad)
+    const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const g = cv.getContext("2d");
+    g.fillStyle = "#1a1208"; g.strokeStyle = "#ffd23d"; g.lineWidth = 6; g.beginPath(); g.roundRect ? g.roundRect(3, 3, 250, 58, 14) : g.rect(3, 3, 250, 58); g.fill(); g.stroke();
+    g.font = '36px "Archivo Black",sans-serif'; g.fillStyle = "#fff3dc"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ALCABALA", 128, 35);
+    const stex = new THREE.CanvasTexture(cv); stex.colorSpace = THREE.SRGBColorSpace;
+    const smat = new THREE.SpriteMaterial({ map: stex, toneMapped: false });
+    for (const t of tolls) { const sp = new THREE.Sprite(smat); const [x, y, z] = L(t, -0.16, 0.56, 0); sp.position.set(x, y, z); sp.scale.set(0.5 * t.sc, 0.125 * t.sc, 1); scene.add(sp); }
+    anims.push((tm) => {
+      const on = Math.floor(tm * 2.2) % 2 === 0, hot = tolls.some((t) => tm - t.t0 < 2.4);
+      const k2 = hot ? Math.floor(tm * 8) % 2 === 0 : on;
+      lr.color.set(k2 ? "#ff3a2a" : "#4a0a08"); lb.color.set(k2 ? "#10204a" : "#3a7aff");
+      let moved = false;
+      tolls.forEach((t, i) => {
+        const e = tm - t.t0; if (e < 0 || e > 2.6) { if (t.up) { t.up = 0; putArm(o3, t, 0); o3.updateMatrix(); arm.setMatrixAt(i, o3.matrix); moved = true; } return; }
+        const lift = e < 0.35 ? (e / 0.35) * 1.25 : e < 1.9 ? 1.25 : e < 2.4 ? 1.25 * (1 - (e - 1.9) / 0.5) : 0;
+        t.up = 1; putArm(o3, t, lift); o3.updateMatrix(); arm.setMatrixAt(i, o3.matrix); moved = true;
+      });
+      if (moved) arm.instanceMatrix.needsUpdate = true;
+    });
+  }
+  // levanta la barrera de la alcabala de esa casilla (solo visual)
+  const alcabala = (n) => { const t = tolls.find((q) => q.n === n); if (t) { t.t0 = uTime.value; dirty = true; } return !!t; };
+
   // ---------------------------------------------------------------- calidad: aplicar un nivel sin reconstruir
   const lights = []; scene.traverse((o) => { if (o.isDirectionalLight) lights.push(o); });
   let fpsCap = TIERS[level].fps;
@@ -310,7 +384,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   raf = requestAnimationFrame(frame);
 
   return {
-    canvas, biome: biomeId, ladderArc, sky: biome.sky,
+    canvas, biome: biomeId, ladderArc, sky: biome.sky, alcabala,
     get quality() { return TIERS[level].name; },
     setSize, setView, toLocal, fromLocal, homography,
     render() { if (!lost) { dirty = false; renderer.render(scene, camera); } },

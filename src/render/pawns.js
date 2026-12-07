@@ -58,32 +58,41 @@ export const FIGS = [...OBJ3D,
 export const figById = (id) => FIGS.find((f) => f.id === id);
 export const isFig = (pawn) => !!(pawn && pawn.id && figById(pawn.id));
 
-// fichas 3D (imágenes renderizadas en 3D)
+// ---- Pedestal premium común a todas las piezas (Fase 3) ----
+// Base biselada teñida con el color de la ficha, aro metálico, brillo superior y sombra de contacto.
+// Todo en coordenadas locales 100×130 (base centrada en x=50, y≈118) para no cambiar el tamaño funcional.
+function pedestal(c, rx = 42, top = 114) {
+  const ry = rx * 0.24, h = 8, bot = top + h;
+  return `<ellipse cx="50" cy="${bot + 4}" rx="${rx + 6}" ry="${ry + 3}" fill="url(#pwContact)"/>
+  <path d="M${50 - rx},${top} L${50 - rx},${bot} A${rx},${ry} 0 0 0 ${50 + rx},${bot} L${50 + rx},${top} Z" fill="${c}"/>
+  <path d="M${50 - rx},${top} L${50 - rx},${bot} A${rx},${ry} 0 0 0 ${50 + rx},${bot} L${50 + rx},${top} Z" fill="url(#shadeH)" opacity=".9"/>
+  <ellipse cx="50" cy="${top}" rx="${rx}" ry="${ry}" fill="${c}"/>
+  <ellipse cx="50" cy="${top}" rx="${rx}" ry="${ry}" fill="url(#pwTop)"/>
+  <ellipse cx="50" cy="${top}" rx="${rx - 1.5}" ry="${ry - 1}" fill="none" stroke="url(#pwRim)" stroke-width="3"/>
+  <ellipse cx="50" cy="${top}" rx="${rx * 0.72}" ry="${ry * 0.68}" fill="#000" opacity=".16"/>`;
+}
+// turno activo: haz de luz suave, anillo que gira y pulso (animado por CSS, sin JS por frame)
+function activeFx(cy = 120) {
+  return `<g class="pw-act"><path class="pw-beam" d="M14,${cy} L36,-40 L64,-40 L86,${cy} Z" fill="url(#pwBeam)"/>
+  <ellipse class="pw-pulse" cx="50" cy="${cy}" rx="54" ry="15" fill="#fff2a0" opacity=".55" filter="url(#glow)"/>
+  <ellipse class="pw-spin" cx="50" cy="${cy}" rx="52" ry="14" fill="none" stroke="#ffe36a" stroke-width="4" stroke-dasharray="26 14" stroke-linecap="round"/></g>`;
+}
+const labelSvg = (label, ty = -30) => label ? `<g transform="translate(50 ${ty})"><rect x="${-14 - label.length * 12}" y="-24" width="${28 + label.length * 24}" height="46" rx="23" fill="#14102e" stroke="#ffe36a" stroke-width="3.5"/><rect x="${-10 - label.length * 12}" y="-20" width="${20 + label.length * 24}" height="16" rx="8" fill="#fff" opacity=".12"/><text x="0" y="10" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#fff">${label}</text></g>` : "";
+
+// fichas 3D (imágenes renderizadas en 3D) sobre su pedestal
 function sprite3d(src, x, y, s, opts = {}) {
-  const ring = opts.active
-    ? `<ellipse cx="50" cy="122" rx="56" ry="17" fill="#fff6a0" opacity=".85"/><ellipse cx="50" cy="122" rx="50" ry="14" fill="none" stroke="#fff27a" stroke-width="4"/>`
-    : "";
   return `<g transform="translate(${x - 50 * s} ${y - 128 * s}) scale(${s})">
-  ${ring}<ellipse cx="50" cy="124" rx="40" ry="8" fill="#000" opacity=".35"/>
-  <image href="${src}" x="-2" y="-2" width="104" height="130" preserveAspectRatio="xMidYMax meet"/>
-  ${opts.label ? `<g transform="translate(50 -30)"><rect x="${-14 - opts.label.length * 12}" y="-24" width="${28 + opts.label.length * 24}" height="46" rx="23" fill="#1b1040" stroke="#fff" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#fff">${opts.label}</text></g>` : ""}
+  ${opts.active ? activeFx(121) : ""}${pedestal(opts.c || "#ffd23d", 40, 117)}
+  <image href="${src}" x="-2" y="-6" width="104" height="130" preserveAspectRatio="xMidYMax meet"/>
+  ${labelSvg(opts.label)}
 </g>`;
 }
 function figure(f, x, y, s, opts = {}) {
-  if (f.img) return sprite3d(f.img, x, y, s, opts);
-  const ring = opts.active
-    ? `<ellipse cx="50" cy="122" rx="58" ry="18" fill="#fff6a0" opacity=".9" filter="url(#glow)"/><ellipse cx="50" cy="122" rx="50" ry="14" fill="none" stroke="#fff27a" stroke-width="4"/>`
-    : "";
+  if (f.img) return sprite3d(f.img, x, y, s, { ...opts, c: f.c });
   return `<g transform="translate(${x - 50 * s} ${y - 128 * s}) scale(${s})">
-  ${ring}
-  <ellipse cx="50" cy="128" rx="44" ry="9" fill="#000" opacity=".38"/>
-  <path d="M8,110 C8,100 92,100 92,110 L92,119 C92,130 8,130 8,119 Z" fill="${f.c}"/>
-  <path d="M8,110 C8,100 92,100 92,110 L92,119 C92,130 8,130 8,119 Z" fill="url(#shadeH)"/>
-  <ellipse cx="50" cy="109" rx="42" ry="9.5" fill="${f.c}"/>
-  <ellipse cx="50" cy="109" rx="42" ry="9.5" fill="#fff" opacity=".28"/>
-  <ellipse cx="50" cy="109" rx="30" ry="6" fill="#000" opacity=".25"/>
-  <text x="50" y="104" text-anchor="middle" font-size="88" font-family="Noto Color Emoji">${f.e}</text>
-  ${opts.label ? `<g transform="translate(50 -30)"><rect x="${-14 - opts.label.length * 12}" y="-24" width="${28 + opts.label.length * 24}" height="46" rx="23" fill="#1b1040" stroke="#fff" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#fff">${opts.label}</text></g>` : ""}
+  ${opts.active ? activeFx(118) : ""}${pedestal(f.c, 46, 112)}
+  <text x="50" y="101" text-anchor="middle" font-size="80" font-family="Noto Color Emoji">${f.e}</text>
+  ${labelSvg(opts.label)}
 </g>`;
 }
 
@@ -107,6 +116,10 @@ export const PAWN_DEFS = `
 <radialGradient id="g-gal" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#b061ff"/><stop offset=".45" stop-color="#3b1a8a"/><stop offset="1" stop-color="#0a0424"/></radialGradient>
 <linearGradient id="g-rain" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3b3b"/><stop offset=".2" stop-color="#ff9a1f"/><stop offset=".4" stop-color="#ffe01f"/><stop offset=".6" stop-color="#2fd15a"/><stop offset=".8" stop-color="#2f8cff"/><stop offset="1" stop-color="#8f3bff"/></linearGradient>
 <linearGradient id="g-lava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23d"/><stop offset=".4" stop-color="#ff5a00"/><stop offset=".8" stop-color="#b31200"/><stop offset="1" stop-color="#4a0700"/></linearGradient>
+<linearGradient id="pwRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#d9b25a"/><stop offset=".6" stop-color="#fff1b8"/><stop offset="1" stop-color="#7a5418"/></linearGradient>
+<radialGradient id="pwTop" cx=".38" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></radialGradient>
+<radialGradient id="pwContact" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".7" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<linearGradient id="pwBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff3a0" stop-opacity=".55"/><stop offset=".6" stop-color="#fff3a0" stop-opacity=".12"/><stop offset="1" stop-color="#fff3a0" stop-opacity="0"/></linearGradient>
 <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".45"/></filter>
 <filter id="dropS" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".45"/></filter>
 <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter>
@@ -177,13 +190,11 @@ export const PAWN_SHAPES = `
 let clipSeq = 0;
 function pawnCustom(img, x, y, s, opts = {}) {
   const id = "pc" + (++clipSeq);
-  const ring = opts.active
-    ? `<ellipse cx="50" cy="122" rx="56" ry="17" fill="#fff6a0" opacity=".9" filter="url(#glow)"/><ellipse cx="50" cy="122" rx="48" ry="13" fill="none" stroke="#fff27a" stroke-width="4"/>`
-    : "";
   return `<g transform="translate(${x - 50 * s} ${y - 128 * s}) scale(${s})">
-  ${ring}
+  ${opts.active ? activeFx(122) : ""}
   <defs><clipPath id="${id}">${PAWN_SHAPES}</clipPath></defs>
-  <ellipse cx="50" cy="128" rx="40" ry="9" fill="#000" opacity=".38"/>
+  <ellipse cx="50" cy="130" rx="46" ry="11" fill="url(#pwContact)"/>
+  <ellipse cx="50" cy="121" rx="44" ry="10.5" fill="none" stroke="url(#pwRim)" stroke-width="3"/>
   <g clip-path="url(#${id})">
     <rect x="0" y="0" width="100" height="132" fill="#ddd"/>
     <image href="${img}" x="0" y="0" width="100" height="132" preserveAspectRatio="none"/>
@@ -193,7 +204,7 @@ function pawnCustom(img, x, y, s, opts = {}) {
   <ellipse cx="50" cy="56" rx="19" ry="6.5" fill="url(#shadeH)"/>
   <circle cx="50" cy="34" r="23" fill="url(#shadeR)"/>
   <ellipse cx="41" cy="25" rx="7" ry="4.5" fill="#fff" opacity=".6" transform="rotate(-25 41 25)"/>
-  ${opts.label ? `<g transform="translate(50 -24)"><rect x="${-14 - opts.label.length * 12}" y="-24" width="${28 + opts.label.length * 24}" height="46" rx="23" fill="#1b1040" stroke="#fff" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#fff">${opts.label}</text></g>` : ""}
+  ${labelSvg(opts.label, -24)}
 </g>`;
 }
 
@@ -207,7 +218,7 @@ export function pawnSvg(pawn, x, y, s = 1, opts = {}) {
   const f = pawn && figById(pawn.id);
   if (f) return figure(f, x, y, s, opts);
   const pr = pawnById(pawn && pawn.id);
-  return sprite3d(`pawns/p-${pr.id}.png`, x, y, s, opts);
+  return sprite3d(`pawns/p-${pr.id}.png`, x, y, s, { ...opts, c: pr.c });
 }
 
 // Ficha suelta como <svg> completo (para menús)
