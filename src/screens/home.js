@@ -18,30 +18,41 @@ export function homeScreen() {
   const p = app.profile || {};
   const st = p.stats || {};
   const lv = levelFromXp(st.xp || 0);
-  // La pantalla de inicio es la imagen tal cual; encima van zonas táctiles en cada botón dibujado
-  const pct = (x, y, w, hh) => `left:${(x / 16.72).toFixed(2)}%;top:${(y / 9.41).toFixed(2)}%;width:${(w / 16.72).toFixed(2)}%;height:${(hh / 9.41).toFixed(2)}%`;
   const ach = Object.keys(p.ach || {}).length;
-  const el = h(`<div class="home4">
-    <div class="h4-side" style="background-image:url(bg/home_art.jpg)"></div>
-    <div class="h4-art">
-      <img src="bg/home_art.jpg" alt="">
-      <button class="hs" id="b-prof" style="${pct(50, 20, 410, 110)}" aria-label="Perfil"></button>
-      <div class="h4-name" style="${pct(182, 32, 255, 80)}"><b>${esc(app.user.name)}</b><small>Nivel ${lv.level}</small><span class="h4-xp"><i style="width:${Math.round(lv.progress * 100)}%"></i></span></div>
-      <div class="h4-av" style="${pct(68, 28, 95, 95)}">${pawnIcon(p.pawn || { id: "rubi" }, 40, 52)}</div>
-      <div class="h4-num" style="${pct(918, 38, 125, 46)}" id="coins">${wallet().coins.toLocaleString("es")}</div>
-      <div class="h4-num" style="${pct(1250, 38, 110, 46)}">${ach}</div>
-      <button class="hs round" id="b-coins" style="${pct(840, 25, 285, 75)}" aria-label="Monedas"></button>
-      <button class="hs round" id="b-gems" style="${pct(1165, 25, 280, 75)}" aria-label="Logros"></button>
-      <button class="hs round" id="b-set" style="${pct(1543, 22, 95, 95)}" aria-label="Ajustes"></button>
-      <div id="resume" class="h4-resume"></div>
-      <button class="hs pill" id="b-play" style="${pct(530, 545, 615, 160)}" aria-label="Jugar"></button>
-      <button class="hs" id="b-shop" style="${pct(178, 742, 228, 150)}" aria-label="Tienda"></button>
-      <button class="hs" id="b-rec" style="${pct(452, 742, 228, 150)}" aria-label="Logros"></button>
-      <button class="hs" id="b-rank" style="${pct(722, 742, 228, 150)}" aria-label="Ranking"></button>
-      <button class="hs" id="b-ev" style="${pct(997, 742, 228, 150)}" aria-label="Eventos"></button>
-      <button class="hs" id="b-fr" style="${pct(1272, 742, 228, 150)}" aria-label="Amigos"></button>
-    </div>
-  </div>`);
+  const el = h(\`<div class="home5">
+    \${jungleBg(false)}
+    <div class="home5-shade"></div>
+    <div class="home5-glow glow-a"></div><div class="home5-glow glow-b"></div>
+    <header class="home5-header">
+      <div class="home5-brand"><img src="logo.png" alt="Cocotazo"><span>EL JUEGO DE MESA<br><b>PARA JUGAR CON TUS PANAS</b></span></div>
+      <div class="home5-account">
+        <button class="home5-profile" id="b-prof" aria-label="Perfil">
+          <span class="home5-avatar">\${pawnIcon(p.pawn || { id: "rubi" }, 34, 44)}</span>
+          <span><b>\${esc(app.user.name)}</b><small>Nivel \${lv.level}</small></span>
+        </button>
+        <button class="home5-resource" id="b-coins"><span>🪙</span><b>\${wallet().coins.toLocaleString("es")}</b></button>
+        <button class="home5-resource" id="b-gems"><span>🏆</span><b>\${ach}</b></button>
+        <button class="home5-settings" id="b-set" aria-label="Ajustes">⚙</button>
+      </div>
+    </header>
+    <main class="home5-main">
+      <section class="home5-hero">
+        <div class="home5-kicker"><i></i> EL TABLERO ESTÁ LISTO</div>
+        <h1>¿LISTO PARA<br><em>EL COCOTAZO?</em></h1>
+        <p>Reúne a tus panas, mueve tu ficha y demuestra quién manda en el tablero.</p>
+        <button class="home5-play" id="b-play"><span class="home5-play-icon">▶</span><span><b>JUGAR AHORA</b><small>Elige tu partida y comienza la aventura</small></span><span class="home5-play-arrow">↗</span></button>
+        <div id="resume" class="home5-resume"></div>
+      </section>
+      <section class="home5-menu" aria-label="Menú principal">
+        <button class="home5-tile tile-shop" id="b-shop"><span class="home5-tile-icon">🛍️</span><span><b>TIENDA</b><small>Personaliza tu juego</small></span><i>↗</i></button>
+        <button class="home5-tile tile-rank" id="b-rank"><span class="home5-tile-icon">🥇</span><span><b>RANKING</b><small>Los mejores jugadores</small></span><i>↗</i></button>
+        <button class="home5-tile tile-rec" id="b-rec"><span class="home5-tile-icon">🏆</span><span><b>LOGROS</b><small>Tus victorias</small></span><i>↗</i></button>
+        <button class="home5-tile tile-friends" id="b-fr"><span class="home5-tile-icon">👥</span><span><b>AMIGOS</b><small>Juega acompañado</small></span><i>↗</i></button>
+        <button class="home5-tile tile-events" id="b-ev"><span class="home5-tile-icon">🎁</span><span><b>EVENTOS</b><small>Premios y novedades</small></span><i>↗</i></button>
+      </section>
+    </main>
+    <div class="home5-footer"><span>COCOTAZO <i>•</i> HECHO PARA JUGAR ENTRE PANAS</span><span>LVL \${lv.level}</span></div>
+  </div>\`);
   el.querySelector("#b-gems").onclick = () => recordsScreen();
   el.querySelector("#b-play").onclick = () => playScreen();
   el.querySelector("#b-prof").onclick = () => pawnScreen();
@@ -57,7 +68,6 @@ export function homeScreen() {
   touchProfile();
   checkResume(el);
 }
-
 async function touchProfile() {
   try {
     const uid = app.user.uid;
