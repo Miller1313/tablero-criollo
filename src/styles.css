@@ -720,3 +720,10 @@ input[type=range] { padding: 0; accent-color: var(--gold); width: 180px; }
 .rc-ach small { font-size: 11px; opacity: .75; }
 .rc-ach i { position: absolute; right: 8px; top: 6px; color: #7cff6b; font-style: normal; font-weight: 900; }
 @media (max-width: 600px) { .rc-page { flex-direction: column; } .rc-prof { flex-direction: row; flex: none; } }
+
+/* ---------- escenario 3D Cocotazo World ---------- */
+.game > canvas.w3d { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; display: block; }
+.game.w3on .board-vp { background: transparent !important; }
+.game.w3on .board-vp > svg.ov { will-change: transform; }
+/* fichas y figuras de pie sobre el tablero 3D (en 2D estas variables son la identidad) */
+.board-vp svg.ov .up { transform-box: view-box; transform-origin: 0 0; transform: matrix(var(--ua, 1), var(--ub, 0), var(--uc, 0), var(--ud, 1), 0, 0); }
