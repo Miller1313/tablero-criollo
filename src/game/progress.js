@@ -52,6 +52,7 @@ export const TROPHIES = {
   llanos: { icon: "🐂", name: "Toro Llanero" }, caracas: { icon: "🏙️", name: "Torres de Caracas" },
   teleferico: { icon: "🚡", name: "Teleférico del Ávila" }, maracaibo: { icon: "🌉", name: "Puente del Lago" },
   tovar: { icon: "🍓", name: "Fresa de la Colonia Tovar" }, pico: { icon: "❄️", name: "Pico Bolívar" },
+  coro: { icon: "⛪", name: "Catedral de Coro" },
 };
 export async function addTrophy(theme) {
   const t = TROPHIES[theme];
