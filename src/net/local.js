@@ -67,14 +67,14 @@ export const local = {
   async createRoom(me) {
     let code;
     do { code = Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join(""); } while (get("rooms/" + code));
-    set("rooms/" + code, { code, host: me.uid, status: "lobby", created: Date.now(), players: { [me.uid]: { name: me.name, pawn: me.pawn, dice: me.dice || "clasico", joinedAt: Date.now(), online: true } } });
+    set("rooms/" + code, { code, host: me.uid, status: "lobby", created: Date.now(), players: { [me.uid]: { name: me.name, pawn: me.pawn, dice: me.dice || "clasico", ...(me.cos ? { cos: me.cos } : {}), joinedAt: Date.now(), online: true } } });
     return code;
   },
   async joinRoom(code, me) {
     const r = get("rooms/" + code);
     if (!r) throw new Error("No existe una sala con ese código");
     if (r.status !== "lobby" && !(r.players && r.players[me.uid])) throw new Error("Esa partida ya empezó");
-    set("rooms/" + code + "/players/" + me.uid, { ...(r.players?.[me.uid] || {}), name: me.name, pawn: me.pawn, dice: me.dice || "clasico", joinedAt: r.players?.[me.uid]?.joinedAt || Date.now(), online: true });
+    set("rooms/" + code + "/players/" + me.uid, { ...(r.players?.[me.uid] || {}), name: me.name, pawn: me.pawn, dice: me.dice || "clasico", ...(me.cos ? { cos: me.cos } : {}), joinedAt: r.players?.[me.uid]?.joinedAt || Date.now(), online: true });
   },
   async leaveRoom(code, uid) { set("rooms/" + code + "/players/" + uid, null); },
   watchRoom(code, cb) { return watch("rooms/" + code, cb); },

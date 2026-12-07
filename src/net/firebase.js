@@ -77,7 +77,7 @@ export const firebase = {
       const code = Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
       const r = await runTransaction(ref(db, "rooms/" + code), (cur) => {
         if (cur) return;
-        return { code, host: me.uid, status: "lobby", created: Date.now(), players: { [me.uid]: { name: me.name, pawn: me.pawn, dice: me.dice || "clasico", joinedAt: Date.now(), online: true } } };
+        return { code, host: me.uid, status: "lobby", created: Date.now(), players: { [me.uid]: { name: me.name, pawn: me.pawn, dice: me.dice || "clasico", ...(me.cos ? { cos: me.cos } : {}), joinedAt: Date.now(), online: true } } };
       });
       if (r.committed) return code;
     }
@@ -89,7 +89,7 @@ export const firebase = {
     if (!r) throw new Error("No existe una sala con ese código");
     const old = r.players && r.players[me.uid];
     if (r.status !== "lobby" && !old) throw new Error("Esa partida ya empezó");
-    await update(ref(db, `rooms/${code}/players/${me.uid}`), { name: me.name, pawn: me.pawn, dice: me.dice || "clasico", joinedAt: old?.joinedAt || Date.now(), online: true });
+    await update(ref(db, `rooms/${code}/players/${me.uid}`), { name: me.name, pawn: me.pawn, dice: me.dice || "clasico", ...(me.cos ? { cos: me.cos } : {}), joinedAt: old?.joinedAt || Date.now(), online: true });
   },
   async leaveRoom(code, uid) { await remove(ref(db, `rooms/${code}/players/${uid}`)); },
   watchRoom(code, cb) { return onValue(ref(db, "rooms/" + code), (s) => cb(s.val())); },
