@@ -44,7 +44,7 @@ export function modal(content, { cls = "", closable = true, onClose } = {}) {
 
 export function confirmBox(text, yes = "Sí", no = "No") {
   return new Promise((res) => {
-    const m = modal(`<p class="m-text">${esc(text)}</p><div class="row gap center"><button class="btn ghost" data-v="0">${esc(no)}</button><button class="btn gold" data-v="1">${esc(yes)}</button></div>`, { onClose: () => res(false) });
+    const m = modal(`<p class="m-text">${esc(text)}</p><div class="row gap center"><button class="btn ghost" data-v="0">${esc(no)}</button><button class="btn gold" data-v="1">${esc(yes)}</button></div>`, { cls: "gc gc-confirm", onClose: () => res(false) });
     m.el.querySelectorAll("button").forEach((b) => b.onclick = () => { res(b.dataset.v === "1"); m.close(); });
   });
 }
