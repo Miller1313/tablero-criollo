@@ -2,7 +2,6 @@ import { h, show, toast, esc, modal, confirmBox } from "../ui.js";
 import { backend } from "../net/backend.js";
 import { app, settings } from "../store.js";
 import { boardImage, P, BW, BH, U, M, TUNNEL_SPOTS, ensureTunnelSpots, THEMES, useBoard } from "../render/board.js";
-import { board3D } from "../render/board3d.js";
 import { pawnSvg, PAWN_DEFS, pawnIcon } from "../render/pawns.js";
 import { applyAction, removePlayer, cellPos, checkAnswer, botAction } from "../game/engine.js";
 import { GRID, BOOSTERS, BOOSTER_KEYS, CARDS, FINISH, cellType, CELL_NAMES, LOOTS, SHOP_ICON } from "../data/board.js";
@@ -127,7 +126,57 @@ export function gameScreen(code) {
   const DPR = Math.min(2, window.devicePixelRatio || 1);
   // El lienzo cubre todo el ancho de la pantalla (el suelo del tablero se funde con el paisaje a los lados)
   let cvL = 0, boardSrc = null, groundRGB = null, sceneImg = null, sceneRect = null, fitCam = null;
+  // ---------- escenario 3D (Cocotazo World) ----------
+  // W3 es solo la representación: la cámara 2D del juego (view) dice dónde mirar y cuánto acercar.
+  let W3 = null, w3p = null, w3Ready = false;
+  function sizeW3() {
+    if (!W3) return;
+    W3.setSize(el.clientWidth, el.clientHeight, { x: vp.offsetLeft, y: vp.offsetTop, w: vp.clientWidth, h: vp.clientHeight });
+  }
+  function paint3d() {
+    const [w, hh] = vpSize();
+    if (!w || !hh || !W3) return;
+    const z = view.s / (fitS || view.s);
+    W3.setView((w / 2 - view.x) / view.s, (hh / 2 - view.y) / view.s, z);
+    W3.render();
+    // la capa de fichas/efectos (en unidades del tablero) se proyecta exacto sobre el suelo 3D
+    const Hm = W3.homography();
+    if (Hm) {
+      const sx = BW / w, sy = BH / hh;
+      const a = Hm[0] * sx, b = Hm[1] * sy, c = Hm[2], d = Hm[3] * sx, e = Hm[4] * sy, f = Hm[5], g = Hm[6] * sx, k = Hm[7] * sy;
+      ov.setAttribute("viewBox", `0 0 ${BW} ${BH}`);
+      ov.style.transformOrigin = "0 0";
+      ov.style.transform = `matrix3d(${a},${d},0,${g},${b},${e},0,${k},0,0,1,0,${c},${f},0,1)`;
+      // fichas y figuras "de pie": se deshace el aplastamiento de la perspectiva
+      const cb = [(w / 2 - view.x) / view.s, (hh / 2 - view.y) / view.s];
+      const p0 = W3.toLocal(cb[0], cb[1]), px = W3.toLocal(cb[0] + 10, cb[1]), py = W3.toLocal(cb[0], cb[1] + 10);
+      const j11 = (px[0] - p0[0]) / 10, j21 = (px[1] - p0[1]) / 10, j12 = (py[0] - p0[0]) / 10, j22 = (py[1] - p0[1]) / 10;
+      const det = j11 * j22 - j12 * j21;
+      if (Math.abs(det) > 1e-9) {
+        const s = Math.sqrt(Math.abs(det));
+        const ia = (j22 / det) * s, ib = (-j21 / det) * s, ic = (-j12 / det) * s, id = (j11 / det) * s;
+        ov.style.setProperty("--ua", ia.toFixed(4)); ov.style.setProperty("--ub", ib.toFixed(4));
+        ov.style.setProperty("--uc", ic.toFixed(4)); ov.style.setProperty("--ud", id.toFixed(4));
+      }
+    }
+  }
+  function lost3D() {
+    // el teléfono perdió el 3D: se vuelve al tablero de siempre sin cortar la partida
+    try { W3 && W3.dispose(); } catch {}
+    W3 = null; w3Ready = false;
+    cv.style.display = ""; ov.style.transform = ""; ov.style.removeProperty("--ua"); ov.style.removeProperty("--ub"); ov.style.removeProperty("--uc"); ov.style.removeProperty("--ud");
+    el.classList.remove("w3on");
+    const th = shown && THEMES[shown.theme] ? shown.theme : "selva", sc = THEMES[th] && THEMES[th].scene, gc = (THEMES[th] && THEMES[th].ground) || "#3f7f3a";
+    el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : gc;
+    cvW = 0; fit(null); if (shown && !busy) drawTokens(shown);
+  }
+  async function init3D() {
+    const mod = await import("../render/world3d.js");
+    const q = mod.pickQuality(settings.q3d);
+    return mod.createWorld3D(el, { quality: q, onLost: lost3D });
+  }
   function paint() {
+    if (W3) { paint3d(); return; }
     const [w, hh] = vpSize();
     if (!w || !hh) return;
     const PW = (vp.offsetParent && vp.offsetParent.clientWidth) || w;
@@ -222,7 +271,7 @@ export function gameScreen(code) {
   let TILT = 0, PERS = 1000;
   function setTilt() {
     const [, hh] = vpSize();
-    TILT = settings.tilt3d === false ? 0 : 20 * Math.PI / 180;
+    TILT = W3 || settings.tilt3d === false ? 0 : 20 * Math.PI / 180;
     PERS = Math.max(600, hh * 2.3);
     vp.style.transformOrigin = "50% 100%";
     vp.style.transform = TILT ? `perspective(${PERS.toFixed(0)}px) rotateX(20deg)` : "";
@@ -247,7 +296,8 @@ export function gameScreen(code) {
     setTilt();
     const [w, hh] = vpSize();
     // el tablero se estira a lo ancho (hasta 45%) para aprovechar la pantalla
-    AX = Math.max(1, Math.min(1.45, (w / hh) / (BW / BH)));
+    AX = W3 ? 1 : Math.max(1, Math.min(1.45, (w / hh) / (BW / BH)));
+    sizeW3();
     fitS = Math.min(w / (BW * AX), hh / BH);
     cam.s = fitS; clampCam(); sceneRect = null; fitCam = { ...cam }; applyCam(mode); userCam = false;
     refreshTokens();
@@ -261,9 +311,11 @@ export function gameScreen(code) {
     refreshTokens();
   }
   function boardToScreen(x, y) {
+    if (W3) { const [ox, oy] = vpOrigin(), [lx, ly] = W3.toLocal(x, y); return [ox + lx, oy + ly]; }
     return localToScreen(cam.x + x * cam.s * AX, cam.y + y * cam.s);
   }
   function screenToBoard(cx, cy) {
+    if (W3) { const [ox, oy] = vpOrigin(); return W3.fromLocal(cx - ox, cy - oy); }
     const [lx, ly] = screenToLocal(cx, cy);
     return [(lx - cam.x) / (cam.s * AX), (ly - cam.y) / cam.s];
   }
@@ -282,8 +334,9 @@ export function gameScreen(code) {
       cam.x = lx - bx * cam.s * AX; cam.y = ly - by * cam.s;
       clampCam(); applyCam(null); userCam = true; dragged = true;
     } else if (pts.size === 1) {
-      const a = screenToLocal(prev[0], prev[1]), b = screenToLocal(e.clientX, e.clientY);
-      const dx = b[0] - a[0], dy = b[1] - a[1];
+      let dx, dy;
+      if (W3) { const a = screenToBoard(prev[0], prev[1]), b = screenToBoard(e.clientX, e.clientY); dx = (b[0] - a[0]) * cam.s * AX; dy = (b[1] - a[1]) * cam.s; }
+      else { const a = screenToLocal(prev[0], prev[1]), b = screenToLocal(e.clientX, e.clientY); dx = b[0] - a[0]; dy = b[1] - a[1]; }
       if (Math.abs(e.clientX - prev[0]) + Math.abs(e.clientY - prev[1]) > 2) dragged = true;
       cam.x += dx; cam.y += dy; clampCam(); applyCam(null); if (dragged) userCam = true;
     }
@@ -337,7 +390,7 @@ export function gameScreen(code) {
       const aura = p.star > 0 ? `<ellipse cx="0" cy="-30" rx="46" ry="56" fill="url(#auraG)" opacity=".8"/>` : "";
       const shield = p.shield > 0 ? `<circle cx="0" cy="-30" r="44" fill="url(#bubble)" stroke="#bff0ff" stroke-width="2"/>` : "";
       const k = tokScale();
-      g.innerHTML = `<g transform="scale(${k / AX} ${k})"><ellipse cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${u === s.turnUid ? `<circle cx="0" cy="-30" r="58" fill="none" stroke="#fff27a" stroke-width="7" opacity=".9"/>` : s.turnUid === myUid && u !== myUid ? `<circle cx="0" cy="-30" r="64" fill="#3df5ff" fill-opacity=".12" stroke="#3df5ff" stroke-width="14" stroke-opacity=".35"/><circle cx="0" cy="-30" r="60" fill="none" stroke="#b9fdff" stroke-width="4"/>` : ""}${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid, label: u === s.turnUid ? p.name.slice(0, 8) : "" })}</g>${shield}</g>`;
+      g.innerHTML = `<g class="up"><g transform="scale(${k / AX} ${k})"><ellipse cx="10" cy="2" rx="32" ry="12" fill="url(#shadowG)"/>${u === s.turnUid ? `<circle cx="0" cy="-30" r="58" fill="none" stroke="#fff27a" stroke-width="7" opacity=".9"/>` : s.turnUid === myUid && u !== myUid ? `<circle cx="0" cy="-30" r="64" fill="#3df5ff" fill-opacity=".12" stroke="#3df5ff" stroke-width="14" stroke-opacity=".35"/><circle cx="0" cy="-30" r="60" fill="none" stroke="#b9fdff" stroke-width="4"/>` : ""}${aura}<g class="body">${pawnSvg(p.pawn, 0, 4, 0.56, { active: u === s.turnUid, label: u === s.turnUid ? p.name.slice(0, 8) : "" })}</g>${shield}</g></g>`;
       gTok.appendChild(g);
     }
   }
@@ -357,14 +410,14 @@ export function gameScreen(code) {
       const pol = ti++ % 2 === 0;
       // policía (azul, gorra) o guardia (verde oliva, boina)
       const uni = pol ? "#1f3f8f" : "#4d5a2a", cap = pol ? `<rect x="-11" y="-38" width="22" height="7" rx="2" fill="#13265a"/><rect x="-13" y="-32" width="26" height="4" rx="2" fill="#0d1b40"/><circle cx="0" cy="-35" r="2.5" fill="#ffd23d"/>` : `<ellipse cx="2" cy="-34" rx="13" ry="6" fill="#7a1e1e"/><circle cx="-6" cy="-35" r="2.5" fill="#ffd23d"/>`;
-      tolls += `<g transform="translate(${P[n][0] + 32} ${P[n][1] - 26})"><ellipse cx="0" cy="22" rx="18" ry="5" fill="#000" opacity=".35"/>
+      tolls += `<g transform="translate(${P[n][0] + 32} ${P[n][1] - 26})"><g class="up"><ellipse cx="0" cy="22" rx="18" ry="5" fill="#000" opacity=".35"/>
         <rect x="-9" y="-12" width="18" height="24" rx="5" fill="${uni}" stroke="#000" stroke-width="1.5"/><rect x="-8" y="10" width="7" height="12" rx="2" fill="#1a1a1a"/><rect x="1" y="10" width="7" height="12" rx="2" fill="#1a1a1a"/>
         <circle cx="0" cy="-22" r="9" fill="#c98b5a" stroke="#000" stroke-width="1.5"/>${cap}<rect x="-6" y="-24" width="12" height="3" rx="1" fill="#111" opacity=".85"/>
         <rect x="9" y="-10" width="5" height="16" rx="2" fill="${uni}" transform="rotate(-35 11 -8)"/><circle cx="20" cy="-16" r="4" fill="#fff" stroke="#d43a2a" stroke-width="2"/>
-        <text x="0" y="-46" font-size="12" text-anchor="middle" font-family="Archivo Black" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">ALCABALA</text></g>`;
+        <text x="0" y="-46" font-size="12" text-anchor="middle" font-family="Archivo Black" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">ALCABALA</text></g></g>`;
     }
-    gBan.innerHTML = tolls + (s.traps || []).map((c) => `<g transform="translate(${P[c][0]} ${P[c][1] + 6})"><ellipse cx="0" cy="10" rx="40" ry="18" fill="#d9b25a" stroke="#a07a2a" stroke-width="4" opacity=".9"/><ellipse cx="0" cy="8" rx="22" ry="9" fill="#8a6420" opacity=".7"/><text y="6" font-size="34" text-anchor="middle" font-family="Noto Color Emoji">⏳</text></g>`).join("") +
-      (s.bananas || []).map((c) => `<g transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g>`).join("");
+    gBan.innerHTML = tolls + (s.traps || []).map((c) => `<g transform="translate(${P[c][0]} ${P[c][1] + 6})"><ellipse cx="0" cy="10" rx="40" ry="18" fill="#d9b25a" stroke="#a07a2a" stroke-width="4" opacity=".9"/><ellipse cx="0" cy="8" rx="22" ry="9" fill="#8a6420" opacity=".7"/><g class="up"><text y="6" font-size="34" text-anchor="middle" font-family="Noto Color Emoji">⏳</text></g></g>`).join("") +
+      (s.bananas || []).map((c) => `<g transform="translate(${P[c][0] - 26} ${P[c][1] + 18})"><ellipse cx="4" cy="16" rx="22" ry="7" fill="#000" opacity=".4"/><g class="up"><text font-size="44" text-anchor="middle" font-family="Noto Color Emoji">🍌</text></g></g>`).join("");
   }
   function animTo(g, x1, y1, x2, y2, ms, { arc = 0, spin = 0, scale = null } = {}) {
     return new Promise((res) => {
@@ -440,7 +493,7 @@ export function gameScreen(code) {
           if (ev.kind === "ladder") {
             focus((x1 + x2) / 2, (y1 + y2) / 2, 14);
             sfx.ladder(true);
-            await animTo(gg, x1, y1, x2, y2, 1100, { scale: (k) => 1 + Math.sin(k * Math.PI * 6) * 0.06 });
+            await animTo(gg, x1, y1, x2, y2, 1100, { arc: W3 ? W3.ladderArc(from, ev.to) * U * 0.92 : 0, scale: (k) => 1 + Math.sin(k * Math.PI * 6) * 0.06 });
             fx.sparkle(...boardToScreen(x2, y2 - 30), 20);
           } else if (ev.kind === "tunnel") {
             await tunnelTravel(gg, ev, x1, y1, x2, y2);
@@ -1718,6 +1771,7 @@ export function gameScreen(code) {
   }
 
   show(el, () => {
+    try { W3 && W3.dispose(); } catch {} W3 = null;
     unsub && unsub(); offVoice(); closeQuestion(); clearInterval(timerIv); unsubChat && unsubChat();
     clearInterval(boltIv); music.stop();
     closeDecision(); closeShop(); closePick();
@@ -1733,20 +1787,22 @@ export function gameScreen(code) {
     useBoard(th);
     ensureTunnelSpots(th);
     music.start(th);
-    // tablero 3D (Cocotazo World): se arma una vez antes de mostrar; si tarda o falla, se usa la imagen normal
-    let r3d = null, c3d = null;
     const done = (im) => {
       if (boardReady || !document.body.contains(el)) return;
-      if (settings.board3d !== false && !r3d) {
-        r3d = Promise.race([board3D(th).then((c) => { c3d = c; }), new Promise((r) => setTimeout(r, 9000))]).catch(() => {});
+      if (settings.board3d !== false && !w3p) {
+        let timedOut = false;
+        w3p = Promise.race([
+          init3D().then((w) => { if (timedOut || !document.body.contains(el)) { w.dispose(); return; } W3 = w; w3Ready = true; }),
+          new Promise((r) => setTimeout(() => { timedOut = true; r(); }, 12000)),
+        ]).catch(() => { W3 = null; });
       }
-      if (r3d && !im._w3d) { im._w3d = true; r3d.then(() => done(im)); return; }
+      if (w3p && !im._w3) { im._w3 = true; w3p.then(() => done(im)); return; }
       boardImg = im; boardReady = true; prepBoard(im);
-      if (c3d) boardSrc = c3d;
       const gc = (THEMES[th] && THEMES[th].ground) || "#3f7f3a";
       const sc = THEMES[th] && THEMES[th].scene;
       el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
-      if (sc) { const si = new Image(); si.onload = () => { sceneImg = si; paint(); }; si.src = sc; }
+      if (W3) { el.classList.add("w3on"); cv.style.display = "none"; el.style.background = "linear-gradient(#5a2a8a, #e0558f 45%, #ffb36a 75%, #ffe2a0)"; }
+      if (sc && !W3) { const si = new Image(); si.onload = () => { sceneImg = si; paint(); }; si.src = sc; }
       if (shown) backend.updatePlayer(code, myUid, { ready: shown.gid || "1" }).catch(() => {});
       el.querySelector(".loading")?.remove();
       fit(null);
