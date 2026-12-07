@@ -136,7 +136,6 @@ export const sfx = {
     for (let i = 0; i < sec * 14; i++) noise(Math.random() * sec, 0.03, { vol: 0.12, freq: 3000 + Math.random() * 3000, q: 5 });
   },
   wind() { noise(0, 3, { vol: 0.4, freq: 300, q: 1.5, sweep: 4 }); noise(0.8, 2.2, { vol: 0.3, freq: 900, q: 2, sweep: 0.4 }); },
-  powerOff() { tone(880, 0, 1.2, { type: "sawtooth", vol: 0.08, slide: 0.08 }); noise(0, 0.15, { vol: 0.5, freq: 3000, q: 1 }); tone(60, 0, 0.6, { type: "square", vol: 0.1 }); },
   join() { tone(660, 0, 0.1, { type: "triangle", vol: 0.12 }); tone(990, 0.08, 0.15, { type: "triangle", vol: 0.12 }); },
 };
 
