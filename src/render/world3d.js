@@ -12,6 +12,7 @@ import { P, U, BW, BH, TUNNEL_SPOTS } from "./board.js";
 import { makeKit, merge, hash } from "./env/kit.js";
 import { addBirds } from "./env/birds.js";
 import { BIOMES, biomeOf } from "./env/biomes/index.js";
+import { Baker, officer, booth, makeModel, customPawn, pawnKey, sharedMats } from "./models3d.js";
 THREE.ColorManagement.enabled = false; // mismos colores que la vista previa aprobada
 
 const FIN = 155;
@@ -246,17 +247,21 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   if (tolls.length) {
     const L = (t, lx, ly, lz) => { const c = Math.cos(t.face), sn = Math.sin(t.face); return [t.x + (lx * c + lz * sn) * t.sc, t.y + ly * t.sc, t.z + (-lx * sn + lz * c) * t.sc]; };
     const put = (o, t, lx, ly, lz) => { const [x, y, z] = L(t, lx, ly, lz); o.position.set(x, y, z); o.rotation.y = t.face; o.scale.setScalar(t.sc); };
-    // garita: cuerpo blanco, franja, techo, ventana
-    inst(new THREE.BoxGeometry(0.28, 0.36, 0.26).translate(0, 0.18, 0), std("#f2efe6", { roughness: 0.7 }), tolls, (o, t) => put(o, t, -0.16, 0, 0));
-    inst(new THREE.BoxGeometry(0.29, 0.05, 0.27).translate(0, 0.1, 0), std("#ffffff", { roughness: 0.6 }), tolls, (o, t) => { put(o, t, -0.16, 0, 0); return t.pol ? "#1f3f8f" : "#4d5a2a"; });
-    inst(new THREE.BoxGeometry(0.36, 0.05, 0.34).translate(0, 0.385, 0), std("#ffffff", { roughness: 0.55 }), tolls, (o, t) => { put(o, t, -0.16, 0, 0); return t.pol ? "#13265a" : "#7a1e1e"; });
-    inst(new THREE.PlaneGeometry(0.18, 0.11).translate(0, 0.26, 0.131), new THREE.MeshBasicMaterial({ color: "#9fd8ff", toneMapped: false }), tolls, (o, t) => put(o, t, -0.16, 0, 0), false);
-    // poste de la barrera
-    inst(new THREE.CylinderGeometry(0.03, 0.035, 0.26, 6).translate(0, 0.13, 0), std("#e8e8e8", { roughness: 0.5 }), tolls, (o, t) => put(o, t, 0.04, 0, 0.1));
-    // guardia (policía azul / guardia verde oliva), cuerpo + cabeza + gorra
-    inst(new THREE.CylinderGeometry(0.05, 0.06, 0.2, 7).translate(0, 0.1, 0), std("#ffffff", { roughness: 0.8 }), tolls, (o, t) => { put(o, t, 0.06, 0, -0.1); return t.pol ? "#24479e" : "#56652e"; });
-    inst(new THREE.SphereGeometry(0.048, 8, 6).translate(0, 0.245, 0), std("#c98b5a", { roughness: 0.8 }), tolls, (o, t) => put(o, t, 0.06, 0, -0.1));
-    inst(new THREE.CylinderGeometry(0.052, 0.056, 0.03, 8).translate(0, 0.29, 0), std("#ffffff", { roughness: 0.7 }), tolls, (o, t) => { put(o, t, 0.06, 0, -0.1); return t.pol ? "#0d1b40" : "#7a1e1e"; });
+    // garitas, postes y autoridades horneados en una sola pieza estática (2–4 llamadas de dibujo en total).
+    // Se alternan policías y guardias nacionales, con poses y tonos de piel distintos; unos en la garita, otros junto a la casilla.
+    const POSES = ["vigila", "saluda", "revisa", "senala"], SKIN = ["#c98b5a", "#8a5a3a", "#e0b08a", "#a8704a"];
+    const bk = new Baker();
+    tolls.forEach((t, i) => {
+      const kind = t.pol ? "police" : "gn";
+      const at = (lx, lz, ry = 0, s = 1) => { const [x, y, z] = L(t, lx, 0, lz); bk.at(x, y, z, t.face + ry, t.sc * s); };
+      at(-0.08, 0); booth(bk, kind, i);
+      at(0.04, 0.1); bk.add(new THREE.CylinderGeometry(0.03, 0.035, 0.26, 6).translate(0, 0.13, 0), "#e8e8e8", { mat: "g" }); bk.add(new THREE.BoxGeometry(0.08, 0.03, 0.08), "#9a958a", { y: 0.015 });
+      if (i % 3 === 0) { at(-0.16, 0.17, 0, 1.15); officer(bk, kind, "vigila", SKIN[i % 4]); }            // en la puerta de la garita
+      else { at(0.17, -0.06, -0.5, 1.2); officer(bk, kind, POSES[i % 4], SKIN[(i + 1) % 4]); }                 // junto a la casilla
+      if (i % 4 === 1) { at(-0.38, 0.08, 0.7, 1.15); officer(bk, kind === "gn" ? "police" : "gn", "revisa", SKIN[(i + 2) % 4]); } // a veces una pareja mixta
+    });
+    bk.reset();
+    const tollMesh = bk.build(); tollMesh.traverse((o) => { if (o.isMesh) { o.castShadow = QB.shadows; o.receiveShadow = QB.shadows; } }); scene.add(tollMesh);
     // brazo de la barrera a rayas (textura pequeña compartida); se anima solo cuando hay evento
     const sv = document.createElement("canvas"); sv.width = 64; sv.height = 8; const sg = sv.getContext("2d");
     for (let i = 0; i < 8; i++) { sg.fillStyle = i % 2 ? "#ffffff" : "#d8261e"; sg.fillRect(i * 8, 0, 8, 8); }
@@ -267,15 +272,15 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
     // luces de la garita (roja / azul) que parpadean; un solo material por color
     const lr = new THREE.MeshBasicMaterial({ color: "#ff2a2a", toneMapped: false }), lb = new THREE.MeshBasicMaterial({ color: "#2a6aff", toneMapped: false });
     const bulb = new THREE.SphereGeometry(0.03, 6, 4);
-    inst(bulb, lr, tolls, (o, t) => put(o, t, -0.24, 0.43, 0), false);
-    inst(bulb, lb, tolls, (o, t) => put(o, t, -0.08, 0.43, 0), false);
+    inst(bulb, lr, tolls, (o, t) => put(o, t, -0.26, 0.51, 0), false);
+    inst(bulb, lb, tolls, (o, t) => put(o, t, -0.06, 0.51, 0), false);
     // letrero "ALCABALA" (una sola textura, sprites con prueba de profundidad)
     const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const g = cv.getContext("2d");
     g.fillStyle = "#1a1208"; g.strokeStyle = "#ffd23d"; g.lineWidth = 6; g.beginPath(); g.roundRect ? g.roundRect(3, 3, 250, 58, 14) : g.rect(3, 3, 250, 58); g.fill(); g.stroke();
     g.font = '36px "Archivo Black",sans-serif'; g.fillStyle = "#fff3dc"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ALCABALA", 128, 35);
     const stex = new THREE.CanvasTexture(cv); stex.colorSpace = THREE.SRGBColorSpace;
     const smat = new THREE.SpriteMaterial({ map: stex, toneMapped: false });
-    for (const t of tolls) { const sp = new THREE.Sprite(smat); const [x, y, z] = L(t, -0.16, 0.56, 0); sp.position.set(x, y, z); sp.scale.set(0.5 * t.sc, 0.125 * t.sc, 1); scene.add(sp); }
+    for (const t of tolls) { const sp = new THREE.Sprite(smat); const [x, y, z] = L(t, -0.16, 0.68, 0); sp.position.set(x, y, z); sp.scale.set(0.5 * t.sc, 0.125 * t.sc, 1); scene.add(sp); }
     anims.push((tm) => {
       const on = Math.floor(tm * 2.2) % 2 === 0, hot = tolls.some((t) => tm - t.t0 < 2.4);
       const k2 = hot ? Math.floor(tm * 8) % 2 === 0 : on;
@@ -291,6 +296,121 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   }
   // levanta la barrera de la alcabala de esa casilla (solo visual)
   const alcabala = (n) => { const t = tolls.find((q) => q.n === n); if (t) { t.t0 = uTime.value; dirty = true; } return !!t; };
+
+  // ---------------------------------------------------------------- FICHAS y BOOSTERS 3D
+  // La partida sigue moviendo sus fichas/efectos SVG como siempre (lógica intacta); aquí cada uno
+  // tiene su modelo 3D que copia posición, salto, giro y opacidad en cada cuadro. Sin WebGL se ven los SVG.
+  const live = new Map(), seen = new Set();
+  let provider = null;
+  const shCv = document.createElement("canvas"); shCv.width = shCv.height = 64;
+  { const g = shCv.getContext("2d"), rg = g.createRadialGradient(32, 32, 1, 32, 32, 31); rg.addColorStop(0, "rgba(0,0,0,.6)"); rg.addColorStop(0.6, "rgba(0,0,0,.25)"); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(0, 0, 64, 64); }
+  const shTex = new THREE.CanvasTexture(shCv), shGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const shMat = new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 });
+  disposables.push(shTex, shGeo, shMat);
+  // anillo dorado de la ficha que tiene el turno (uno solo, reutilizado)
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 6, 40), new THREE.MeshBasicMaterial({ color: "#ffe36a", toneMapped: false, transparent: true, opacity: 0.9 }));
+  ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff2a0", toneMapped: false, transparent: true, opacity: 0.35, depthWrite: false })); ring2.visible = false; scene.add(ring2);
+  const lerpA = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
+  const M = sharedMats();
+  function spawn(it) {
+    let obj;
+    if (it.kind === "pawn") obj = it.pawn && it.pawn.id === "custom" && it.pawn.img ? customPawn(it.pawn.img) : makeModel(pawnKey(it.pawn));
+    else obj = makeModel("b:" + it.kind);
+    obj.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    const shadow = new THREE.Mesh(shGeo, shMat);
+    scene.add(obj, shadow);
+    const [x, z] = toW(it.x, it.y);
+    return { obj, shadow, uid: it.uid, kind: it.kind, h: 0, land: -9, yaw: it.kind === "pawn" ? 0 : 0, px: x, pz: z, react: null, burnt: false };
+  }
+  function kill(e) { scene.remove(e.obj, e.shadow); if (e.obj.userData.own) e.obj.userData.own.forEach((d) => d.dispose()); }
+  function setBurnt(e, on) { e.burnt = on; e.obj.traverse((o) => { if (o.isMesh && o.userData.mat) o.material = on ? M.burnt : M[o.userData.mat]; }); }
+  let activeE = null;
+  function sync(t) {
+    if (!provider) return;
+    let list; try { list = provider(); } catch { return; }
+    seen.clear(); activeE = null;
+    for (const it of list) {
+      let e = live.get(it.key);
+      if (e && e.sig !== it.sig) { kill(e); e = null; }
+      if (!e) { e = spawn(it); e.sig = it.sig; live.set(it.key, e); }
+      seen.add(it.key);
+      const [wx, wz] = toW(it.x, it.y), h = Math.max(0, it.lift || 0) / U * 0.85, S = it.scale || 0.6;
+      if (e.h > 0.06 && h < 0.004) e.land = t;
+      const dx = wx - e.px, dz = wz - e.pz;
+      if (it.heading != null) e.yaw = it.heading;
+      else if (it.kind === "pawn") e.yaw = Math.hypot(dx, dz) > 0.004 ? lerpA(e.yaw, Math.atan2(dx, dz), 0.3) : lerpA(e.yaw, 0, 0.06);
+      e.px = wx; e.pz = wz; e.h = h;
+      let sy = 1, sxz = 1, up = 0, ry = 0, rz = -(it.spin || 0) * Math.PI / 180, rx = 0;
+      const lt = t - e.land; if (lt < 0.38) { const k = Math.sin((lt / 0.38) * Math.PI); sy = 1 - k * 0.2; sxz = 1 + k * 0.1; }   // aterrizaje
+      if (h > 0.02) { sy = 1.07; sxz = 0.96; rx = Math.min(0.35, h * 0.6); }                                                   // en el aire se estira e inclina
+      if (it.active && h < 0.01) up = Math.abs(Math.sin(t * 3.2)) * 0.035;
+      if (e.react) {
+        const rt = t - e.react.t0;
+        if (rt > 1) e.react = null;
+        else if (e.react.type === "win") { up += Math.abs(Math.sin(rt * Math.PI * 2)) * 0.28 * (1 - rt); ry = rt * Math.PI * 2; }
+        else { rz += Math.sin(rt * 28) * 0.22 * (1 - rt); sy *= 1 - 0.1 * Math.sin(Math.min(1, rt * 2) * Math.PI); }
+      }
+      const o = e.obj;
+      o.position.set(wx, TOP_Y + h + up, wz);
+      o.rotation.set(rx, e.yaw + ry, rz, "YXZ");
+      o.scale.set(S * sxz * (it.sc || 1), S * sy * (it.sc || 1), S * sxz * (it.sc || 1));
+      o.visible = (it.op ?? 1) > 0.05;
+      e.shadow.visible = o.visible;
+      e.shadow.position.set(wx, TOP_Y + 0.006, wz); e.shadow.scale.setScalar(S * (it.kind === "pawn" ? 1.05 : 0.9) / (1 + h * 1.2));
+      if (!!it.burnt !== e.burnt) setBurnt(e, !!it.burnt);
+      const ud = o.userData;
+      if (ud.legs) { const mv = Math.hypot(dx, dz) > 0.0005; ud.legs.forEach((l, i) => { l.rotation.x = mv ? Math.sin(t * 22 + (i % 2) * Math.PI + Math.floor(i / 2)) * 0.55 : 0; }); if (ud.loot) ud.loot.visible = !!it.loot; }
+      if (it.active) activeE = e;
+    }
+    for (const [k, e] of live) if (!seen.has(k)) { kill(e); live.delete(k); }
+    // anillo del turno
+    ring.visible = ring2.visible = !!activeE && activeE.obj.visible;
+    if (activeE) { const s = (activeE.obj.scale.x || 0.6) * 1.05; ring.position.set(activeE.px, TOP_Y + 0.02, activeE.pz); ring.scale.setScalar(s); ring.rotation.z = t * 1.6; ring2.position.copy(ring.position); ring2.scale.setScalar(s * (1 + (t * 0.9 % 1) * 0.5)); ring2.material.opacity = 0.35 * (1 - (t * 0.9 % 1)); }
+  }
+  anims.push(sync);
+
+  // reacción breve de una ficha (gana / pierde)
+  const react = (uid, type) => { for (const e of live.values()) if (e.kind === "pawn" && e.uid === uid) e.react = { type, t0: uTime.value }; };
+
+  // activación de un booster: su modelo aparece en el tablero con una animación propia
+  const pops = [];
+  const burstMat = new THREE.MeshBasicMaterial({ color: "#fff2b0", transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const burstGeo = new THREE.RingGeometry(0.4, 0.5, 36).rotateX(-Math.PI / 2);
+  disposables.push(burstMat, burstGeo);
+  function boosterPop(kind, bx, by, { color = "#fff2b0", ms = 1600, dir = null } = {}) {
+    const [x, z] = toW(bx, by);
+    const obj = makeModel("b:" + kind); obj.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    const burst = new THREE.Mesh(burstGeo, burstMat.clone()); burst.material.color.set(color);
+    burst.position.set(x, TOP_Y + 0.02, z);
+    scene.add(obj, burst);
+    const p = { obj, burst, kind, x, z, t0: uTime.value, dur: ms / 1000, dir };
+    pops.push(p); dirty = true;
+    return new Promise((res) => { p.res = res; });
+  }
+  const ease = (k) => 1 - Math.pow(1 - k, 3), back = (k) => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+  anims.push((t) => {
+    for (let i = pops.length - 1; i >= 0; i--) {
+      const p = pops[i], k = Math.min(1, (t - p.t0) / p.dur), o = p.obj;
+      const pin = Math.min(1, k / 0.22), out = k > 0.8 ? (k - 0.8) / 0.2 : 0;
+      let s = 0.75 * back(pin) * (1 - ease(out)), y = TOP_Y + 0.15 + ease(Math.min(1, k / 0.5)) * 0.55, ry = k * Math.PI * 2.2, rx = 0, rz = 0, ox = 0, oz = 0;
+      switch (p.kind) {
+        case "hongo": y = TOP_Y + Math.abs(Math.sin(k * Math.PI * 3)) * 0.35 * (1 - k); ry = 0; break;                 // brinca y se mete en la ficha
+        case "escudo": y = TOP_Y + 0.35; ry = k * Math.PI; s *= 1 + out * 1.2; break;                                   // se planta y se expande
+        case "estrella": ry = k * Math.PI * 6; y = TOP_Y + 0.2 + ease(k) * 0.9; break;                                  // gira rapidísimo hacia arriba
+        case "iman": y = TOP_Y + 0.75; rz = Math.sin(k * 40) * 0.12; ry = 0; break;                                     // vibra atrayendo
+        case "turbo": y = TOP_Y + 0.5; ry = 0.4; rz = -Math.sin(Math.min(1, k * 2) * Math.PI) * 0.7; break;              // se lo toma
+        case "resortera": { y = TOP_Y + 0.35; ry = p.dir ?? 0; const pull = k < 0.5 ? k / 0.5 : 0; ox = -Math.sin(ry) * pull * 0.2; oz = -Math.cos(ry) * pull * 0.2; if (k > 0.5) { const f = ease((k - 0.5) / 0.5); ox = Math.sin(ry) * f * 1.6; oz = Math.cos(ry) * f * 1.6; } ry += Math.PI / 2; break; }
+        case "proyectil": y = TOP_Y + 0.45; ry = Math.sin(k * 6) * 0.4; break;
+        case "trampa": y = TOP_Y + 0.05 + (1 - pin) * 0.6; ry = k * 1.5; break;
+        case "espejo": ry = k * Math.PI * 4; y = TOP_Y + 0.4; break;
+        case "coquito": y = TOP_Y + 0.25 + Math.sin(k * Math.PI) * 0.5; rx = k * 9; ry = 0; break;
+      }
+      o.position.set(p.x + ox, y, p.z + oz); o.rotation.set(rx, ry, rz); o.scale.setScalar(Math.max(0.001, s));
+      p.burst.scale.setScalar(0.4 + ease(Math.min(1, k * 1.6)) * 1.6); p.burst.material.opacity = 0.9 * (1 - Math.min(1, k * 1.6));
+      if (k >= 1) { scene.remove(o, p.burst); p.burst.material.dispose(); pops.splice(i, 1); p.res && p.res(); }
+    }
+  });
 
   // ---------------------------------------------------------------- calidad: aplicar un nivel sin reconstruir
   const lights = []; scene.traverse((o) => { if (o.isDirectionalLight) lights.push(o); });
@@ -384,7 +504,8 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   raf = requestAnimationFrame(frame);
 
   return {
-    canvas, biome: biomeId, ladderArc, sky: biome.sky, alcabala,
+    canvas, biome: biomeId, ladderArc, sky: biome.sky, alcabala, react, boosterPop,
+    setProxies(fn) { provider = fn; dirty = true; },
     get quality() { return TIERS[level].name; },
     setSize, setView, toLocal, fromLocal, homography,
     render() { if (!lost) { dirty = false; renderer.render(scene, camera); } },

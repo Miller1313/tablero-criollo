@@ -1,3 +1,4 @@
+import { icon3d, startIcons3d } from "./icons3d.js";
 // Fichas: 16 prediseñadas + fichas pintadas a mano (tipo 'custom' con imagen)
 export const PAWNS = [
   { id: "rubi", n: "Rubí", c: "#e8283a" },
@@ -77,7 +78,7 @@ function activeFx(cy = 120) {
   <ellipse class="pw-pulse" cx="50" cy="${cy}" rx="54" ry="15" fill="#fff2a0" opacity=".55" filter="url(#glow)"/>
   <ellipse class="pw-spin" cx="50" cy="${cy}" rx="52" ry="14" fill="none" stroke="#ffe36a" stroke-width="4" stroke-dasharray="26 14" stroke-linecap="round"/></g>`;
 }
-const labelSvg = (label, ty = -30) => label ? `<g transform="translate(50 ${ty})"><rect x="${-14 - label.length * 12}" y="-24" width="${28 + label.length * 24}" height="46" rx="23" fill="#14102e" stroke="#ffe36a" stroke-width="3.5"/><rect x="${-10 - label.length * 12}" y="-20" width="${20 + label.length * 24}" height="16" rx="8" fill="#fff" opacity=".12"/><text x="0" y="10" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#fff">${label}</text></g>` : "";
+export const labelSvg = (label, ty = -30) => label ? `<g transform="translate(50 ${ty})"><rect x="${-14 - label.length * 12}" y="-24" width="${28 + label.length * 24}" height="46" rx="23" fill="#14102e" stroke="#ffe36a" stroke-width="3.5"/><rect x="${-10 - label.length * 12}" y="-20" width="${20 + label.length * 24}" height="16" rx="8" fill="#fff" opacity=".12"/><text x="0" y="10" text-anchor="middle" font-family="Archivo Black" font-size="28" fill="#fff">${label}</text></g>` : "";
 
 // fichas 3D (imágenes renderizadas en 3D) sobre su pedestal
 function sprite3d(src, x, y, s, opts = {}) {
@@ -222,6 +223,11 @@ export function pawnSvg(pawn, x, y, s = 1, opts = {}) {
 }
 
 // Ficha suelta como <svg> completo (para menús)
+// En menús: el modelo 3D renderizado de la ficha; mientras se prepara (o sin WebGL) el dibujo de siempre.
 export function pawnIcon(pawn, w = 60, h = 78) {
-  return `<svg width="${w}" height="${h}" viewBox="-4 -6 108 142"><defs>${PAWN_DEFS}</defs>${pawnSvg(pawn, 50, 130, 1)}</svg>`;
+  const svg = `<svg width="${w}" height="${h}" viewBox="-4 -6 108 142"><defs>${PAWN_DEFS}</defs>${pawnSvg(pawn, 50, 130, 1)}</svg>`;
+  if (pawn && pawn.id === "custom") return svg; // la ficha pintada a mano se muestra tal como la dibujó el jugador
+  startIcons3d();
+  const id = (pawn && pawn.id) || "rubi", url = icon3d(id);
+  return `<span class="pwi" data-i3="${id}" style="display:inline-block;width:${w}px;height:${h}px;line-height:0">${url ? `<img src="${url}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain">` : svg}</span>`;
 }
