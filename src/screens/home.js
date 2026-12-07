@@ -20,7 +20,7 @@ export function homeScreen() {
   const lv = levelFromXp(st.xp || 0);
   const ach = Object.keys(p.ach || {}).length;
   // Menú principal (Fase 3): jerarquía clara — JUGAR protagonista, perfil y saldo arriba, accesos secundarios en un dock.
-  const dock = [["b-shop", "🛒", "Tienda"], ["b-rec", "🏅", "Logros"], ["b-rank", "📊", "Ranking"], ["b-ev", "📅", "Eventos"], ["b-fr", "👥", "Amigos"]];
+  const dock = [["b-cz", "🎨", "Personalizar"], ["b-shop", "🛒", "Tienda"], ["b-rec", "🏅", "Logros"], ["b-rank", "📊", "Ranking"], ["b-ev", "📅", "Eventos"], ["b-fr", "👥", "Amigos"]];
   const el = h(`<div class="home5">${menuBg()}
     <header class="h5-top">
       <button class="h5-prof" id="b-prof" aria-label="Perfil"><span class="h5-av">${pawnIcon(p.pawn || { id: "rubi" }, 40, 52)}</span>
@@ -51,6 +51,7 @@ export function homeScreen() {
   el.querySelector("#b-rank").onclick = () => rankingScreen();
   el.querySelector("#b-ev").onclick = () => eventsBox();
   el.querySelector("#b-fr").onclick = () => friendsScreen();
+  el.querySelector("#b-cz").onclick = () => import("./custom.js").then((m) => m.customScreen());
   el.querySelector("#b-set").onclick = () => settingsScreen();
   show(el);
   dailyPopup(el);

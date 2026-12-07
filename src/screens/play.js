@@ -1,6 +1,6 @@
 import { h, show, toast, esc, confirmBox, modal } from "../ui.js";
 import { backend } from "../net/backend.js";
-import { app } from "../store.js";
+import { app, myCos } from "../store.js";
 import { pawnIcon } from "../render/pawns.js";
 import { jungleBg, topBar } from "./common.js";
 import { homeScreen } from "./home.js";
@@ -23,7 +23,7 @@ export function makeBot(existing) {
 export const randomBoard = (not) => { const ks = BOARD_KEYS.filter((k) => k !== not); return ks[Math.floor(Math.random() * ks.length)]; };
 
 export const myPlayer = () => me();
-const me = () => ({ uid: app.user.uid, name: app.user.name, pawn: (app.profile && app.profile.pawn) || { id: "rubi" }, dice: (app.profile && app.profile.dice) || "clasico" });
+const me = () => ({ uid: app.user.uid, name: app.user.name, pawn: (app.profile && app.profile.pawn) || { id: "rubi" }, dice: (app.profile && app.profile.dice) || "clasico", cos: myCos() });
 
 export function playScreen() {
   const el = h(`<div>${jungleBg()}<div class="page" style="align-items:center;justify-content:center;gap:3vw">
@@ -177,7 +177,7 @@ export function lobbyScreen(code) {
 // Empieza una partida en la sala (también sirve para la revancha y la siguiente partida del torneo)
 export async function startMatch(code, room, fresh = false, prevTheme = null) {
   const players = Object.entries(room.players || {}).filter(([, p]) => p.online !== false).sort((a, b) => a[1].joinedAt - b[1].joinedAt)
-    .map(([uid, p]) => ({ uid, name: p.name, pawn: p.pawn, bot: !!p.bot, dice: p.dice || "clasico" }));
+    .map(([uid, p]) => ({ uid, name: p.name, pawn: p.pawn, bot: !!p.bot, dice: p.dice || "clasico", ...(p.cos ? { cos: p.cos } : {}) }));
   const torneo = (room.mode || "normal") === "torneo";
   const tour = torneo ? (fresh || !room.tour || room.tour.done ? { total: 5, n: 1, wins: {} } : { ...room.tour, n: (room.tour.n || 1) + 1 }) : null;
   await backend.updateRoom(code, { tour: tour || null });

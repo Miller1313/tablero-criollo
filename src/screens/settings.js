@@ -14,10 +14,12 @@ export function settingsScreen() {
   const sw = (k) => `<div class="switch ${settings[k] ? "on" : ""}" data-k="${k}"></div>`;
   const el = h(`<div>${jungleBg()}<div class="page">
     <div class="glass col" style="flex:1;padding:6px 20px;overflow:auto">
-      <div class="set-row"><span><span class="e">🔊</span> Sonidos</span>${sw("sound")}</div>
+      <div class="set-row"><span><span class="e">🔊</span> Sonido (silenciar todo)</span>${sw("sound")}</div>
       <div class="set-row"><span><span class="e">🐦</span> Sonido ambiente (cascada y pájaros)</span>${sw("ambient")}</div>
       <div class="set-row"><span><span class="e">🎵</span> Música en la partida</span>${sw("music")}</div>
-      <div class="set-row"><span><span class="e">🎚️</span> Volumen</span><input type="range" min="0" max="1" step="0.05" value="${settings.volume}" id="vol"></div>
+      <div class="set-row"><span><span class="e">🎚️</span> Volumen general</span><input type="range" min="0" max="1" step="0.05" value="${settings.volume}" id="vol"></div>
+      <div class="set-row"><span><span class="e">🎶</span> Volumen de música y ambiente</span><input type="range" min="0" max="1" step="0.05" value="${settings.musicVol ?? 0.8}" id="mvol"></div>
+      <div class="set-row"><span><span class="e">💥</span> Volumen de efectos</span><input type="range" min="0" max="1" step="0.05" value="${settings.sfxVol ?? 1}" id="svol"></div>
       <div class="set-row"><span><span class="e">📳</span> Vibración</span>${sw("vibrate")}</div>
       <div class="set-row"><span><span class="e">🔍</span> Zoom automático al mover</span>${sw("autoZoom")}</div>
       <div class="set-row"><span><span class="e">🥥</span> Escenario 3D (Cocotazo World)</span>${sw("board3d")}</div>
@@ -48,8 +50,11 @@ export function settingsScreen() {
     if (k === "sound" && settings.sound) sfx.coin();
     if (k === "ambient" || k === "sound") { if (settings.ambient && settings.sound) ambient.start(); else ambient.stop(); }
   });
-  el.querySelector("#vol").oninput = (e) => { saveSettings({ volume: +e.target.value }); };
+  el.querySelector("#vol").oninput = (e) => { saveSettings({ volume: +e.target.value }); ambient.level(); };
   el.querySelector("#vol").onchange = () => sfx.coin();
+  el.querySelector("#mvol").oninput = (e) => { saveSettings({ musicVol: +e.target.value }); ambient.level(); };
+  el.querySelector("#svol").oninput = (e) => { saveSettings({ sfxVol: +e.target.value }); };
+  el.querySelector("#svol").onchange = () => sfx.coin();
   el.querySelector("#saveName").onclick = async () => {
     const n = el.querySelector("#nm").value.trim();
     if (n.length < 3) return toast("Mínimo 3 letras");
