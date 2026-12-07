@@ -21,6 +21,7 @@ export function settingsScreen() {
       <div class="set-row"><span><span class="e">📳</span> Vibración</span>${sw("vibrate")}</div>
       <div class="set-row"><span><span class="e">🔍</span> Zoom automático al mover</span>${sw("autoZoom")}</div>
       <div class="set-row"><span><span class="e">🥥</span> Escenario 3D (Cocotazo World)</span>${sw("board3d")}</div>
+      <div class="set-row"><span><span class="e">🎮</span> Calidad gráfica 3D</span><div class="seg" id="q3d">${[["auto", "Auto"], ["bajo", "Baja"], ["medio", "Media"], ["alto", "Alta"]].map(([k, l]) => `<button data-q="${k}" class="${(settings.q3d || "auto") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
       <div class="set-row"><span><span class="e">🧊</span> Tablero inclinado (3D)</span>${sw("tilt3d")}</div>
       <div class="set-row"><span><span class="e">✨</span> Efectos especiales</span>${sw("effects")}</div>
     </div>
@@ -35,6 +36,11 @@ export function settingsScreen() {
   </div></div>`);
   el.appendChild(topBar("AJUSTES", () => homeScreen()));
   el.querySelector("#nm").value = app.user.name;
+  el.querySelectorAll("#q3d button").forEach((b) => b.onclick = () => {
+    saveSettings({ q3d: b.dataset.q });
+    el.querySelectorAll("#q3d button").forEach((x) => x.classList.toggle("on", x === b));
+    toast(b.dataset.q === "auto" ? "Calidad automática: se ajusta sola según cómo rinda tu teléfono" : "Se aplica en la próxima partida");
+  });
   el.querySelectorAll(".switch").forEach((s) => s.onclick = () => {
     const k = s.dataset.k;
     saveSettings({ [k]: !settings[k] });

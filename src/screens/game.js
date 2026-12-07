@@ -26,7 +26,7 @@ const CLIMAS = {
   llovizna: { k: "llovizna", storm: "Aguacero caraqueño", icon: "⛈️", color: "#8fb8ff" },
   bruma: { k: "bruma", storm: "Crecida del manglar", icon: "🌊", color: "#7fe0c0" },
 };
-const CLIMA_DE = { andes: "niebla", pico: "niebla", tovar: "niebla", medanos: "arena", roques: "marea", playa: "marea", maracaibo: "marea", llanos: "viento", roraima: "viento", avila: "llovizna", caracas: "llovizna", selva: "llovizna", teleferico: "llovizna", morrocoy: "bruma", delta: "bruma", canaima: "bruma" };
+const CLIMA_DE = { andes: "niebla", pico: "niebla", tovar: "niebla", medanos: "arena", roques: "marea", playa: "marea", maracaibo: "marea", llanos: "viento", roraima: "viento", avila: "llovizna", caracas: "llovizna", selva: "llovizna", teleferico: "llovizna", morrocoy: "bruma", delta: "bruma", canaima: "bruma", coro: "arena" };
 const climaOf = (th) => CLIMAS[CLIMA_DE[th] || "llovizna"];
 const rollDie = () => 1 + Math.floor(Math.random() * 6);
 
@@ -170,10 +170,9 @@ export function gameScreen(code) {
     el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : gc;
     cvW = 0; fit(null); if (shown && !busy) drawTokens(shown);
   }
-  async function init3D() {
+  async function init3D(theme) {
     const mod = await import("../render/world3d.js");
-    const q = mod.pickQuality(settings.q3d);
-    return mod.createWorld3D(el, { quality: q, onLost: lost3D });
+    return mod.createWorld3D(el, { theme, quality: mod.pickQuality(settings.q3d), onLost: lost3D });
   }
   function paint() {
     if (W3) { paint3d(); return; }
@@ -1792,7 +1791,7 @@ export function gameScreen(code) {
       if (settings.board3d !== false && !w3p) {
         let timedOut = false;
         w3p = Promise.race([
-          init3D().then((w) => { if (timedOut || !document.body.contains(el)) { w.dispose(); return; } W3 = w; w3Ready = true; }),
+          init3D(th).then((w) => { if (timedOut || !document.body.contains(el)) { w.dispose(); return; } W3 = w; w3Ready = true; }),
           new Promise((r) => setTimeout(() => { timedOut = true; r(); }, 12000)),
         ]).catch(() => { W3 = null; });
       }
@@ -1801,7 +1800,7 @@ export function gameScreen(code) {
       const gc = (THEMES[th] && THEMES[th].ground) || "#3f7f3a";
       const sc = THEMES[th] && THEMES[th].scene;
       el.style.background = sc ? `url(${sc}) center 30% / cover no-repeat, ${gc}` : `radial-gradient(ellipse at 50% 50%, ${gc} 0%, ${gc} 45%, rgba(0,0,0,.55) 130%), ${gc}`;
-      if (W3) { el.classList.add("w3on"); cv.style.display = "none"; el.style.background = "linear-gradient(#5a2a8a, #e0558f 45%, #ffb36a 75%, #ffe2a0)"; }
+      if (W3) { el.classList.add("w3on"); cv.style.display = "none"; el.style.background = W3.sky; }
       if (sc && !W3) { const si = new Image(); si.onload = () => { sceneImg = si; paint(); }; si.src = sc; }
       if (shown) backend.updatePlayer(code, myUid, { ready: shown.gid || "1" }).catch(() => {});
       el.querySelector(".loading")?.remove();
