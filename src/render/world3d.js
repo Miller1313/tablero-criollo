@@ -13,6 +13,7 @@ import { makeKit, merge, hash } from "./env/kit.js";
 import { addBirds } from "./env/birds.js";
 import { BIOMES, biomeOf } from "./env/biomes/index.js";
 import { Baker, officer, booth, makeModel, customPawn, pawnKey, sharedMats } from "./models3d.js";
+import { createParticles } from "./particles3d.js";
 THREE.ColorManagement.enabled = false; // mismos colores que la vista previa aprobada
 
 const FIN = 155;
@@ -316,7 +317,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   function spawn(it) {
     let obj;
     if (it.kind === "pawn") obj = it.pawn && it.pawn.id === "custom" && it.pawn.img ? customPawn(it.pawn.img) : makeModel(pawnKey(it.pawn));
-    else obj = makeModel("b:" + it.kind);
+    else obj = makeModel("b:" + it.kind + (it.finish ? "@" + it.finish : ""));
     obj.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     const shadow = new THREE.Mesh(shGeo, shMat);
     scene.add(obj, shadow);
@@ -349,6 +350,8 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
         const rt = t - e.react.t0;
         if (rt > 1) e.react = null;
         else if (e.react.type === "win") { up += Math.abs(Math.sin(rt * Math.PI * 2)) * 0.28 * (1 - rt); ry = rt * Math.PI * 2; }
+        else if (e.react.type === "dolor") { const k = Math.min(1, rt / 0.25); rx -= Math.sin(k * Math.PI) * 0.5 * (1 - rt); up += Math.sin(Math.min(1, rt / 0.35) * Math.PI) * 0.12; sy *= 1 - 0.18 * Math.sin(Math.min(1, rt * 3) * Math.PI); rz += Math.sin(rt * 18) * 0.12 * (1 - rt); }   // ¡qué dolor!: se echa atrás y se encoge
+        else if (e.react.type === "enfado") { sy *= 1 + Math.sin(rt * 26) * 0.06 * (1 - rt); rz += Math.sin(rt * 40) * 0.1 * (1 - rt); up += Math.abs(Math.sin(rt * 14)) * 0.04 * (1 - rt); }                                   // ¡enfado!: tiembla de rabia
         else { rz += Math.sin(rt * 28) * 0.22 * (1 - rt); sy *= 1 - 0.1 * Math.sin(Math.min(1, rt * 2) * Math.PI); }
       }
       const o = e.obj;
@@ -362,6 +365,9 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
       const ud = o.userData;
       if (ud.legs) { const mv = Math.hypot(dx, dz) > 0.0005; ud.legs.forEach((l, i) => { l.rotation.x = mv ? Math.sin(t * 22 + (i % 2) * Math.PI + Math.floor(i / 2)) * 0.55 : 0; }); if (ud.loot) ud.loot.visible = !!it.loot; }
       if (it.active) activeE = e;
+      // estela personalizada de la ficha (fuego / energía) solo mientras se mueve
+      if (it.trail && o.visible) { const mv = Math.hypot(dx, dz) > 0.002 || h > 0.02; if (mv && t - (e.lastTrail || 0) > 0.03) { e.lastTrail = t; PF.trail(it.trail, wx, TOP_Y + h + 0.05 * S, wz, S); } }
+      if (it.kind === "pawn") e.top = TOP_Y + h + up + S * 1.05;
     }
     for (const [k, e] of live) if (!seen.has(k)) { kill(e); live.delete(k); }
     // anillo del turno
@@ -371,16 +377,77 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   anims.push(sync);
 
   // reacción breve de una ficha (gana / pierde)
-  const react = (uid, type) => { for (const e of live.values()) if (e.kind === "pawn" && e.uid === uid) e.react = { type, t0: uTime.value }; };
+  const PF = createParticles(THREE, scene, anims, disposables, () => TIERS[level].fx);
+  const react = (uid, type) => {
+    for (const e of live.values()) if (e.kind === "pawn" && e.uid === uid) {
+      e.react = { type, t0: uTime.value };
+      const s = e.obj.scale.x || 0.5, top = e.top || TOP_Y + s;
+      if (type === "dolor") PF.stars(e.px, top, e.pz, s);       // estrellitas girando sobre la cabeza
+      if (type === "enfado") PF.anger(e.px, top, e.pz, s);      // vapor y símbolo de enojo
+    }
+  };
+  // efectos sociales sobre la ficha de un jugador (no cambian nada de la partida)
+  const social = (kind, uid) => {
+    let e = null; for (const x of live.values()) if (x.kind === "pawn" && x.uid === uid) e = x;
+    if (!e) return false;
+    if (kind === "fuegos") PF.fireworks(e.px, TOP_Y, e.pz, flash);
+    if (kind === "cocos") cocoRain(e.px, e.pz);
+    dirty = true; return true;
+  };
+  // luz para los fuegos artificiales: existe desde el principio (apagada) para no recompilar sombreadores al usarla
+  const flashL = new THREE.PointLight("#ffd9a0", 0, 4.5, 2); flashL.position.set(0, -10, 0); scene.add(flashL);
+  let flashT = -9;
+  function flash(x, y, z, col) { flashL.position.set(x, y, z); flashL.color.set(col); flashT = uTime.value; }
+  anims.push((t) => { const k = t - flashT; flashL.intensity = k < 0.5 ? (1 - k / 0.5) * 2.2 : 0; });
+  // lluvia de cocos 3D: caen con trayectorias distintas, rebotan una vez y levantan polvo
+  const rain = [];
+  function cocoRain(x, z) {
+    const n = TIERS[level].fx < 0.5 ? 5 : 8;
+    for (let i = 0; i < n; i++) {
+      const c = makeModel("b:coco"); c.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+      const a = Math.random() * Math.PI * 2, r = 0.2 + Math.random() * 0.75;
+      const it = { o: c, x: x + Math.cos(a) * r, z: z + Math.sin(a) * r * 0.8, y: TOP_Y + 2.6 + Math.random() * 1.6, vy: -0.5 - Math.random(), vx: (Math.random() - 0.5) * 0.6, vz: (Math.random() - 0.5) * 0.4, s: 0.28 + Math.random() * 0.14, bounced: 0, t0: uTime.value + i * 0.12, spin: (Math.random() - 0.5) * 9 };
+      c.scale.setScalar(it.s); c.visible = false; scene.add(c); rain.push(it);
+    }
+  }
+  let rainLast = 0;
+  anims.push((t) => {
+    const dt = Math.min(0.05, t - rainLast); rainLast = t;
+    for (let i = rain.length - 1; i >= 0; i--) {
+      const r = rain[i]; if (t < r.t0) continue;
+      r.o.visible = true;
+      r.vy -= 9.8 * dt; r.y += r.vy * dt; r.x += r.vx * dt; r.z += r.vz * dt;
+      if (r.y < TOP_Y && r.vy < 0) { r.y = TOP_Y; if (r.bounced++ < 1) { r.vy = -r.vy * 0.38; PF.dust(r.x, TOP_Y, r.z); } else { r.vy = 0; r.vx *= 0.9; r.vz *= 0.9; } }
+      r.o.position.set(r.x, r.y, r.z); r.o.rotation.x += r.spin * dt; r.o.rotation.z += r.spin * 0.6 * dt;
+      const age = t - r.t0;
+      if (age > 2.2) r.o.scale.setScalar(r.s * Math.max(0.001, 1 - (age - 2.2) / 0.4));
+      if (age > 2.6) { scene.remove(r.o); rain.splice(i, 1); }
+    }
+  });
+  // proyectiles 3D: medios cocos que recorren su fila y su columna girando sobre su eje
+  let projObjs = [];
+  function setProjs(lanes) {
+    projObjs.forEach((p) => scene.remove(p.o)); projObjs = [];
+    (lanes || []).forEach((L) => { for (let k = 0; k < 3; k++) { const o = makeModel("b:coquito" + (L.finish ? "@" + L.finish : "")); o.traverse((m) => { if (m.isMesh) m.castShadow = false; }); o.scale.setScalar(0.42); scene.add(o); projObjs.push({ o, L, off: k / 3 }); } });
+    dirty = true;
+  }
+  anims.push((t) => {
+    for (const p of projObjs) {
+      const { x1, y1, x2, y2, dur } = p.L, k = ((t / dur) + p.off) % 1;
+      const [ax, az] = toW(x1, y1), [bx, bz] = toW(x2, y2);
+      p.o.position.set(ax + (bx - ax) * k, TOP_Y + 0.28 + Math.abs(Math.sin(k * Math.PI * 8)) * 0.08, az + (bz - az) * k);
+      p.o.rotation.set(0, Math.atan2(bx - ax, bz - az) + Math.PI / 2, -t * 7, "YXZ");
+    }
+  });
 
   // activación de un booster: su modelo aparece en el tablero con una animación propia
   const pops = [];
   const burstMat = new THREE.MeshBasicMaterial({ color: "#fff2b0", transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
   const burstGeo = new THREE.RingGeometry(0.4, 0.5, 36).rotateX(-Math.PI / 2);
   disposables.push(burstMat, burstGeo);
-  function boosterPop(kind, bx, by, { color = "#fff2b0", ms = 1600, dir = null } = {}) {
+  function boosterPop(kind, bx, by, { color = "#fff2b0", ms = 1600, dir = null, finish = "" } = {}) {
     const [x, z] = toW(bx, by);
-    const obj = makeModel("b:" + kind); obj.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    const obj = makeModel("b:" + kind + (finish ? "@" + finish : "")); obj.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     const burst = new THREE.Mesh(burstGeo, burstMat.clone()); burst.material.color.set(color);
     burst.position.set(x, TOP_Y + 0.02, z);
     scene.add(obj, burst);
@@ -404,7 +471,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
         case "proyectil": y = TOP_Y + 0.45; ry = Math.sin(k * 6) * 0.4; break;
         case "trampa": y = TOP_Y + 0.05 + (1 - pin) * 0.6; ry = k * 1.5; break;
         case "espejo": ry = k * Math.PI * 4; y = TOP_Y + 0.4; break;
-        case "coquito": y = TOP_Y + 0.25 + Math.sin(k * Math.PI) * 0.5; rx = k * 9; ry = 0; break;
+        case "coquito": y = TOP_Y + 0.25 + Math.sin(k * Math.PI) * 0.5; rz = -k * 14; ry = 0; break;        // gira sobre su propio eje
       }
       o.position.set(p.x + ox, y, p.z + oz); o.rotation.set(rx, ry, rz); o.scale.setScalar(Math.max(0.001, s));
       p.burst.scale.setScalar(0.4 + ease(Math.min(1, k * 1.6)) * 1.6); p.burst.material.opacity = 0.9 * (1 - Math.min(1, k * 1.6));
@@ -504,7 +571,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   raf = requestAnimationFrame(frame);
 
   return {
-    canvas, biome: biomeId, ladderArc, sky: biome.sky, alcabala, react, boosterPop,
+    canvas, biome: biomeId, ladderArc, sky: biome.sky, alcabala, react, boosterPop, social, setProjs,
     setProxies(fn) { provider = fn; dirty = true; },
     get quality() { return TIERS[level].name; },
     setSize, setView, toLocal, fromLocal, homography,

@@ -7,7 +7,7 @@
 // ============================================================================
 import * as THREE from "three";
 import { merge } from "./env/kit.js";
-import { PAWNS, FIGS } from "./pawns.js";
+import { PAWNS, FIGS, CH_DEF, charIconKey } from "./pawns.js";
 THREE.ColorManagement.enabled = false;
 
 const C = new THREE.Color(), C2 = new THREE.Color(), M4 = new THREE.Matrix4(), QQ = new THREE.Quaternion(), EE = new THREE.Euler(), VV = new THREE.Vector3(), SS = new THREE.Vector3();
@@ -181,12 +181,9 @@ const BOOST = {
   hongo: (b) => { b.add(hemi(20), "#e8283a", { y: 0.42, sx: 0.4, sy: 0.32, sz: 0.4, mat: "g" }); for (const [a, e] of [[0, 0.5], [1.3, 0.7], [2.6, 0.45], [3.9, 0.7], [5.2, 0.5], [0.7, 1.25]]) { const r = Math.cos(e) * 0.4, y = 0.42 + Math.sin(e) * 0.32; b.add(sph(8, 6), "#ffffff", { x: Math.cos(a) * r, y, z: Math.sin(a) * r, s: 0.07, sy: 0.03 }); } b.add(cyl(16), "#fff1d6", { y: 0.22, sx: 0.17, sy: 0.4, sz: 0.17 }); b.add(cyl(16), "#f2dcb0", { y: 0.43, sx: 0.34, sy: 0.02, sz: 0.34 }); },
   escudo: (b) => { const s = new THREE.Shape(); s.moveTo(0, 0.5); s.quadraticCurveTo(0.22, 0.44, 0.4, 0.46); s.lineTo(0.38, 0.05); s.quadraticCurveTo(0.32, -0.3, 0, -0.5); s.quadraticCurveTo(-0.32, -0.3, -0.38, 0.05); s.lineTo(-0.4, 0.46); s.quadraticCurveTo(-0.22, 0.44, 0, 0.5); b.add(extr("escudo", s, 0.08, 0.04), "#aeb8c4", { y: 0.52, mat: "k" }); b.add(extr("escudo2", (() => { const t = new THREE.Shape(); t.moveTo(0, 0.42); t.quadraticCurveTo(0.18, 0.37, 0.32, 0.39); t.lineTo(0.3, 0.05); t.quadraticCurveTo(0.25, -0.24, 0, -0.41); t.quadraticCurveTo(-0.25, -0.24, -0.3, 0.05); t.lineTo(-0.32, 0.39); t.quadraticCurveTo(-0.18, 0.37, 0, 0.42); return t; })(), 0.04, 0.02), "#3a7fdc", { y: 0.52, z: 0.06, mat: "g" }); b.add(box(), "#e6ecf2", { y: 0.55, z: 0.1, sx: 0.08, sy: 0.55, sz: 0.03, mat: "k" }); b.add(box(), "#e6ecf2", { y: 0.66, z: 0.1, sx: 0.46, sy: 0.08, sz: 0.03, mat: "k" }); },
   estrella: (b) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.2 : 0.46; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); b.add(extr("estrella", s, 0.12, 0.06), "#ffd23d", { y: 0.5, mat: "k", fn: (x, y, z, o) => o.set(z > 0.07 ? "#ffe680" : "#f2b31a") }); },
-  coquito: (b) => { // medio coco abierto (como su ícono 🥥): cáscara peluda por fuera, pulpa blanca mirando al frente
-    const T = -Math.PI / 2 - 0.45;
-    b.add(hemi(22), "#7a4a24", { y: 0.36, s: 0.36, rx: T, fn: (x, y, z, o) => o.set(Math.sin(x * 50 + y * 30) > 0.5 ? "#5a3115" : "#7a4a24") });
-    b.add(sph(22, 12), "#fff8ea", { y: 0.36, sx: 0.31, sy: 0.31, sz: 0.05, rx: -0.45, mat: "g" });
-    b.add(tor(0.1, 28), "#5a3115", { y: 0.36, rx: -0.45, s: 0.34 });
-    b.add(sph(14, 10), "#7a4a24", { x: -0.3, y: 0.2, z: -0.18, s: 0.2, fn: (x, y, z, o) => o.set(Math.sin(y * 70 + z * 20) > 0.4 ? "#5a3115" : "#7a4a24") });
+  coquito: (b) => { // medio coco (su ícono 🥥) como pieza sólida: cáscara peluda con grosor, borde y pulpa blanca; boca hacia el frente
+    b.add(HALF_COCO(), "#7a4a24", { y: 0.38, rx: Math.PI / 2, s: 0.36, fn: cocoPaint });
+    b.add(sph(14, 10), "#7a4a24", { x: -0.32, y: 0.18, z: -0.2, s: 0.2, fn: (x, y, z, o) => o.set(Math.sin(y * 70 + z * 20) > 0.4 ? "#5a3115" : "#7a4a24") });
   },
   cocoDir: (b) => { b.add(sph(20, 14), "#26262e", { y: 0.38, s: 0.34, mat: "g" }); b.add(cyl(12), "#3a3a44", { x: 0.16, y: 0.7, rz: -0.6, sx: 0.1, sy: 0.12, sz: 0.1, mat: "k" }); b.add(G("fuse", () => new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.22, 0.76, 0), new THREE.Vector3(0.34, 0.95, 0), new THREE.Vector3(0.44, 0.88, 0)), 8, 0.02, 5)), "#c8a060"); b.add(sph(8, 6), "#ffd23d", { x: 0.45, y: 0.89, s: 0.06, mat: "e" }); b.add(sph(8, 6), "#ff7a1a", { x: 0.45, y: 0.89, s: 0.1, mat: "e", sx: 0.1, sy: 0.04, sz: 0.1 }); },
   proyectil: (b) => { const rings = ["#ffffff", "#e8394a", "#ffffff", "#e8394a"]; rings.forEach((c, i) => b.add(cyl(28), c, { y: 0.45, z: i * 0.012, rx: Math.PI / 2, s: 0.42 - i * 0.1, sy: 0.06 + i * 0.012, mat: "g" })); b.add(cyl(18), "#e8394a", { y: 0.45, z: 0.06, rx: Math.PI / 2, s: 0.05, sy: 0.02, mat: "g" }); b.add(cyl(6), "#5a3a1a", { x: 0.12, y: 0.55, z: 0.22, rx: 1.2, rz: 0.4, sx: 0.015, sy: 0.4, sz: 0.015 }); b.add(cone(4), "#2f7fd8", { x: 0.2, y: 0.62, z: 0.38, rx: 1.2 + Math.PI, rz: 0.4, s: 0.05, sy: 0.1 }); b.add(cyl(10), "#7a5a3a", { y: 0.1, sx: 0.05, sy: 0.2, sz: 0.05 }); },
@@ -198,6 +195,10 @@ const BOOST = {
   coco: (b) => { b.add(sph(16, 12), "#6a3e1c", { y: 0.3, s: 0.3, sy: 0.32, fn: (x, y, z, o) => o.set(Math.sin(y * 55 + x * 11) > 0.55 ? "#4a2a10" : "#7a4a24") }); for (const [x, y] of [[-0.07, 0.5], [0.07, 0.5], [0, 0.42]]) b.add(sph(8, 6), "#2e1608", { x, y, z: 0.25, s: 0.035 }); },
   espejo: (b) => { b.add(tor(0.12, 30), "#c9a24a", { y: 0.55, s: 0.3, sy: 0.38, mat: "k" }); b.add(cyl(30), "#d9f6ff", { y: 0.55, rx: Math.PI / 2, s: 0.29, sx: 0.29, sz: 0.37, sy: 0.02, mat: "k" }); b.add(cyl(10), "#c9a24a", { y: 0.12, sx: 0.04, sy: 0.24, sz: 0.04, mat: "k" }); b.add(cyl(18), "#8a6a2a", { y: 0.02, sx: 0.18, sy: 0.04, sz: 0.18, mat: "k" }); },
 };
+// medio coco hueco: perfil de revolución cerrado (fuera la cáscara, arriba el borde, dentro la pulpa)
+const HALF_COCO = () => lathe("halfcoco", (() => { const p = [], R = 1, t = 0.16; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + (i / 10) * (Math.PI / 2); p.push([Math.max(0.001, Math.cos(a) * R), Math.sin(a) * R * 0.9]); } p.push([R - t * 0.5, 0.04]); for (let i = 10; i >= 0; i--) { const a = -Math.PI / 2 + (i / 10) * (Math.PI / 2); p.push([Math.max(0.001, Math.cos(a) * (R - t)), Math.sin(a) * (R - t) * 0.9 + 0.02]); } return p; })(), 26);
+// color del medio coco según la zona (en coordenadas ya transformadas: se decide por la distancia al centro del coco)
+function cocoPaint(x, y, z, o) { const d = Math.hypot(x, y - 0.38, z) / 0.36; if (d < 0.86) o.set("#fbf6ea"); else if (d < 0.92 && z > 0.05) o.set("#e9dcc0"); else o.set(Math.sin(x * 60 + y * 40) * Math.sin(z * 50) > 0.25 ? "#5a3115" : "#7a4a24"); }
 // bachaco: cuerpo de hormiga culona roja (patas aparte para poder animarlas)
 function antBody(b, legs = true) {
   b.add(sph(14, 10), "#b5381a", { y: 0.3, z: -0.28, sx: 0.22, sy: 0.19, sz: 0.27, mat: "g" });
@@ -255,6 +256,126 @@ export function booth(b, kind, variant = 0) {
   else for (const [x, z] of [[0.17, 0.12], [0.2, -0.04]]) { b.add(cone(10), "#ff6a1a", { x, y: 0.07, z, s: 0.035, sy: 0.1, fn: bands(["#ff6a1a", "#ffffff", "#ff6a1a"], 0.02, 0.12) }); b.add(box(), "#2a2a2a", { x, y: 0.045, z, sx: 0.07, sy: 0.01, sz: 0.07 }); }
 }
 
+// ---------------------------------------------------------------- ACABADOS de los boosters (misma silueta, otro material)
+export const FINISHES = [
+  { id: "original", n: "Original" }, { id: "oro", n: "Dorado" }, { id: "cromo", n: "Cromado" }, { id: "metal", n: "Metálico" },
+  { id: "cristal", n: "Cristal" }, { id: "diamante", n: "Diamante" }, { id: "neon", n: "Neón" }, { id: "electrico", n: "Eléctrico" },
+];
+let ENV = null;
+// reflejo de ambiente pequeño y barato (cielo cálido arriba, suelo abajo y un sol): da brillo creíble al metal y al cristal
+export function envTex() {
+  if (ENV) return ENV;
+  const cv = document.createElement("canvas"); cv.width = 128; cv.height = 64; const g = cv.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "#9fd0ff"); gr.addColorStop(0.48, "#fff6e0"); gr.addColorStop(0.52, "#8a7a5a"); gr.addColorStop(1, "#3a2e22"); g.fillStyle = gr; g.fillRect(0, 0, 128, 64);
+  const sun = g.createRadialGradient(40, 18, 1, 40, 18, 14); sun.addColorStop(0, "#ffffff"); sun.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = sun; g.fillRect(0, 0, 128, 64);
+  ENV = new THREE.CanvasTexture(cv); ENV.mapping = THREE.EquirectangularReflectionMapping; ENV.colorSpace = THREE.SRGBColorSpace;
+  return ENV;
+}
+const FM = {};
+function finishMat(id) {
+  if (FM[id]) return FM[id];
+  const lin = (c) => new THREE.Color(c).convertSRGBToLinear(), env = envTex();
+  let m;
+  switch (id) {
+    case "oro": m = new THREE.MeshStandardMaterial({ color: lin("#f4c242"), metalness: 1, roughness: 0.22, envMap: env, envMapIntensity: 1.3 }); break;
+    case "cromo": m = new THREE.MeshStandardMaterial({ color: lin("#eef2f6"), metalness: 1, roughness: 0.08, envMap: env, envMapIntensity: 1.5 }); break;
+    case "metal": m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: 0.32, envMap: env, envMapIntensity: 1.1 }); break;
+    case "cristal": m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.04, transparent: true, opacity: 0.55, envMap: env, envMapIntensity: 1.6, depthWrite: false }); break;
+    case "diamante": m = new THREE.MeshStandardMaterial({ color: lin("#dff8ff"), metalness: 0.35, roughness: 0.02, flatShading: true, transparent: true, opacity: 0.82, envMap: env, envMapIntensity: 2.2, emissive: lin("#3a6a8a"), emissiveIntensity: 0.25 }); break;
+    case "neon": m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); break;
+    case "electrico": m = new THREE.MeshStandardMaterial({ color: lin("#1a2440"), metalness: 0.7, roughness: 0.3, envMap: env, emissive: lin("#2fd8ff"), emissiveIntensity: 0.55 }); break;
+    default: return null;
+  }
+  return (FM[id] = m);
+}
+// aplica un acabado a una copia del modelo (las geometrías se comparten; solo cambia el material)
+export function applyFinish(obj, id) {
+  const m = finishMat(id); if (!m) return obj;
+  obj.traverse((o) => { if (o.isMesh && o.userData.mat) o.material = o.userData.mat === "e" && id !== "neon" ? o.material : m; });
+  obj.userData.finish = id;
+  return obj;
+}
+
+// ---------------------------------------------------------------- PERSONAJES humanos (fichas especiales personalizables)
+// Todo se hornea en una sola pieza por combinación: gorras, lentes y ropa quedan pegados al cuerpo y se mueven con él.
+export const CHAR_OPTS = {
+  skin: [["#f1c9a5", "Clara"], ["#d9a374", "Trigueña"], ["#a8704a", "Morena"], ["#6e4428", "Oscura"]],
+  hairM: [["corto", "Corto"], ["rizos", "Rizos"], ["rapado", "Rapado"], ["cresta", "Cresta"]],
+  hairF: [["cola", "Cola"], ["largo", "Largo"], ["mono", "Moño"], ["rizos", "Rizos"]],
+  hairC: [["#2a1a10", "Negro"], ["#5a3a1a", "Castaño"], ["#c9963a", "Rubio"], ["#8a2a1a", "Pelirrojo"]],
+  hat: [["", "Ninguno"], ["gorra", "Gorra"], ["sombrero", "Sombrero llanero"], ["playero", "Sombrero de playa"]],
+  glasses: [["", "Ninguno"], ["lentes", "Lentes"], ["sol", "Lentes de sol"]],
+  top: [["franela", "Franela"], ["camisa", "Camisa"], ["chaqueta", "Chaqueta"], ["tropical", "Guayabera tropical"], ["deportiva", "Deportiva"]],
+  bottom: [["pantalon", "Pantalón"], ["short", "Short"], ["deportivo", "Mono deportivo"], ["falda", "Falda"]],
+  shoes: [["gomas", "Gomas"], ["zapatos", "Zapatos"], ["sandalias", "Sandalias"]],
+  acc: [["", "Ninguno"], ["collar", "Collar"], ["morral", "Morral"], ["reloj", "Reloj"]],
+  colors: ["#e8283a", "#1f6fff", "#18b04a", "#ffc414", "#ffffff", "#1c1c22", "#ff8ad8", "#8f3bff", "#ff7a1a", "#5ac8ff"],
+};
+export const CHAR_DEFAULT = CH_DEF;
+export const charLook = (pawn) => ({ ...CHAR_DEFAULT[pawn.id], ...(pawn.look || {}) });
+const isChar = (id) => id === "chico" || id === "chica";
+function character(b, id, L) {
+  const f = id === "chica", O = CHAR_OPTS, skin = O.skin[L.skin]?.[0] || O.skin[1][0], hc = O.hairC[L.hairC]?.[0] || "#2a1a10";
+  const tc = O.colors[L.tc] ?? O.colors[0], bc = O.colors[L.bc] ?? O.colors[5], sc = O.colors[L.sc] ?? "#ffffff";
+  const W = f ? 0.92 : 1;                                  // complexión
+  // ---- piernas y calzado
+  const legC = L.bottom === "short" || L.bottom === "falda" ? skin : bc;
+  for (const x of [-0.07, 0.07]) {
+    b.add(cyl(10), legC, { x: x * W, y: 0.2, sx: 0.05, sy: 0.3, sz: 0.055 });
+    if (L.bottom === "short") b.add(cyl(10), bc, { x: x * W, y: 0.32, sx: 0.062, sy: 0.12, sz: 0.066 });
+    if (L.bottom === "deportivo") b.add(box(), "#ffffff", { x: x * W + (x > 0 ? 0.05 : -0.05), y: 0.22, sx: 0.006, sy: 0.3, sz: 0.012 });
+    if (L.shoes === "sandalias") { b.add(box(), "#8a5a2a", { x: x * W, y: 0.018, z: 0.02, sx: 0.08, sy: 0.02, sz: 0.15 }); b.add(box(), sc, { x: x * W, y: 0.04, z: 0.04, sx: 0.08, sy: 0.015, sz: 0.03 }); }
+    else if (L.shoes === "zapatos") b.add(box(), "#2a1a10", { x: x * W, y: 0.03, z: 0.02, sx: 0.075, sy: 0.05, sz: 0.15, mat: "g" });
+    else { b.add(box(), sc, { x: x * W, y: 0.035, z: 0.02, sx: 0.08, sy: 0.06, sz: 0.16, mat: "g" }); b.add(box(), "#ffffff", { x: x * W, y: 0.008, z: 0.02, sx: 0.085, sy: 0.016, sz: 0.165 }); }
+  }
+  if (L.bottom === "falda") b.add(cone(16), bc, { y: 0.33, s: 0.16 * W, sy: -0.2 });
+  // ---- torso, brazos, manos
+  const topC = L.top === "tropical" ? null : tc;
+  const torso = (o) => b.add(cyl(14, 0.88), tc, { y: 0.52, sx: 0.15 * W, sy: 0.32, sz: 0.1, ...o });
+  if (L.top === "tropical") torso({ fn: (x, y, z, o) => o.set((Math.sin(x * 90) * Math.sin(y * 70) > 0.45) ? "#ffffff" : Math.sin(x * 40 + y * 60) > 0.6 ? "#18b04a" : tc) });
+  else if (L.top === "deportiva") torso({ fn: (x, y, z, o) => o.set(Math.abs(x) > 0.1 * W ? "#ffffff" : tc) });
+  else torso();
+  if (L.bottom !== "falda") b.add(cyl(14), L.bottom === "short" ? bc : bc, { y: 0.375, sx: 0.135 * W, sy: 0.06, sz: 0.095 });
+  if (L.top === "camisa") { b.add(box(), "#ffffff", { y: 0.66, z: 0.06, rx: 0.3, sx: 0.1, sy: 0.04, sz: 0.04 }); for (let i = 0; i < 3; i++) b.add(sph(6, 4), "#ffffff", { y: 0.6 - i * 0.07, z: 0.1, s: 0.008 }); }
+  if (L.top === "chaqueta") { for (const x of [-1, 1]) b.add(box(), tc === "#1c1c22" ? "#3a3a44" : "#1c1c22", { x: x * 0.055, y: 0.52, z: 0.095, sx: 0.04, sy: 0.3, sz: 0.012 }); b.add(box(), "#ffffff", { y: 0.52, z: 0.098, sx: 0.06, sy: 0.3, sz: 0.008 }); }
+  if (L.top === "deportiva") b.add(box(), "#ffffff", { y: 0.55, z: 0.1, sx: 0.06, sy: 0.07, sz: 0.004 });
+  for (const sd of [-1, 1]) {
+    const arm = L.top === "franela" || L.top === "tropical" || L.top === "deportiva" ? skin : tc;
+    b.add(sph(8, 6), tc, { x: sd * 0.16 * W, y: 0.65, s: 0.05 });
+    b.add(cyl(8), tc, { x: sd * 0.175 * W, y: 0.6, rz: sd * 0.12, sx: 0.04, sy: 0.1, sz: 0.04 });
+    b.add(cyl(8), arm, { x: sd * 0.19 * W, y: 0.47, rz: sd * 0.1, sx: 0.034, sy: 0.18, sz: 0.034 });
+    b.add(sph(8, 6), skin, { x: sd * 0.2 * W, y: 0.37, s: 0.035 });
+    if (sd > 0 && L.acc === "reloj") b.add(cyl(10), "#c9a24a", { x: 0.2 * W, y: 0.41, sx: 0.04, sy: 0.02, sz: 0.04, mat: "k" });
+  }
+  // ---- cuello y cabeza
+  b.add(cyl(8), skin, { y: 0.7, sx: 0.04, sy: 0.05, sz: 0.04 });
+  b.add(sph(16, 12), skin, { y: 0.82, sx: 0.115, sy: 0.13, sz: 0.115 });
+  for (const x of [-0.042, 0.042]) { b.add(sph(8, 6), "#ffffff", { x, y: 0.835, z: 0.098, s: 0.022, sz: 0.012 }); b.add(sph(6, 4), "#2a1a10", { x, y: 0.835, z: 0.108, s: 0.012, sz: 0.006, mat: "g" }); }
+  b.add(box(), f ? "#c8424a" : "#9a5a4a", { y: 0.77, z: 0.106, sx: 0.04, sy: 0.008, sz: 0.006 });
+  b.add(sph(6, 4), skin, { y: 0.8, z: 0.115, s: 0.016 });
+  for (const x of [-0.115, 0.115]) b.add(sph(6, 4), skin, { x, y: 0.82, s: 0.025, sx: 0.014 });
+  // ---- peinado (pegado al cráneo; se omite la parte tapada por el sombrero)
+  const hat = L.hat;
+  const hair = L.hair;
+  if (hair !== "rapado") b.add(sph(16, 10), hc, { y: 0.865, z: -0.01, sx: 0.122, sy: 0.115, sz: 0.125, fn: (x, y, z, o) => o.set(hc) });
+  else b.add(sph(14, 8), hc, { y: 0.86, z: -0.012, sx: 0.118, sy: 0.11, sz: 0.12 });
+  if (hair === "rizos") for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; b.add(sph(8, 6), hc, { x: Math.cos(a) * 0.1, y: 0.9 + (i % 2) * 0.03, z: Math.sin(a) * 0.1 - 0.01, s: 0.05 }); }
+  if (hair === "cresta") b.add(box(), hc, { y: 0.97, sx: 0.025, sy: 0.06, sz: 0.18 });
+  if (hair === "cola") { b.add(sph(10, 8), hc, { y: 0.86, z: -0.13, s: 0.045 }); b.add(cone(10), hc, { y: 0.75, z: -0.16, rx: 0.25, s: 0.05, sy: -0.2 }); }
+  if (hair === "largo") b.add(box(), hc, { y: 0.74, z: -0.07, sx: 0.23, sy: 0.24, sz: 0.06 });
+  if (hair === "mono") b.add(sph(12, 8), hc, { y: 0.98, z: -0.04, s: 0.065 });
+  // ---- sombreros
+  if (hat === "gorra") { b.add(sph(16, 8), tc === "#ffffff" ? "#1f6fff" : tc, { y: 0.89, sx: 0.126, sy: 0.08, sz: 0.128 }); b.add(cyl(16), tc === "#ffffff" ? "#1f6fff" : tc, { y: 0.885, z: 0.11, sx: 0.09, sy: 0.012, sz: 0.08, mat: "g" }); }
+  if (hat === "sombrero") { b.add(cyl(18), "#d8b878", { y: 0.9, sx: 0.24, sy: 0.016, sz: 0.24 }); b.add(cyl(16, 0.85), "#d8b878", { y: 0.95, sx: 0.12, sy: 0.1, sz: 0.12 }); b.add(cyl(16), "#2a1a10", { y: 0.915, sx: 0.122, sy: 0.022, sz: 0.122 }); }
+  if (hat === "playero") { b.add(cyl(18), "#f6e3a8", { y: 0.905, sx: 0.27, sy: 0.012, sz: 0.27 }); b.add(sph(14, 8), "#f6e3a8", { y: 0.9, sx: 0.125, sy: 0.08, sz: 0.125 }); b.add(cyl(16), "#e8283a", { y: 0.915, sx: 0.127, sy: 0.02, sz: 0.127 }); }
+  // ---- lentes (apoyados en la nariz y las orejas)
+  if (L.glasses) { const lc = L.glasses === "sol" ? "#141418" : "#dff4ff"; for (const x of [-0.045, 0.045]) { b.add(cyl(12), lc, { x, y: 0.835, z: 0.112, rx: Math.PI / 2, s: 0.033, sy: 0.006, mat: "g" }); b.add(tor(0.14, 14), "#1c1c22", { x, y: 0.835, z: 0.112, s: 0.033, mat: "g" }); } b.add(box(), "#1c1c22", { y: 0.84, z: 0.114, sx: 0.024, sy: 0.006, sz: 0.006 }); for (const x of [-0.1, 0.1]) b.add(box(), "#1c1c22", { x, y: 0.84, z: 0.05, sx: 0.006, sy: 0.006, sz: 0.12 }); }
+  // ---- accesorios
+  if (L.acc === "collar") for (let i = 0; i < 9; i++) { const a = Math.PI * (0.15 + i * 0.0875); b.add(sph(6, 4), i % 2 ? "#ffc414" : "#e8283a", { x: Math.cos(a) * 0.09, y: 0.665 - Math.sin(a) * 0.03, z: Math.sin(a) * 0.075 + 0.02, s: 0.014 }); }
+  if (L.acc === "morral") { b.add(box(), "#2f6a3a", { y: 0.52, z: -0.13, sx: 0.2, sy: 0.24, sz: 0.08 }); for (const x of [-0.07, 0.07]) b.add(box(), "#1c3a22", { x, y: 0.56, z: 0.0, sx: 0.02, sy: 0.3, sz: 0.2 }); }
+}
+export const charKey = (pawn) => charIconKey(pawn);
+
 // ---------------------------------------------------------------- catálogo
 const TCACHE = new Map();
 function template(key) {
@@ -263,6 +384,7 @@ function template(key) {
   const b = new Baker();
   const pw = PAWNS.find((p) => p.id === key);
   if (pw) t = classicPawn(pw);
+  else if (key.startsWith("h:")) { const [, id, ...rest] = key.split(":"); let L; try { L = JSON.parse(rest.join(":")); } catch { L = CHAR_DEFAULT[id] || CHAR_DEFAULT.chico; } pedestal(b, "#2a2a30", 0.3); b.at(0, 0.09, 0, 0, 1); character(b, id === "chica" ? "chica" : "chico", L); t = b.build(); }
   else if (key.startsWith("b:")) { if (key === "b:bachaquero") t = antModel(); else { (BOOST[key.slice(2)] || BOOST.coco)(b); t = b.build(); } }
   else { const f = FIGS.find((x) => x.id === key); const fn = MODELS[key]; if (f && fn) { if (key.startsWith("f-")) { pedestal(b, f.c); b.at(0, 0.09, 0, 0, 0.86); } fn(b); t = b.build(); } }
   if (!t) t = classicPawn(PAWNS[0]);
@@ -271,10 +393,12 @@ function template(key) {
 }
 // copia lista para la escena (comparte geometría y materiales con la plantilla)
 export function makeModel(key) {
-  const t = template(key);
-  if (key === "b:bachaquero") { const a = antModel(); return a; }
-  return t.clone();
+  const [base, fin] = key.split("@");                        // "b:iman@oro" → modelo del imán con acabado dorado
+  let o;
+  if (base === "b:bachaquero") o = antModel(); else o = template(base).clone();
+  if (fin) applyFinish(o, fin);
+  return o;
 }
-export function pawnKey(pawn) { return pawn && pawn.id ? pawn.id : "rubi"; }
+export function pawnKey(pawn) { if (pawn && isChar(pawn.id)) return charKey(pawn); return pawn && pawn.id ? pawn.id : "rubi"; }
 export const ALL_PIECES = [...PAWNS.map((p) => p.id), ...FIGS.map((f) => f.id)];
 export function disposeModels() { for (const t of TCACHE.values()) t.traverse((o) => o.geometry && o.geometry.dispose()); TCACHE.clear(); }

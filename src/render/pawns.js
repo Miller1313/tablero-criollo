@@ -215,6 +215,7 @@ export function pawnById(id) {
 
 // pawn: {id} o {id:'custom', img}
 export function pawnSvg(pawn, x, y, s = 1, opts = {}) {
+  if (pawn && (pawn.id === "chico" || pawn.id === "chica")) return figure({ e: pawn.id === "chica" ? "🧍‍♀️" : "🧍‍♂️", c: "#2a2a30" }, x, y, s, opts); // respaldo 2D sin WebGL
   if (pawn && pawn.id === "custom" && pawn.img) return pawnCustom(pawn.img, x, y, s, opts);
   const f = pawn && figById(pawn.id);
   if (f) return figure(f, x, y, s, opts);
@@ -224,10 +225,13 @@ export function pawnSvg(pawn, x, y, s = 1, opts = {}) {
 
 // Ficha suelta como <svg> completo (para menús)
 // En menús: el modelo 3D renderizado de la ficha; mientras se prepara (o sin WebGL) el dibujo de siempre.
+// clave del ícono de un personaje humano (incluye su ropa y accesorios)
+export const CH_DEF = { chico: { skin: 1, hair: "corto", hairC: 0, hat: "gorra", glasses: "", top: "franela", tc: 1, bottom: "pantalon", bc: 5, shoes: "gomas", sc: 4, acc: "" }, chica: { skin: 1, hair: "cola", hairC: 1, hat: "", glasses: "sol", top: "tropical", tc: 0, bottom: "short", bc: 1, shoes: "sandalias", sc: 3, acc: "collar" } };
+export const charIconKey = (pawn) => "h:" + pawn.id + ":" + JSON.stringify({ ...CH_DEF[pawn.id], ...(pawn.look || {}) });
 export function pawnIcon(pawn, w = 60, h = 78) {
   const svg = `<svg width="${w}" height="${h}" viewBox="-4 -6 108 142"><defs>${PAWN_DEFS}</defs>${pawnSvg(pawn, 50, 130, 1)}</svg>`;
   if (pawn && pawn.id === "custom") return svg; // la ficha pintada a mano se muestra tal como la dibujó el jugador
   startIcons3d();
-  const id = (pawn && pawn.id) || "rubi", url = icon3d(id);
+  const id = pawn && (pawn.id === "chico" || pawn.id === "chica") ? charIconKey(pawn) : (pawn && pawn.id) || "rubi", url = icon3d(id);
   return `<span class="pwi" data-i3="${id}" style="display:inline-block;width:${w}px;height:${h}px;line-height:0">${url ? `<img src="${url}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain">` : svg}</span>`;
 }
