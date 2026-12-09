@@ -1,40 +1,250 @@
-// Caracas y el Ávila: el Waraira Repano con el Hotel Humboldt, teleférico, torres de Parque Central, chaguaramos, guacamayas
+// ============================================================================
+// CARACAS · Distrito Capital — el tablero como una maqueta (solo el tablero, sin mesa):
+// el Ávila detrás con el teleférico y el Hotel Humboldt, autopistas con carros, la Esfera
+// de Soto en su redoma, la fuente de Plaza Venezuela, la Plaza Bolívar con su estatua y la
+// Catedral, la UCV con su reloj, el Parque del Este con el barco, El Hatillo, edificios,
+// árboles de colores y los rótulos de cada zona. Todo instanciado/agrupado para Android.
+// Las casillas, escaleras, túneles y mazos los pone el motor 3D encima (no se tocan).
+// ============================================================================
 export default function caracas(k) {
   const { THREE, hash, fbm, C } = k;
-  k.lights({ sky: "#d9efff", ground: "#5a6a4a", hemi: 0.6, sun: "#fff2dc", sunI: 1.8, dir: [-12, 18, 12] });
-  k.fog("#cfe4f0", 46, 110);
-  // el Ávila: gran montaña verde al norte
-  const avila = (x, z) => { if (z > -9.6) return 0; const dz = (-z - 9.6); return Math.min(1, dz / 6) * (7.5 + fbm(x * 0.12, z * 0.1) * 5 - Math.pow(x / 34, 2) * 6); };
-  const hfn = (x, z) => { const e = k.edge(x, z); let y = k.hills(x, z, 0.5); if (e > 0) y += Math.max(0, avila(x, z)) + (z > 0 ? -Math.min(e, 2) * 0.1 : 0); return y; };
-  const park = C("#8fc65a"), forest = C("#3f7f3a"), dark = C("#2f6a30"), rock = C("#7a7a6a");
-  k.terrain(hfn, (c, x, y, z, ny) => { if (y > 1) { c.copy(forest).lerp(dark, fbm(x * 0.4, z * 0.4)); if (ny < 0.6) c.lerp(rock, 0.35); } else c.copy(park).lerp(C("#a8d070"), fbm(x * 0.6, z * 0.6) * 0.5); }, { gain: 0.84 });
-  // Hotel Humboldt en la cima
-  const hx = 4, hz = -22, hy = hfn(hx, hz);
-  const hum = k.mesh(new THREE.CylinderGeometry(0.9, 0.9, 3.4, 16), k.lam("#e8e4dc"), { shadow: true }); hum.position.set(hx, hy + 1.7, hz);
-  const win = k.mesh(new THREE.CylinderGeometry(0.92, 0.92, 2.6, 16, 6, true), new THREE.MeshLambertMaterial({ color: "#4a6a8a", wireframe: true })); win.position.set(hx, hy + 1.8, hz);
-  // teleférico: cable desde el valle hasta la cima y cabinas que suben y bajan
-  const a = new THREE.Vector3(-16, hfn(-16, -10.5) + 1.2, -10.5), b = new THREE.Vector3(hx - 1.5, hy + 0.6, hz + 0.6);
-  const cable = new THREE.LineCurve3(a, b);
-  k.mesh(new THREE.TubeGeometry(cable, 2, 0.025, 4), k.lam("#333333"));
-  for (const p of [a, b]) { const t = k.mesh(new THREE.BoxGeometry(0.6, 1.2, 0.6), k.lam("#d8d2c4"), { shadow: true }); t.position.copy(p).add(new THREE.Vector3(0, -0.6, 0)); }
-  const cabins = k.inst(new THREE.BoxGeometry(0.34, 0.3, 0.3), k.lam("#e8394a"), [0, 1, 2, 3], (o) => {}, { dens: false });
-  const tmp = new THREE.Object3D();
-  k.anim((t) => { for (let i = 0; i < 4; i++) { const u = ((t * 0.03 + i / 4) % 1), p = cable.getPoint(u); tmp.position.set(p.x, p.y - 0.25, p.z); tmp.updateMatrix(); cabins.setMatrixAt(i, tmp.matrix); } cabins.instanceMatrix.needsUpdate = true; });
-  // ciudad: edificios con ventanas (una textura compartida) y las torres de Parque Central
-  const wtex = k.tex(64, 128, (g, w, h) => { g.fillStyle = "#e8e4dc"; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 12) for (let x = 6; x < w; x += 14) { g.fillStyle = hash(x, y) > 0.3 ? "#4a6a8a" : "#ffe9a0"; g.fillRect(x, y, 8, 7); } });
-  const bmat = new THREE.MeshLambertMaterial({ map: wtex });
-  const blocks = k.ring(46, 15, 24, 1.15, 0.9, 12, (x, z) => (Math.abs(x) < 14.5 && Math.abs(z) < 11) || z < -11).map(([x, z], i) => [x, hfn(x, z), z, 0.8 + hash(i, 2) * 0.6, 1 + hash(i, 3) * 3.2, ["#e8e4dc", "#f2d9b8", "#d9e4ec", "#f4c8a8"][i % 4]]);
-  k.inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), bmat, blocks, (o, [x, y, z, s, h, c]) => { o.position.set(x, y, z); o.scale.set(s, h, s * 0.8); o.rotation.y = hash(x, z) * 0.5; return c; }, { shadow: true });
-  for (const dx of [-0.9, 0.9]) { const tw = k.mesh(new THREE.BoxGeometry(1.1, 7.5, 1.1).translate(0, 3.75, 0), bmat, { shadow: true }); tw.position.set(19 + dx, hfn(19, -6), -6); }
-  // chaguaramos y árboles del parque
-  const fl = k.freeSpots(1.05, [-12.5, 12.5, -9.5, 9.5], 0.85).map(([x, z]) => [x, hfn(x, z), z, 0.5 + hash(x, z) * 0.25]).filter(k.notReserved);
-  k.chaguaramos(fl.filter((_, i) => i % 3 === 0));
-  k.roundTrees(fl.filter((_, i) => i % 3 === 1).slice(0, 30), ["#3f9e3a", "#57b043", "#e85d9c", "#f2a33a"], "#6b4426", 0.7);
-  k.flowers(fl.filter((_, i) => i % 3 === 2), ["#ff5f8f", "#ffd23d", "#ffffff"]);
-  k.farTrees(k.ring(120, 13, 30, 1.2, 0.9, 17, (x, z) => (Math.abs(x) < 14 && Math.abs(z) < 11) || z > -10).map(([x, z], i) => [x, hfn(x, z), z, 1.1 + hash(i, 5) * 0.8]), ["#2f7a34", "#3a8a3a", "#245f2c"], "#4a2e18", 1);
-  // nubes que se enganchan en el Ávila
-  k.clouds({ count: 7, y: 9, spread: 36, speed: 0.35, scale: 1.6 });
-  k.particles({ count: 50, box: [-30, 30, 6, 10, -26, -14], color: "#ffffff", size: 3, drift: [0.4, 0, 0], wobble: 0.6, opacity: 0.16 });
-  k.birds([{ sp: "guacamaya", n: 6, c: [0, -4], r: [14, 9], y: 3.8, speed: 0.22, pairs: true, seed: 1 }, { sp: "guacamayaAzul", n: 2, c: [-3, -1], r: [11, 8], y: 3, speed: 0.25, pairs: true, seed: 5 }, { sp: "loro", n: 3, c: [5, 2], r: [8, 6], y: 2.4, speed: 0.35, seed: 9 }]);
-  return { sky: "linear-gradient(#3f8fe0, #9fd4f5 60%, #f2f0e0)", hfn };
+  k.lights({ sky: "#e3f2ff", ground: "#6a6a5a", hemi: 0.62, sun: "#fff1d8", sunI: 1.75, dir: [-11, 19, 13] });
+  k.fog("#d8ebf6", 50, 115);
+  const lin = (c) => new THREE.Color(c);
+  const X0 = -12.6, X1 = 12.6, Z0 = -9.8, Z1 = 9.8, ZB = -17;             // tablero y fondo de la montaña
+  const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // ---------------- el Ávila (Waraira Repano) forma parte de la maqueta, detrás del tablero
+  const avila = (x, z) => { const t = Math.max(0, Math.min(1, (Z0 - z) / (Z0 - ZB))); const rise = sm(0, 0.5, t); return Math.max(0, (4.3 + fbm(x * 0.16 + 3, z * 0.14) * 2.6 - Math.pow(x / 15, 2) * 2.2) * rise * (1 - 0.18 * sm(0.75, 1, t))); };
+  const hfn = (x, z) => { if (x < X0 || x > X1 || z > Z1 || z < ZB) return -0.75; if (z >= Z0) return -0.02; return avila(x, z) - 0.02; };
+  const inBoard = (x, z) => x > X0 + 0.12 && x < X1 - 0.12 && z > Z0 + 0.12 && z < Z1 - 0.12;
+  const free = (x, z, d = 0.5) => inBoard(x, z) && k.distPath(x, z) > d && k.notReserved2([x, z]);
+
+  // ---------------- autopistas y calles (mismos trazos para el suelo pintado y para los carros)
+  const RX = 0.25, RZ = -0.1, RR = 1.25;                                  // redoma de la Esfera de Soto
+  const circle = (n = 24) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI * 2; return [RX + Math.cos(a) * RR, RZ + Math.sin(a) * RR]; });
+  const ROADS = [
+    { w: 0.78, hw: true, pts: [[1.65, Z0], [1.6, -6], [1.45, -2.6], [RX + 0.9, RZ - RR + 0.2]] },                 // autopista que baja del Ávila
+    { w: 0.78, hw: true, pts: [[RX + 0.7, RZ + RR - 0.1], [1.55, 2.4], [1.75, 5], [1.75, Z1]] },                    // sigue hacia el sur
+    { w: 0.7, hw: true, pts: [[RX - RR + 0.1, RZ + 0.3], [-2.4, 1.0], [-4.2, 2.2], [-7.5, 4.6], [-9.2, 6], [X0, 6]] }, // ramal al oeste (El Silencio)
+    { w: 0.6, hw: true, loop: true, pts: circle() },                                                               // la redoma
+    { w: 0.5, pts: [[X0, 9.1], [X1, 9.1]] },                                                                         // avenida del frente
+    { w: 0.45, pts: [[X0, -9.52], [X1, -9.52]] },                                                                     // avenida al pie del Ávila (Cota Mil)
+  ];
+  const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz || 1; let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+  const onRoad = (x, z, pad = 0.15) => ROADS.some((r) => { for (let i = 0; i < r.pts.length - 1; i++) if (segD(x, z, r.pts[i], r.pts[i + 1]) < r.w / 2 + pad) return true; return false; });
+
+  // ---------------- puntos de interés (en los huecos libres reales del recorrido)
+  const SP = {
+    esfera: [RX, RZ], fuente: [-5.1, 1.95], bolivar: [-9.6, 6.0], catedral: [-11.75, 5.95], ucv: [8.0, -5.7], reloj: [8.75, -5.15],
+    parque: [11.8, 6.2], hatillo: [11.8, 9.05], obelisco: [-6.9, -8.98], letrero: [-5.4, -10.75],
+  };
+
+  // ---------------- suelo de la ciudad: una sola textura pintada (calles, aceras, parques, autopistas)
+  const TW = 1024, TH = Math.round(TW * (Z1 - Z0) / (X1 - X0));
+  const px = (x) => ((x - X0) / (X1 - X0)) * TW, pz = (z) => ((z - Z0) / (Z1 - Z0)) * TH, pw = (w) => (w / (X1 - X0)) * TW;
+  const groundTex = k.tex(TW, TH, (g, w, h) => {
+    g.fillStyle = "#c9c5b8"; g.fillRect(0, 0, w, h);
+    // manzanas con aceras y algo de verde (se ven entre casillas)
+    for (let gx = 0; gx < w; gx += 46) for (let gz = 0; gz < h; gz += 46) { const r = hash(gx, gz); g.fillStyle = r > 0.62 ? "#9fc77a" : r > 0.35 ? "#d6d2c4" : "#bdb8aa"; g.fillRect(gx + 5, gz + 5, 36, 36); }
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1; for (let gx = 0; gx < w; gx += 46) { g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, h); g.stroke(); } for (let gz = 0; gz < h; gz += 46) { g.beginPath(); g.moveTo(0, gz); g.lineTo(w, gz); g.stroke(); }
+    // parques y plazas
+    const blob = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(px(x), pz(z), pw(r), pw(r * 0.9), 0, 0, Math.PI * 2); g.fill(); };
+    blob(RX, RZ, 2.0, "#86c25a"); blob(SP.fuente[0], SP.fuente[1], 0.95, "#e8e2d2"); blob(SP.bolivar[0], SP.bolivar[1], 0.85, "#e2dccb");
+    blob(SP.ucv[0], SP.ucv[1], 1.2, "#8fca62"); g.fillStyle = "#7fbf55"; g.fillRect(px(10.95), pz(3.9), pw(1.65), pz(8.6) - pz(3.9));
+    // autopistas: borde, asfalto, rayas
+    const path = (r) => { g.beginPath(); r.pts.forEach(([x, z], i) => (i ? g.lineTo(px(x), pz(z)) : g.moveTo(px(x), pz(z)))); if (r.loop) g.closePath(); };
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (const r of ROADS) { path(r); g.strokeStyle = "#8a877d"; g.lineWidth = pw(r.w + 0.14); g.stroke(); }
+    for (const r of ROADS) { path(r); g.strokeStyle = r.hw ? "#4a4c52" : "#5a5c62"; g.lineWidth = pw(r.w); g.stroke(); }
+    for (const r of ROADS) { path(r); g.setLineDash([pw(0.22), pw(0.18)]); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = Math.max(1.5, pw(0.035)); g.stroke(); g.setLineDash([]); if (r.hw && !r.loop) { g.save(); g.strokeStyle = "#f2c230"; g.lineWidth = Math.max(1, pw(0.02)); g.translate(pw(0.05), 0); path(r); g.stroke(); g.restore(); } }
+  }, false);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: groundTex }));
+  ground.position.set(0, -0.02, 0); ground.receiveShadow = k.Q.shadows; k.add(ground);
+
+  // ---------------- la montaña (malla propia con colores de bosque)
+  {
+    const sx = Math.max(40, Math.round(k.Q.terrain * 0.9)), sz = Math.max(14, Math.round(sx * 0.32));
+    const g = new THREE.PlaneGeometry(X1 - X0, Z0 - ZB, sx, sz).rotateX(-Math.PI / 2); g.translate(0, 0, (Z0 + ZB) / 2);
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hfn(p.getX(i), Math.min(Z0 - 0.0001, p.getZ(i))));
+    g.computeVertexNormals();
+    const nr = g.attributes.normal, cols = new Float32Array(p.count * 3), c = new THREE.Color(), forest = C("#3d8a3a"), dark = C("#2a6a2e"), light = C("#6aa84a"), rock = C("#8a8676");
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); c.copy(forest).lerp(dark, fbm(x * 0.5, z * 0.5)); if (y > 4.6) c.lerp(light, 0.35); if (nr.getY(i) < 0.62) c.lerp(rock, 0.4); if (y < 0.2) c.lerp(C("#9fc77a"), 0.5); cols.set([c.r * 0.86, c.g * 0.86, c.b * 0.86], i * 3); }
+    g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = k.Q.shadows; k.add(m);
+  }
+  // ---------------- los costados de la maqueta (madera oscura) siguiendo el perfil del terreno
+  {
+    const wood = new THREE.MeshLambertMaterial({ color: "#3e2a1c" }), B = -0.75, pos = [];
+    const wall = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], ay = hfn(ax, az) + 0.02, by = hfn(bx, bz) + 0.02; pos.push(ax, ay, az, bx, by, bz, ax, B, az, bx, by, bz, bx, B, bz, ax, B, az); } };
+    const line = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * (i / n), a[1] + (b[1] - a[1]) * (i / n)]);
+    const e = 0.001;
+    wall(line([X0 + e, Z1 - e], [X1 - e, Z1 - e], 4));                   // frente
+    wall(line([X1 - e, Z1 - e], [X1 - e, ZB + e], 40));                  // derecha
+    wall(line([X1 - e, ZB + e], [X0 + e, ZB + e], 40));                  // fondo
+    wall(line([X0 + e, ZB + e], [X0 + e, Z1 - e], 40));                  // izquierda
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    k.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: "#3e2a1c", side: THREE.DoubleSide })));
+    // listón del borde (marco) alrededor de la ciudad
+    const rim = (w, d, x, z) => { const m = k.mesh(new THREE.BoxGeometry(w, 0.1, d), wood, { shadow: false }); m.position.set(x, 0.03, z); };
+    rim(X1 - X0 + 0.16, 0.16, 0, Z1); rim(0.16, Z1 - Z0, X0, 0); rim(0.16, Z1 - Z0, X1, 0);
+    const bottom = k.mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - ZB).rotateX(Math.PI / 2), wood); bottom.position.set(0, B, (Z1 + ZB) / 2);
+  }
+
+  // ---------------- Hotel Humboldt en la cima, antenas y el teleférico
+  const hx = 1.2, hz = -14.3, hy = hfn(hx, hz);
+  const winTex = k.tex(128, 64, (g, w, h) => { g.fillStyle = "#eeeae2"; g.fillRect(0, 0, w, h); for (let y = 6; y < h - 4; y += 8) { g.fillStyle = "#4a6f94"; g.fillRect(0, y, w, 4); } }, true);
+  winTex.repeat.set(3, 1);
+  const hum = k.mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.9, 20), new THREE.MeshLambertMaterial({ map: winTex }), { shadow: true }); hum.position.set(hx, hy + 1.45, hz);
+  const humTop = k.mesh(new THREE.CylinderGeometry(0.7, 0.66, 0.16, 20), k.lam("#f4f0e8")); humTop.position.set(hx, hy + 2.98, hz);
+  const humBase = k.mesh(new THREE.BoxGeometry(2.0, 0.5, 1.0), k.lam("#e8e2d6"), { shadow: true }); humBase.position.set(hx + 0.4, hy + 0.22, hz + 0.5);
+  for (const [dx, dz, h] of [[3.2, -0.6, 2.6], [3.8, 0.3, 1.9], [-2.2, -0.8, 2.2]]) { const ax = hx + dx, az = hz + dz, ay = hfn(ax, az); const ant = k.mesh(new THREE.CylinderGeometry(0.03, 0.07, h, 5), k.lam("#e8e8e8")); ant.position.set(ax, ay + h / 2, az); const tip = k.mesh(new THREE.SphereGeometry(0.07, 6, 4), new THREE.MeshBasicMaterial({ color: "#ff3a2a" })); tip.position.set(ax, ay + h, az); }
+  {
+    const s0 = [-9.3, -10.25], s1 = [hx - 1.0, hz + 0.75];
+    const a = new THREE.Vector3(s0[0], hfn(...s0) + 0.85, s0[1]), b = new THREE.Vector3(s1[0], hfn(...s1) + 0.75, s1[1]);
+    const station = (v, s) => { const st = k.mesh(new THREE.BoxGeometry(0.9 * s, 0.6 * s, 0.7 * s), k.lam("#e9e3d6"), { shadow: true }); st.position.set(v.x, v.y - 0.55, v.z); const rf = k.mesh(new THREE.BoxGeometry(1.0 * s, 0.08, 0.8 * s), k.lam("#b5482e")); rf.position.set(v.x, v.y - 0.22, v.z); };
+    station(a, 1); station(b, 0.9);
+    const lines = [-0.13, 0.13].map((o) => new THREE.LineCurve3(a.clone().add(new THREE.Vector3(0, 0, o)), b.clone().add(new THREE.Vector3(0, 0, o))));
+    lines.forEach((c) => k.mesh(new THREE.TubeGeometry(c, 1, 0.015, 4), k.lam("#2a2a2a")));
+    for (const u of [0.3, 0.58, 0.82]) { const p = lines[0].getPoint(u), gy = hfn(p.x, p.z), hgt = p.y - gy + 0.1; const t = k.mesh(new THREE.CylinderGeometry(0.04, 0.09, hgt, 4), k.lam("#9a9a9a")); t.position.set(p.x, gy + hgt / 2, p.z + 0.13); const arm = k.mesh(new THREE.BoxGeometry(0.06, 0.05, 0.42), k.lam("#9a9a9a")); arm.position.set(p.x, p.y + 0.05, p.z); }
+    const N = 10, cab = k.inst(new THREE.BoxGeometry(0.2, 0.17, 0.16).translate(0, -0.12, 0), k.lam("#ffffff"), Array.from({ length: N }, (_, i) => i), (o) => { o.position.set(0, -5, 0); }, { dens: false });
+    for (let i = 0; i < N; i++) cab.setColorAt(i, lin(i % 3 === 1 ? "#ffd23d" : "#e8394a"));
+    const o = new THREE.Object3D();
+    k.anim((t) => { for (let i = 0; i < N; i++) { const up = i % 2 === 0, L = lines[up ? 0 : 1], u = (t * 0.025 + i / N) % 1, p = L.getPoint(up ? u : 1 - u); o.position.set(p.x, p.y, p.z); o.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z), 0); o.updateMatrix(); cab.setMatrixAt(i, o.matrix); } cab.instanceMatrix.needsUpdate = true; });
+  }
+  // bosque del Ávila (árboles chiquitos instanciados) y nubes enganchadas
+  {
+    const spots = [];
+    for (let x = X0 + 0.5; x < X1 - 0.4; x += 0.55) for (let z = ZB + 0.4; z < Z0 - 0.5; z += 0.55) { const jx = x + (hash(x, z) - 0.5) * 0.4, jz = z + (hash(z, x) - 0.5) * 0.4; const y = hfn(jx, jz); if (y > 0.35 && hash(jx * 3, jz * 3) > 0.25 && Math.hypot(jx - hx, jz - hz) > 1.6) spots.push([jx, y, jz, 0.42 + hash(jx, jz) * 0.35]); }
+    k.roundTrees(spots, ["#2f7a34", "#3f8f3a", "#2a6a2e", "#4f9a3a", "#e85d9c", "#f2c230"], "#4a2e18", 0.75);
+  }
+
+  // ---------------- La Esfera de Soto en su redoma
+  {
+    const [ex, ez] = SP.esfera;
+    const isl = k.mesh(new THREE.CylinderGeometry(RR - 0.38, RR - 0.32, 0.08, 28), k.lam("#7fbf55")); isl.position.set(ex, 0.02, ez);
+    const base = k.mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.18, 16), k.lam("#f0ece2")); base.position.set(ex, 0.13, ez);
+    const sg = new THREE.SphereGeometry(0.55, 28, 16), sp = sg.attributes.position, sc = new Float32Array(sp.count * 3), cc = new THREE.Color();
+    for (let i = 0; i < sp.count; i++) { const a = Math.atan2(sp.getZ(i), sp.getX(i)), b = Math.floor(((a + Math.PI) / (Math.PI * 2)) * 28); cc.set(b % 3 === 0 ? "#d8262a" : b % 3 === 1 ? "#2a9a3a" : "#f4f0e6"); sc.set([cc.r, cc.g, cc.b], i * 3); }
+    sg.setAttribute("color", new THREE.BufferAttribute(sc, 3));
+    const sph = k.mesh(sg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { shadow: true }); sph.position.set(ex, 0.78, ez);
+    k.anim((t) => { sph.rotation.y = t * 0.08; });
+  }
+  // ---------------- Fuente de Plaza Venezuela
+  {
+    const [fx, fz] = SP.fuente;
+    const ring = k.mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.14, 26, 1, true), k.lam("#f4f0e8", { side: THREE.DoubleSide })); ring.position.set(fx, 0.06, fz);
+    const water = k.mesh(new THREE.CircleGeometry(0.6, 26).rotateX(-Math.PI / 2), new THREE.MeshPhongMaterial({ color: "#3fa9e0", shininess: 80, specular: new THREE.Color("#ffffff") })); water.position.set(fx, 0.1, fz);
+    const jets = []; for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, r = i === 0 ? 0 : 0.32; const j = k.mesh(new THREE.ConeGeometry(0.05, 0.6, 6).translate(0, 0.3, 0), new THREE.MeshBasicMaterial({ color: "#e8f8ff", transparent: true, opacity: 0.75 })); j.position.set(fx + Math.cos(a) * (i ? r : 0), 0.1, fz + Math.sin(a) * (i ? r : 0)); if (!i) j.scale.set(1.4, 1.6, 1.4); jets.push(j); }
+    k.anim((t) => jets.forEach((j, i) => { j.scale.y = (i ? 1 : 1.6) * (0.85 + Math.sin(t * 3 + i) * 0.15); }));
+  }
+  // ---------------- Plaza Bolívar: estatua ecuestre y la Catedral
+  {
+    const [bx, bz] = SP.bolivar, bronze = k.lam("#5e4a2a");
+    const ped = k.mesh(new THREE.BoxGeometry(0.42, 0.34, 0.6), k.lam("#e9e4d8"), { shadow: true }); ped.position.set(bx, 0.17, bz);
+    const horse = k.mesh(new THREE.BoxGeometry(0.16, 0.16, 0.44), bronze, { shadow: true }); horse.position.set(bx, 0.55, bz);
+    const neck = k.mesh(new THREE.BoxGeometry(0.1, 0.24, 0.1), bronze); neck.position.set(bx, 0.68, bz + 0.22); neck.rotation.x = -0.6;
+    const head = k.mesh(new THREE.BoxGeometry(0.08, 0.08, 0.16), bronze); head.position.set(bx, 0.78, bz + 0.31);
+    for (const [lx, lz, r] of [[-0.05, 0.16, -0.6], [0.05, 0.16, -0.6], [-0.05, -0.16, 0], [0.05, -0.16, 0]]) { const l = k.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 4), bronze); l.position.set(bx + lx, 0.4, bz + lz); l.rotation.x = r; }
+    const rider = k.mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.2, 6), bronze); rider.position.set(bx, 0.72, bz - 0.02);
+    const rh = k.mesh(new THREE.SphereGeometry(0.045, 8, 6), bronze); rh.position.set(bx, 0.86, bz - 0.02);
+    const sword = k.mesh(new THREE.BoxGeometry(0.015, 0.2, 0.015), bronze); sword.position.set(bx + 0.06, 0.92, bz); sword.rotation.z = -0.3;
+    const [cx, cz] = SP.catedral; k.church(cx, -0.02, cz, 0.62, Math.PI / 2, { wall: "#f4ead6", roof: "#b5482e", accent: "#d9b25a" });
+  }
+  // ---------------- Obelisco (arriba a la izquierda, al pie del Ávila)
+  { const [ox, oz] = SP.obelisco; const b = k.mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), k.lam("#e2dccb")); b.position.set(ox, 0.04, oz); const ob = k.mesh(new THREE.CylinderGeometry(0.05, 0.13, 1.5, 4), k.lam("#f6f2ea"), { shadow: true }); ob.position.set(ox, 0.85, oz); ob.rotation.y = Math.PI / 4; }
+  // ---------------- UCV: edificio moderno y el Reloj
+  {
+    const [ux, uz] = SP.ucv;
+    const bandTex = k.tex(128, 32, (g, w, h) => { g.fillStyle = "#f2efe8"; g.fillRect(0, 0, w, h); g.fillStyle = "#3f6f9a"; for (let x = 4; x < w; x += 10) g.fillRect(x, 8, 7, 16); }, true); bandTex.repeat.set(2, 1);
+    const ub = k.mesh(new THREE.BoxGeometry(1.5, 0.45, 0.55), new THREE.MeshLambertMaterial({ map: bandTex }), { shadow: true }); ub.position.set(ux - 0.15, 0.22, uz - 0.25);
+    const ub2 = k.mesh(new THREE.BoxGeometry(0.55, 0.3, 0.9), k.lam("#e8e2d6"), { shadow: true }); ub2.position.set(ux - 0.65, 0.15, uz + 0.35);
+    const [rx, rz] = SP.reloj; const tw = k.mesh(new THREE.BoxGeometry(0.16, 1.3, 0.16), k.lam("#f4f0e8"), { shadow: true }); tw.position.set(rx, 0.65, rz);
+    const clk = k.mesh(new THREE.CircleGeometry(0.07, 14), new THREE.MeshBasicMaterial({ color: "#1c1c22" })); clk.position.set(rx, 1.15, rz + 0.082);
+  }
+  // ---------------- Parque del Este: laguna con el barco (réplica de la Santa María)
+  {
+    const [lx, lz] = SP.parque;
+    const lake = k.mesh(new THREE.CircleGeometry(1, 30).rotateX(-Math.PI / 2), new THREE.MeshPhongMaterial({ color: "#3a9fd0", shininess: 90, specular: new THREE.Color("#cfefff") })); lake.scale.set(0.62, 1, 1.75); lake.position.set(lx, 0.01, lz);
+    const shore = k.mesh(new THREE.RingGeometry(1, 1.1, 30).rotateX(-Math.PI / 2), k.lam("#d8c9a0")); shore.scale.set(0.62, 1, 1.75); shore.position.set(lx, 0.012, lz);
+    const ship = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.95), k.lam("#6b3e1e")); hull.position.y = 0.1; ship.add(hull);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.3), k.lam("#8a5a2e")); deck.position.set(0, 0.21, -0.32); ship.add(deck);
+    for (const [z, h] of [[-0.25, 0.75], [0.05, 0.95], [0.32, 0.6]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, h, 4), k.lam("#4a2e18")); m.position.set(0, 0.18 + h / 2, z); ship.add(m); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.34, h * 0.42), k.lam("#f6f0e0", { side: THREE.DoubleSide })); s.position.set(0, 0.2 + h * 0.6, z + 0.02); s.rotation.y = Math.PI / 2; ship.add(s); }
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.07), k.lam("#e8394a", { side: THREE.DoubleSide })); flag.position.set(0, 1.12, 0.1); flag.rotation.y = Math.PI / 2; ship.add(flag);
+    ship.position.set(lx, 0.02, lz + 0.1); ship.traverse((o) => { if (o.isMesh) o.castShadow = k.Q.shadows; }); k.add(ship);
+    k.anim((t) => { ship.rotation.z = Math.sin(t * 1.1) * 0.03; ship.position.y = 0.02 + Math.sin(t * 1.4) * 0.01; });
+    k.palms([[lx - 0.55, 0, lz - 1.5, 0.45], [lx + 0.6, 0, lz - 0.9, 0.42], [lx + 0.6, 0, lz + 1.3, 0.45], [lx - 0.62, 0, lz + 1.6, 0.4]]);
+  }
+  // ---------------- El Hatillo: casitas coloniales de colores
+  k.houses([[11.5, -0.02, 8.52, 0.36, 0, "#ffd86a"], [12.15, -0.02, 8.52, 0.34, 0, "#8fd0f0"]], { roof: "#b5482e" });
+
+  // ---------------- edificios de la ciudad (en los bordes y huecos, con ventanas)
+  {
+    const wtex = k.tex(64, 128, (g, w, h) => { g.fillStyle = "#ece8de"; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 12) for (let x = 5; x < w; x += 13) { g.fillStyle = hash(x, y) > 0.3 ? "#5a7a9a" : "#ffe9a0"; g.fillRect(x, y, 8, 7); } });
+    const bmat = new THREE.MeshLambertMaterial({ map: wtex });
+    const list = [];
+    const tryB = (x, z, s, h) => { if (free(x, z, 0.32 + s * 0.35) && !onRoad(x, z, s * 0.6) && !Object.values(SP).some(([a, b]) => Math.hypot(a - x, b - z) < 1.0)) list.push([x, z, s, h]); };
+    for (let z = -8.6; z <= 4.6; z += 0.75) { tryB(-11.85 + (hash(z, 1) - 0.5) * 0.3, z, 0.55 + hash(z, 2) * 0.25, 0.9 + hash(z, 3) * 2.6); tryB(11.85 + (hash(z, 4) - 0.5) * 0.3, z, 0.55 + hash(z, 5) * 0.25, 0.9 + hash(z, 6) * 2.4); }
+    for (let x = -12.1; x <= 12.1; x += 0.7) { if (Math.abs(x - 1.65) < 0.9 || [-2.6, 5.5, -5.55].some((lx) => Math.abs(x - lx) < 1.5)) continue; tryB(x, -9.05, 0.4, 0.4 + hash(x, 7) * 0.8); }
+    // dos torres altas (como Parque Central) a los lados del fondo
+    list.push([-12.05, -9.3, 0.7, 4.2], [12.05, -9.3, 0.7, 3.6]);
+    k.inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), bmat, list, (o, [x, z, s, h], i) => { o.position.set(x, -0.02, z); o.scale.set(s, h, s * 0.85); o.rotation.y = (hash(x, z) - 0.5) * 0.3; return ["#ffffff", "#f2e2cc", "#dce8f0", "#f4d8c0"][i % 4]; }, { shadow: true });
+  }
+  // ---------------- árboles de colores (apamates, araguaneyes), chaguaramos y flores en los huecos
+  {
+    const fl = k.freeSpots(0.6, [X0 + 0.3, X1 - 0.3, Z0 + 0.3, Z1 - 0.3], 0.7).map(([x, z]) => [x, -0.02, z, 0.45 + hash(x, z) * 0.25]).filter(([x, , z]) => !onRoad(x, z) && !Object.values(SP).some(([a, b]) => Math.hypot(a - x, b - z) < 0.75) && k.notReserved([x, 0, z]));
+    k.roundTrees(fl.filter((_, i) => i % 3 !== 2).slice(0, 70), ["#3f9e3a", "#57b043", "#e85d9c", "#f2c230", "#2f8a35"], "#6b4426", 0.62);
+    k.chaguaramos(fl.filter((_, i) => i % 3 === 2).slice(0, 18));
+  }
+  // ---------------- carros que circulan por las autopistas y avenidas
+  {
+    const curves = ROADS.map((r) => new THREE.CatmullRomCurve3(r.pts.map(([x, z]) => new THREE.Vector3(x, 0.01, z)), !!r.loop, "catmullrom", 0.2));
+    const lanes = []; curves.forEach((c, ci) => { const L = c.getLength(), n = Math.max(2, Math.round(L / 2.2)); for (let i = 0; i < n; i++) lanes.push({ c, ci, off: i / n + hash(ci, i) * 0.1, dir: i % 2 ? 1 : -1, L, sp: 0.6 + hash(i, ci) * 0.35 }); });
+    const body = new THREE.BoxGeometry(0.16, 0.08, 0.3).translate(0, 0.07, 0), top = new THREE.BoxGeometry(0.13, 0.06, 0.15).translate(0, 0.14, -0.02);
+    const carGeo = k.merge([body, top]);
+    const cars = k.inst(carGeo, k.lam("#ffffff"), lanes, (o, l, i) => { o.position.set(0, -5, 0); return ["#e8394a", "#2f7ff0", "#f5c51c", "#ffffff", "#2fbf5a", "#1c1c22"][i % 6]; }, { dens: false });
+    const o = new THREE.Object3D(), P = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3();
+    k.anim((t) => {
+      lanes.forEach((l, i) => {
+        let u = ((t * l.sp) / l.L + l.off) % 1; if (l.dir < 0) u = 1 - u;
+        l.c.getPointAt(u, P); l.c.getTangentAt(u, T); if (l.dir < 0) T.negate();
+        N.set(-T.z, 0, T.x).multiplyScalar(0.13 * (l.dir > 0 ? 1 : -1));                       // cada sentido por su canal
+        o.position.set(P.x + N.x, 0.0, P.z + N.z); o.rotation.set(0, Math.atan2(T.x, T.z), 0); o.updateMatrix(); cars.setMatrixAt(i, o.matrix);
+      });
+      cars.instanceMatrix.needsUpdate = true;
+    });
+  }
+  // ---------------- rótulos de cada zona (pintados sobre la maqueta) y el letrero de CARACAS
+  {
+    const label = (txt, x, z, size = 0.28, rot = 0) => {
+      const cv = document.createElement("canvas"); cv.width = 32 + txt.length * 26; cv.height = 64; const g = cv.getContext("2d");
+      g.fillStyle = "rgba(30,24,18,.86)"; const r = 18; g.beginPath(); g.moveTo(r, 4); g.arcTo(cv.width - 4, 4, cv.width - 4, 60, r); g.arcTo(cv.width - 4, 60, 4, 60, r); g.arcTo(4, 60, 4, 4, r); g.arcTo(4, 4, cv.width - 4, 4, r); g.fill();
+      g.font = 'bold 38px "Poppins",sans-serif'; g.fillStyle = "#fff6e0"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, cv.width / 2, 34);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      const w = size * cv.width / 64, m = k.mesh(new THREE.PlaneGeometry(w, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+      m.rotation.set(-Math.PI / 2 + 0.35, rot, 0, "YXZ"); m.position.set(x, 0.12, z);
+    };
+    label("El Silencio", -8.8, 9.55); label("San Bernardino", -2.2, 9.55); label("El Valle", 4.6, 9.55); label("El Hatillo", 11.2, 9.55, 0.24);
+    label("Sabana Grande", -2.6, -9.0, 0.24); label("Altamira", 5.5, -9.0, 0.24); label("Chacao", 11.8, -1.6, 0.24); label("Mercedes", 11.8, 1.3, 0.24);
+    label("Plaza Bolívar", SP.bolivar[0] - 0.1, SP.bolivar[1] + 0.62, 0.22); label("Plaza Bolívar", SP.obelisco[0] + 1.35, SP.obelisco[1], 0.22);
+    label("Esfera de Soto", SP.esfera[0], SP.esfera[1] + 1.55, 0.24); label("Universidad Central de Venezuela (UCV)", SP.ucv[0] - 0.1, SP.ucv[1] + 0.9, 0.16);
+    label("Parque del Este", SP.parque[0], SP.parque[1] - 2.05, 0.2); label("El Silencio", -11.8, 4.9, 0.2);
+    // letrero "CARACAS · Distrito Capital" con la bandera, en la falda del Ávila
+    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 200; const g = cv.getContext("2d");
+    const gr = g.createLinearGradient(0, 0, 0, 200); gr.addColorStop(0, "#5a3a22"); gr.addColorStop(1, "#3a2414"); g.fillStyle = gr; g.fillRect(0, 0, 512, 200);
+    g.strokeStyle = "#e2c37a"; g.lineWidth = 8; g.strokeRect(6, 6, 500, 188);
+    g.font = 'bold 92px "Archivo Black",sans-serif'; g.fillStyle = "#f6e7bf"; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText("CARACAS", 28, 112);
+    g.font = '32px "Poppins",sans-serif'; g.fillStyle = "#e8dcb8"; g.textAlign = "center"; g.fillText("— Distrito Capital —", 220, 168);
+    const fx0 = 420, fy0 = 40; [["#ffcc00", 0], ["#0038a8", 1], ["#cf142b", 2]].forEach(([c, i]) => { g.fillStyle = c; g.fillRect(fx0, fy0 + i * 22, 72, 22); }); g.fillStyle = "#ffffff"; for (let i = 0; i < 8; i++) { const a = Math.PI * (0.15 + i * 0.1); g.beginPath(); g.arc(fx0 + 36 + Math.cos(a) * 14, fy0 + 36 - Math.sin(a) * 8, 1.8, 0, Math.PI * 2); g.fill(); }
+    const st = new THREE.CanvasTexture(cv); st.colorSpace = THREE.SRGBColorSpace;
+    const [sx, sz] = SP.letrero, sy = hfn(sx, sz);
+    const board = k.mesh(new THREE.PlaneGeometry(3.2, 1.25), new THREE.MeshLambertMaterial({ map: st })); board.position.set(sx, sy + 1.25, sz); board.rotation.x = -0.12;
+    const back = k.mesh(new THREE.BoxGeometry(3.3, 1.35, 0.08), k.lam("#2a1a10"), { shadow: true }); back.position.set(sx, sy + 1.25, sz - 0.05); back.rotation.x = -0.12;
+    for (const dx of [-1.2, 1.2]) { const p = k.mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 6), k.lam("#2a1a10")); p.position.set(sx + dx, sy + 0.4, sz - 0.08); }
+  }
+  // ---------------- vida: nubes en el Ávila, bruma y guacamayas
+  k.clouds({ count: 6, y: 8.5, spread: 26, speed: 0.3, scale: 1.4 });
+  k.particles({ count: 40, box: [-12, 12, 5, 8, -16.5, -11], color: "#ffffff", size: 3, drift: [0.35, 0, 0], wobble: 0.5, opacity: 0.14 });
+  k.birds([{ sp: "guacamaya", n: 6, c: [0, -5], r: [11, 6], y: 4.2, speed: 0.22, pairs: true, seed: 1 }, { sp: "guacamayaAzul", n: 2, c: [-3, -1], r: [9, 6], y: 3.2, speed: 0.25, pairs: true, seed: 5 }, { sp: "loro", n: 3, c: [5, 2], r: [7, 5], y: 2.6, speed: 0.35, seed: 9 }]);
+  return { sky: "linear-gradient(#5fa6e6, #b8def6 55%, #eef3f2)", hfn };
 }
