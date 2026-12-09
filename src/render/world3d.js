@@ -108,6 +108,8 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
     notReserved: ([x, , z]) => !nearRes(x, z),
     notReserved2: ([x, z]) => !nearRes(x, z),
     add: (o) => { scene.add(o); return o; },
+    shadowsDirty: () => { renderer.shadowMap.needsUpdate = true; dirty = true; },
+    biomeId,
     anim: (f) => anims.push(f),
     birds: (flocks) => { const before = scene.children.length; addBirds(scene, uTime, anims, flocks, { ...QB, birds: 1 }, disposables); scene.children.slice(before).forEach((m) => { if (m.isInstancedMesh) { m.userData.full = m.count; birdMeshes.push(m); } }); },
   });
@@ -115,11 +117,15 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   const origWater = k.water; k.water = (o) => { const w = origWater(o); waters.push(w); return w; };
   const biome = biomeMod.default(k);
   const hfn = biome.hfn;
+  // un escenario puede pedir un acabado propio para casillas y escaleras (p. ej. Caracas: mate y madera, más realista)
+  const LOOK = { tileRough: 0.28, faceRough: 0.25, tileDark: 0.62, sat: 1, rail: "#c9b24a", rungs: ["#9fc94a", "#e6d27a"], ...(biome.look || {}) };
+  if (biome.env) { try { const pm = new THREE.PMREMGenerator(renderer); const envRT = pm.fromScene(biome.env, 0.04); scene.environment = envRT.texture; disposables.push(envRT, pm); } catch {} }
+  const satC = (hex) => { if (LOOK.sat === 1) return hex; const c = new THREE.Color(hex), hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, hsl.s * LOOK.sat, Math.min(1, hsl.l * (LOOK.lift || 1))); return "#" + c.getHexString(); };
 
   // ---------------------------------------------------------------- casillas de caramelo (datos reales del juego)
   const DEPTH = 0.3, FACE = DEPTH + 0.1;
-  inst(roundTile(0.9, 0.16, DEPTH, 0.05), std("#ffffff", { roughness: 0.28 }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x, -0.02, z); cc.set(COL[typeOf(n)]).multiplyScalar(0.62); return "#" + cc.getHexString(); });
-  inst(roundTile(0.8, 0.14, 0.04, 0.03), std("#ffffff", { roughness: 0.25 }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x, FACE - 0.06, z); return COL[typeOf(n)]; });
+  inst(roundTile(0.9, 0.16, DEPTH, 0.05), std("#ffffff", { roughness: LOOK.tileRough }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x, -0.02, z); cc.set(satC(COL[typeOf(n)])).multiplyScalar(LOOK.tileDark); return "#" + cc.getHexString(); });
+  inst(roundTile(0.8, 0.14, 0.04, 0.03), std("#ffffff", { roughness: LOOK.faceRough }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x, FACE - 0.06, z); return satC(COL[typeOf(n)]); });
   const gl = inst(new THREE.CircleGeometry(0.14, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.32, depthWrite: false }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x - 0.24, FACE + 0.05, z - 0.24); o.scale.set(1.3, 1, 0.55); o.rotation.y = 0.6; }, false);
   gl.receiveShadow = false;
   // números e íconos (un solo atlas, una sola malla)
@@ -165,8 +171,8 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
       for (const s of [1, -1]) { const pts = curve.getPoints(30).map((p) => p.clone().addScaledVector(side, s)); rails.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), built === 1 ? 20 : 36, 0.05, built === 1 ? 4 : 6)); }
       const steps = Math.max(5, Math.round(curve.getLength() / 0.24)); for (let i = 1; i < steps; i++) rungs.push([curve, i / steps]);
     }
-    if (rails.length) { const m = new THREE.Mesh(merge(rails), std("#c9b24a", { roughness: 0.7 })); m.castShadow = QB.shadows; scene.add(m); }
-    inst(new THREE.CylinderGeometry(0.04, 0.04, 0.34, 5).rotateZ(Math.PI / 2), std("#ffffff", { roughness: 0.75 }), rungs, (o, [c, t], i) => { const p = c.getPoint(t); o.position.copy(p); o.lookAt(p.clone().add(c.getTangent(t))); return i % 2 ? "#9fc94a" : "#e6d27a"; });
+    if (rails.length) { const m = new THREE.Mesh(merge(rails), std(LOOK.rail, { roughness: 0.7 })); m.castShadow = QB.shadows; scene.add(m); }
+    inst(new THREE.CylinderGeometry(0.04, 0.04, 0.34, 5).rotateZ(Math.PI / 2), std("#ffffff", { roughness: 0.75 }), rungs, (o, [c, t], i) => { const p = c.getPoint(t); o.position.copy(p); o.lookAt(p.clone().add(c.getTangent(t))); return i % 2 ? LOOK.rungs[0] : LOOK.rungs[1]; });
   }
 
   // ---------------------------------------------------------------- túneles (tubos unidos en una malla, bocas instanciadas)
