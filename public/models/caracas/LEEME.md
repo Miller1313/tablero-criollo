@@ -52,3 +52,12 @@ Debe mirar hacia +Z (el frente del tablero).
 
 Para reducir un modelo pesado: abre en **Blender** → modificador *Decimate* → exporta glTF
 (.glb) con compresión Draco desactivada (el juego no trae el decodificador Draco).
+
+## Lista de modelos por ranura (ya en uso)
+
+Una ranura también acepta una **lista** de archivos. A cada copia le toca el modelo de
+proporción (alto/ancho) más parecida, alternando para que no se repitan.
+`edificio_bajo` (opcional) se usa en la calidad gráfica "bajo".
+
+Ahora mismo los edificios usan el pack **City Kit Commercial de Kenney (CC0)**; su textura
+compartida está en `Textures/colormap.png` (no la borres). Licencia en `Kenney-License.txt`.
