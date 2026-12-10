@@ -213,24 +213,27 @@ export default function caracas(k) {
   // ---------------- BASE (opcional): public/fondos/caracas-base.jpg — ciudad/edificios que se ven a los LADOS
   // y por debajo del tablero, para que no parezca que flota. Va pegada debajo de la montaña, a la misma
   // distancia, así que el tablero la tapa en el centro y solo asoma por los costados.
+  // BASE_CROP: qué fracción de ARRIBA de la foto se descarta (cielo/montaña, que ya están en el fondo).
   // Si el archivo no existe, no se muestra nada (todo queda como está).
   {
-    const BW = 64, BH = 26;                                             // ancho y alto en el mundo
-    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
-    const base = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH).translate(0, -BH / 2 + 0.6, 0), mat);
-    base.rotation.x = -TILT; base.position.copy(FB); base.position.z -= 0.02; base.renderOrder = -11;
+    const BH = 22, BASE_CROP = 0.36;                                     // alto en el mundo; recorte de arriba
+    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false, fog: false, toneMapped: false });
     const img = new Image();
     img.onload = () => {
-      const W = 2048, H = Math.round(W * BH / BW), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-      const g = cv.getContext("2d"), sc = Math.max(W / img.width, H / img.height);
-      g.drawImage(img, (W - img.width * sc) / 2, (H - img.height * sc) / 2, img.width * sc, img.height * sc);
+      const sy = img.height * BASE_CROP, sh = img.height - sy, asp = img.width / sh, BW = BH * asp;   // ancho según la foto (sin deformarla)
+      const W = 2048, H = Math.max(64, Math.round(W / asp)), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const g = cv.getContext("2d");
+      g.drawImage(img, 0, sy, img.width, sh, 0, 0, W, H);
       g.globalCompositeOperation = "destination-in";                     // se funde arriba con la montaña y en los bordes
-      const fy = g.createLinearGradient(0, 0, 0, H); fy.addColorStop(0, "rgba(0,0,0,0)"); fy.addColorStop(0.05, "#000"); fy.addColorStop(1, "#000");
+      const fy = g.createLinearGradient(0, 0, 0, H); fy.addColorStop(0, "rgba(0,0,0,0)"); fy.addColorStop(0.08, "#000"); fy.addColorStop(1, "#000");
       g.fillStyle = fy; g.fillRect(0, 0, W, H);
-      const fx = g.createLinearGradient(0, 0, W, 0); fx.addColorStop(0, "rgba(0,0,0,0)"); fx.addColorStop(0.04, "#000"); fx.addColorStop(0.96, "#000"); fx.addColorStop(1, "rgba(0,0,0,0)");
+      const fx = g.createLinearGradient(0, 0, W, 0); fx.addColorStop(0, "rgba(0,0,0,0)"); fx.addColorStop(0.03, "#000"); fx.addColorStop(0.97, "#000"); fx.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = fx; g.fillRect(0, 0, W, H);
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-      mat.map = t; mat.opacity = 1; mat.needsUpdate = true; k.add(base);
+      mat.map = t;
+      const base = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH).translate(0, -BH / 2 + 0.6, 0), mat);
+      base.rotation.x = -TILT; base.position.copy(FB); base.position.z -= 0.02; base.renderOrder = -11;
+      k.add(base);
       k.shadowsDirty && k.shadowsDirty();
     };
     img.src = "fondos/caracas-base.jpg";
