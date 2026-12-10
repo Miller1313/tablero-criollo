@@ -46,7 +46,7 @@ export default function caracas(k) {
   const onRoad = (x, z, pad = 0.15) => ROADS.some((r) => { for (let i = 0; i < r.pts.length - 1; i++) if (segD(x, z, r.pts[i], r.pts[i + 1]) < r.w / 2 + pad) return true; return false; });
   const SP = {
     esfera: [RX, RZ], fuente: [-6.6, 2.0], bolivar: [-9.2, 6.05], catedral: [-11.75, 6.1], ucv: [8.0, -5.7], reloj: [8.75, -5.15],
-    parque: [8.5, 1.0], obelisco: [-6.9, -8.98], letrero: [-5.4, -10.75], colonial: [-8.85, 2.0],
+    parque: [8.5, 1.0], obelisco: [-6.9, -8.98], letrero: [-5.4, -10.75], colonial: [-8.85, 2.3],
   };
   // registra lo que crea una función del kit para poder quitarlo si llega el .glb
   const SCN = k.add(new THREE.Group()).parent;
@@ -264,27 +264,30 @@ export default function caracas(k) {
   const CREAM = ["#f2efe8", "#ebe3d3", "#e2e8ec", "#f1e4d2", "#e9e4dc"];
   const colorful = (x, z) => (x > 10.6 && z > 4.2) || (x < -6.8 && z > 3.6) || Math.hypot(x - SP.colonial[0], z - SP.colonial[1]) < 2.2;
   const BL = { res: [], ofi: [], col: [] }, HOUSES = [], TREES = [], used = [];
-  const addTree = (x, z, sc) => { const cb = clearBack(x, z, 0.2); const s2 = Math.min(sc, cb * 0.95); if (s2 >= 0.24) TREES.push([x, -0.02, z, s2]); };
+  // regla de oro: nada tapa las casillas ni las fichas. Todo deja un pasillo libre alrededor de cada casilla
+  // y su altura queda muy por debajo de lo que taparía la casilla de atrás (la cámara mira desde adelante).
+  const GAP = 0.3, HF = 0.6;                                           // pasillo libre (en unidades) y fracción de altura permitida
+  const addTree = (x, z, sc) => { if (k.distPath(x, z) < GAP) return; const cb = clearBack(x, z, 0.2); const s2 = Math.min(sc, cb * HF - 0.05); if (s2 >= 0.24) TREES.push([x, -0.02, z, s2]); };
   const blocked = (x, z, r) => used.some(([a, b, q]) => Math.abs(a - x) < (q + r) && Math.abs(b - z) < (q + r));
   const spots = k.freeSpots(0.16, [X0 + 0.3, X1 - 0.3, Z0 + 0.3, Z1 - 0.3], 0.56).filter(([x, z]) => !kept(x, z) && k.notReserved2([x, z]));
   for (const [x, z] of spots) {
     const d = k.distPath(x, z);
-    let s = Math.min(0.92, 2 * (d - 0.07));
+    let s = Math.min(0.75, 2 * (d - GAP + 0.08));
     while (s >= 0.3 && onRoad(x, z, s * 0.5)) s -= 0.08;
     if (s < 0.3 || blocked(x, z, s / 2)) { if (d > 0.16 && !onRoad(x, z, 0.12) && !blocked(x, z, 0.15) && hash(x * 7, z * 3) > 0.35) addTree(x, z, Math.min(0.7, 0.35 + d * 0.5)); continue; }
     const edgeBack = z < -8.5, edgeSide = Math.abs(x) > 11.0, front = z > 8.5;
-    const hlim = edgeBack || (edgeSide && z < 4.2 && !colorful(x, z)) ? 9 : clearBack(x, z, s / 2) * 1.0 - 0.05;
+    const hlim = edgeBack || (edgeSide && z < 4.2 && !colorful(x, z)) ? 9 : clearBack(x, z, s / 2) * HF - 0.08;
     const ry = (hash(x, z) > 0.5 ? 0 : Math.PI / 2) + (hash(z, x) - 0.5) * 0.08;
     const r = hash(x * 1.3, z * 2.1);
     if (!front && !colorful(x, z) && hlim >= 3 * FL && s >= 0.5 && r > 0.25) {          // edificio de varios pisos
-      const cap = edgeBack || edgeSide ? 4 + Math.floor(hash(x, z * 5) * 8) : 6;
+      const cap = edgeBack || edgeSide ? 4 + Math.floor(hash(x, z * 5) * 5) : 3;
       const nf = Math.max(3, Math.min(cap, Math.floor(hlim / FL)));
       const kind = r > 0.82 ? "ofi" : "res";
       BL[kind].push({ x, z, s, nf, ry, c: kind === "ofi" ? "#ffffff" : CREAM[Math.floor(hash(z, x * 3) * CREAM.length)] });
       used.push([x, z, s / 2]);
-    } else if (hlim >= 0.55 || front) {                                  // casa colonial con techo de tejas
-      const nf = hlim >= 0.95 && !front && r > 0.6 ? 2 : 1;
-      HOUSES.push({ x, z, s: Math.min(s, front ? 0.5 : 0.75), nf, ry, c: colorful(x, z) || r > 0.55 ? PAST[Math.floor(hash(x * 5, z) * PAST.length)] : CREAM[Math.floor(hash(x, z * 7) * CREAM.length)] });
+    } else if (hlim >= 0.5 || (front && d > 0.3)) {                     // casa colonial con techo de tejas
+      const nf = 1;
+      HOUSES.push({ x, z, s: Math.min(s, front ? 0.42 : 0.62), nf, ry, c: colorful(x, z) || r > 0.55 ? PAST[Math.floor(hash(x * 5, z) * PAST.length)] : CREAM[Math.floor(hash(x, z * 7) * CREAM.length)] });
       used.push([x, z, s / 2]);
     } else if (!onRoad(x, z, 0.12)) addTree(x, z, Math.min(0.7, 0.35 + d * 0.5));
   }
@@ -319,7 +322,7 @@ export default function caracas(k) {
   }
   // ---------------- complejo colonial con patio (como el Panteón / casco histórico)
   {
-    const [cx, cz] = SP.colonial, W2 = 2.0, D2 = 1.9, T = 0.36, Hh = 0.4;
+    const [cx, cz] = SP.colonial, W2 = 2.0, D2 = 1.8, T = 0.34, Hh = 0.3;
     const wall = S("#f1e6cf", { map: FAC.col, roughness: 0.9 }), roofC = S("#b5482e", { map: tileTex, roughness: 0.85, flatShading: true });
     const wing = (x, z, len, dep, alongZ) => {                          // ala del edificio con su techo de tejas a dos aguas
       const g = new THREE.BoxGeometry(len, Hh, dep).translate(0, Hh / 2, 0), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.4);
@@ -329,8 +332,8 @@ export default function caracas(k) {
     wing(cx, cz - D2 / 2 + T / 2, W2, T, false); wing(cx, cz + D2 / 2 - T / 2, W2, T, false);
     wing(cx - W2 / 2 + T / 2, cz, D2 - 2 * T, T, true); wing(cx + W2 / 2 - T / 2, cz, D2 - 2 * T, T, true);
     const patio = k.mesh(new THREE.PlaneGeometry(W2 - 2 * T, D2 - 2 * T).rotateX(-Math.PI / 2), S("#6f9248", { roughness: 1 })); patio.position.set(cx, 0.0, cz);
-    const dome = k.mesh(new THREE.SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), S("#d9c9a8", { roughness: 0.6 }), { shadow: true }); dome.position.set(cx, Hh + 0.1, cz - D2 / 2 + T / 2);
-    const drum = k.mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.14, 16), S("#efe4cc")); drum.position.set(cx, Hh + 0.05, cz - D2 / 2 + T / 2);
+    const dome = k.mesh(new THREE.SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), S("#d9c9a8", { roughness: 0.6 }), { shadow: true }); dome.position.set(cx, Hh + 0.1, cz + D2 / 2 - T / 2);
+    const drum = k.mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.14, 16), S("#efe4cc")); drum.position.set(cx, Hh + 0.05, cz + D2 / 2 - T / 2);
   }
   // ---------------- puente sobre la autopista (como en la maqueta)
   {
@@ -350,12 +353,12 @@ export default function caracas(k) {
     const isl = k.mesh(new THREE.CylinderGeometry(RR - 0.38, RR - 0.32, 0.06, 32), S("#6f9248", { roughness: 1 })); isl.position.set(ex, 0.01, ez);
     own(k, "esfera", [{ x: ex, y: 0.02, z: ez, h: 1.45 }], () => {
       const base = k.mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.16, 20), S("#e8e4da")); base.position.set(ex, 0.1, ez);
-      const rods = []; const R = 0.56;
+      const rods = []; const R = 0.5;
       for (let i = 0; i < (HI ? 40 : 24); i++) { const a = (i / (HI ? 40 : 24)) * Math.PI * 2; const pts = []; for (let j = 0; j <= 10; j++) { const b = -Math.PI / 2 + (j / 10) * Math.PI; pts.push(new THREE.Vector3(Math.cos(b) * Math.cos(a) * R, Math.sin(b) * R, Math.cos(b) * Math.sin(a) * R)); } rods.push([new THREE.CatmullRomCurve3(pts), i]); }
       const out = [];
       const mats = [S("#c8302f", { metalness: 0.6, roughness: 0.35 }), S("#2a8a3a", { metalness: 0.6, roughness: 0.35 }), S("#dcdcd8", { metalness: 0.8, roughness: 0.25 })];
-      for (let m = 0; m < 3; m++) { const geos = rods.filter(([, i]) => i % 3 === m).map(([c]) => new THREE.TubeGeometry(c, 16, 0.018, 4)); const mesh = new THREE.Mesh(k.merge(geos), mats[m]); mesh.position.set(ex, 0.78, ez); mesh.castShadow = k.Q.shadows; k.add(mesh); out.push(mesh); }
-      const core = k.mesh(new THREE.SphereGeometry(0.2, 12, 8), S("#3a3a3a", { metalness: 0.7 })); core.position.set(ex, 0.78, ez); out.push(base, core);
+      for (let m = 0; m < 3; m++) { const geos = rods.filter(([, i]) => i % 3 === m).map(([c]) => new THREE.TubeGeometry(c, 16, 0.018, 4)); const mesh = new THREE.Mesh(k.merge(geos), mats[m]); mesh.position.set(ex, 0.66, ez); mesh.castShadow = k.Q.shadows; k.add(mesh); out.push(mesh); }
+      const core = k.mesh(new THREE.SphereGeometry(0.2, 12, 8), S("#3a3a3a", { metalness: 0.7 })); core.position.set(ex, 0.66, ez); out.push(base, core);
       k.anim((t) => { out.slice(0, 3).forEach((m) => { m.rotation.y = t * 0.06; }); });
       return out;
     });
@@ -367,7 +370,7 @@ export default function caracas(k) {
     const ring = k.mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 40).rotateX(Math.PI / 2), S("#ece8de", { roughness: 0.6 })); ring.position.set(fx, 0.06, fz);
     const water = k.mesh(new THREE.CircleGeometry(0.6, 32).rotateX(-Math.PI / 2), S("#2f7fae", { roughness: 0.05, metalness: 0.1, envMapIntensity: 1.5 })); water.position.set(fx, 0.07, fz);
     const jets = []; for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI * 2, r = i === 0 ? 0 : 0.33; const j = k.mesh(new THREE.ConeGeometry(0.04, 0.55, 8, 1, true).translate(0, 0.27, 0), new THREE.MeshStandardMaterial({ color: "#eaf6ff", transparent: true, opacity: 0.55, roughness: 0.1 })); j.position.set(fx + Math.cos(a) * r, 0.07, fz + Math.sin(a) * r); if (!i) j.scale.set(1.5, 1.7, 1.5); jets.push(j); }
-    k.anim((t) => jets.forEach((j, i) => { j.scale.y = (i ? 1 : 1.7) * (0.85 + Math.sin(t * 3 + i) * 0.15); }));
+    k.anim((t) => jets.forEach((j, i) => { j.scale.y = (i ? 0.7 : 1.05) * (0.85 + Math.sin(t * 3 + i) * 0.15); }));
   }
 
   // ---------------- Plaza Bolívar (estatua ecuestre de bronce) y la Catedral
@@ -426,7 +429,7 @@ export default function caracas(k) {
         for (const f of [0.42, 0.78]) { const s = new THREE.Mesh(sg, S("#efe6d0", { side: THREE.DoubleSide, roughness: 0.9 })); s.position.set(0, 0.2 + h * f, z + 0.015); s.rotation.y = Math.PI / 2; s.scale.setScalar(f > 0.5 ? 0.8 : 1); ship.add(s); }
       }
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.06), S("#c8302f", { side: THREE.DoubleSide })); flag.position.set(0, 1.08, 0.08); flag.rotation.y = Math.PI / 2; ship.add(flag);
-      ship.scale.setScalar(1.05); ship.rotation.y = 0.6; ship.position.set(lx, 0.02, lz); ship.traverse((o) => { if (o.isMesh) o.castShadow = k.Q.shadows; }); k.add(ship);
+      ship.scale.setScalar(0.72); ship.rotation.y = 0.6; ship.position.set(lx, 0.02, lz + 0.4); ship.traverse((o) => { if (o.isMesh) o.castShadow = k.Q.shadows; }); k.add(ship);
       k.anim((t) => { ship.rotation.z = Math.sin(t * 1.1) * 0.025; ship.position.y = 0.02 + Math.sin(t * 1.4) * 0.008; });
       return [ship];
     });
