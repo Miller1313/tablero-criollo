@@ -29,5 +29,12 @@
     "low-detail-building-k.glb",
     "low-detail-building-l.glb",
     "low-detail-building-m.glb"
+  ],
+  "arbol": [
+    "arbol.glb"
+  ],
+  "palmera": [
+    "palma.glb",
+    "palma2.glb"
   ]
 }
