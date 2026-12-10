@@ -29,27 +29,5 @@
     "low-detail-building-k.glb",
     "low-detail-building-l.glb",
     "low-detail-building-m.glb"
-  ],
-  "arbol": [
-    "arbol.glb",
-    "arbol1.glb",
-    "arbol2.glb",
-    "arbol3.glb",
-    "arbol4.glb",
-    "arbol5.glb",
-    "arbol6.glb",
-    "arbol7.glb",
-    "arbolfantasia.glb"
-  ],
-  "arbol_bajo": [
-    "arbol_bajo.glb",
-    "arbol2_bajo.glb"
-  ],
-  "barco": [
-    "barco.glb"
-  ],
-  "palmera": [
-    "palma.glb",
-    "palma2.glb"
   ]
 }
