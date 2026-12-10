@@ -118,6 +118,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   const biome = biomeMod.default(k);
   const hfn = biome.hfn;
   // un escenario puede pedir un acabado propio para casillas y escaleras (p. ej. Caracas: mate y madera, más realista)
+  const FIT_PTS = Array.isArray(biome.fitPts) ? biome.fitPts : [];
   const LOOK = { tileRough: 0.28, faceRough: 0.25, tileDark: 0.62, sat: 1, rail: "#c9b24a", rungs: ["#9fc94a", "#e6d27a"], ...(biome.look || {}) };
   if (biome.env) { try { const pm = new THREE.PMREMGenerator(renderer); const envRT = pm.fromScene(biome.env, 0.04); scene.environment = envRT.texture; disposables.push(envRT, pm); } catch {} }
   const satC = (hex) => { if (LOOK.sat === 1) return hex; const c = new THREE.Color(hex), hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, hsl.s * LOOK.sat, Math.min(1, hsl.l * (LOOK.lift || 1))); return "#" + c.getHexString(); };
@@ -508,7 +509,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
 
   // ---------------------------------------------------------------- cámara
   const v3 = new THREE.Vector3();
-  let target = new THREE.Vector3(), dist = 22, fitDist = 22;
+  let target = new THREE.Vector3(), dist = 22, fitDist = 22, fitOff = 0.6;
   function placeCam() {
     camera.position.set(target.x, target.y + Math.sin(PITCH) * dist, target.z + Math.cos(PITCH) * dist);
     camera.lookAt(target); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
@@ -520,17 +521,19 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
     camera.setViewOffset(W, H, W / 2 - (vp.x + vp.w / 2), H / 2 - (vp.y + vp.h / 2), W, H);
     camera.updateProjectionMatrix();
     const corners = [[-11.6, -8.8], [11.6, -8.8], [11.6, 8.8], [-11.6, 8.8]];
-    let lo = 6, hi = 80; target.set(0, 0, 0.6);
-    for (let it = 0; it < 26; it++) {
-      dist = (lo + hi) / 2; placeCam();
-      const ok = corners.every(([x, z]) => { v3.set(x, TOP_Y, z).project(camera); const sx = (v3.x + 1) / 2 * W, sy = (1 - v3.y) / 2 * H; return sx >= vp.x - 2 && sx <= vp.x + vp.w + 2 && sy >= vp.y - 2 && sy <= vp.y + vp.h + 2; });
-      if (ok) hi = dist; else lo = dist;
-    }
+    const fits = () => corners.every(([x, z]) => { v3.set(x, TOP_Y, z).project(camera); const sx = (v3.x + 1) / 2 * W, sy = (1 - v3.y) / 2 * H; return sx >= vp.x - 2 && sx <= vp.x + vp.w + 2 && sy >= vp.y - 2 && sy <= vp.y + vp.h + 2; })
+      // puntos extra que el escenario pide mostrar (p. ej. la cima de la montaña del fondo): solo deben quedar dentro por arriba
+      && FIT_PTS.every(([x, y, z]) => { v3.set(x, y, z).project(camera); return (1 - v3.y) / 2 * H >= vp.y - 2; });
+    const solve = (off) => { let lo = 6, hi = 80; for (let it = 0; it < 26; it++) { dist = (lo + hi) / 2; target.set(0, 0, off); placeCam(); if (fits()) hi = dist; else lo = dist; } return hi; };
+    // con fondo, se corre el tablero hacia abajo lo necesario para que quepa la montaña sin achicarlo de más
+    let best = solve(0.6), bestOff = 0.6;
+    if (FIT_PTS.length) for (let off = 0.1; off >= -6; off -= 0.5) { const d = solve(off); if (d < best - 0.01) { best = d; bestOff = off; } }
+    fitOff = bestOff; dist = best; let hi = best; target.set(0, 0, fitOff); placeCam();
     fitDist = hi; dirty = true;
   }
   function setView(cbx, cby, zoom) {
     const [wx, wz] = toW(cbx, cby), z = Math.max(1, zoom);
-    target.set(wx, 0, wz + 0.6 / z); dist = Math.max(3.2, fitDist / z);
+    target.set(wx, 0, wz + fitOff / z); dist = Math.max(3.2, fitDist / z);
     placeCam(); dirty = true;
   }
   function toLocal(bx, by) { const [x, z] = toW(bx, by); v3.set(x, TOP_Y, z).project(camera); return [(v3.x + 1) / 2 * W - vpR.x, (1 - v3.y) / 2 * H - vpR.y]; }

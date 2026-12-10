@@ -171,38 +171,42 @@ export default function caracas(k) {
 
   // ---------------- FONDO: imagen del Ávila (public/fondos/caracas.jpg) parada detrás del tablero.
   // Para cambiarla: reemplaza ese archivo por otra imagen con el mismo nombre (horizontal, ~16:9).
+  // Se usa la franja de la montaña (sin la carretera de abajo) y los lados se completan con un reflejo
+  // de la misma montaña, para que la cordillera cubra todo el ancho del tablero como en la maqueta.
+  // La cámara deja espacio arriba para que se vea la montaña completa (ver FONDO_ALTO / fitPts).
   // Si la imagen no carga, se construye el Ávila en 3D como antes.
+  const CROP_T = 0.05, CROP_B = 0.85;                                   // parte de la imagen que se usa (arriba / abajo)
+  const FW = 26, FH = 6.5;                                              // tamaño del fondo en el mundo (ancho / alto)
+  const FONDO_ALTO = 0.93;                                              // hasta qué altura del fondo debe verse en pantalla
+  const TILT = Math.atan2(18, 16.5);                                    // mismo ángulo que la cámara: se ve de frente
+  const FB = new THREE.Vector3(0, -0.5, Z0 - 0.3);                      // pie del fondo (detrás del borde trasero)
+  const fitPts = [[FB.x, FB.y + Math.cos(TILT) * FH * FONDO_ALTO, FB.z - Math.sin(TILT) * FH * FONDO_ALTO]];
   {
-    const FW = 33, FH = FW * (756 / 1344);
-    const TILT = Math.atan2(18, 16.5);
     const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH).translate(0, FH / 2, 0), mat);
-    plane.rotation.x = -TILT;
-    plane.position.set(0, -0.35, Z0 - 0.5);
-    plane.renderOrder = -10;
-    k.add(plane);
+    plane.rotation.x = -TILT; plane.position.copy(FB); plane.renderOrder = -10; k.add(plane);
     const img = new Image();
     img.onload = () => {
-      const W = 2048, H = Math.round(W * (756 / 1344)), cv = document.createElement("canvas");
-      cv.width = W; cv.height = H;
+      const W = 2048, H = Math.round(W * FH / FW), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
       const g = cv.getContext("2d");
-      const sc = Math.max(W / img.width, H / img.height);
-      const dw = img.width * sc, dh = img.height * sc;
-      g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      g.globalCompositeOperation = "destination-in";
-      const fx = g.createLinearGradient(0, 0, W, 0);
-      fx.addColorStop(0, "rgba(0,0,0,0)"); fx.addColorStop(0.08, "#000"); fx.addColorStop(0.92, "#000"); fx.addColorStop(1, "rgba(0,0,0,0)");
+      const sy = img.height * CROP_T, sh = img.height * (CROP_B - CROP_T);
+      const dw = Math.min(W, H * img.width / sh), x0 = (W - dw) / 2, side = x0;   // imagen al centro, reflejos a los lados
+      g.drawImage(img, 0, sy, img.width, sh, x0, 0, dw, H);
+      if (side > 0) {
+        const sw = Math.min(img.width, side * img.width / dw);
+        g.save(); g.translate(x0, 0); g.scale(-1, 1); g.drawImage(img, 0, sy, sw, sh, 0, 0, side, H); g.restore();
+        g.save(); g.translate(x0 + dw, 0); g.scale(-1, 1); g.drawImage(img, img.width - sw, sy, sw, sh, -side, 0, side, H); g.restore();
+      }
+      g.globalCompositeOperation = "destination-in";                     // bordes que se funden con el cielo
+      const fx = g.createLinearGradient(0, 0, W, 0); fx.addColorStop(0, "rgba(0,0,0,0)"); fx.addColorStop(0.07, "#000"); fx.addColorStop(0.93, "#000"); fx.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = fx; g.fillRect(0, 0, W, H);
-      const fy = g.createLinearGradient(0, 0, 0, H);
-      fy.addColorStop(0, "#000"); fy.addColorStop(0.86, "#000"); fy.addColorStop(1, "rgba(0,0,0,0)");
+      const fy = g.createLinearGradient(0, 0, 0, H); fy.addColorStop(0, "rgba(0,0,0,0)"); fy.addColorStop(0.12, "#000"); fy.addColorStop(1, "#000");
       g.fillStyle = fy; g.fillRect(0, 0, W, H);
-      const t = new THREE.CanvasTexture(cv);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
       mat.map = t; mat.opacity = 1; mat.needsUpdate = true;
       k.shadowsDirty && k.shadowsDirty();
     };
-    img.onerror = () => { if (plane.parent) plane.parent.remove(plane); avila3D(); };
+    img.onerror = () => { if (plane.parent) plane.parent.remove(plane); fitPts.length = 0; avila3D(); };
     img.src = "fondos/caracas.jpg";
   }
 
@@ -371,5 +375,5 @@ export default function caracas(k) {
     label("Universidad Central de Venezuela (UCV)", SP.ucv[0], SP.ucv[1] + 0.85, 0.16);
   }
 
-  return { sky: "linear-gradient(#78aee0, #c9e2f2 58%, #eef2f0)", hfn, env };
+  return { sky: "linear-gradient(#78aee0, #c9e2f2 58%, #eef2f0)", hfn, env, fitPts };
 }

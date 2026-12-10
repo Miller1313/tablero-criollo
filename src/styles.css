@@ -984,3 +984,34 @@ body.lowfx .mbg-art, body.lowfx .mbg-rays { animation: none; }
 .cz-li.on { border-color: #7cff8a; background: rgba(124, 255, 138, .12); }
 .cz-check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #e8dcb8; }
 @media (max-height: 420px) { .cz-tabs button { width: 62px; padding: 4px 2px; } .cz-tabs button .e { font-size: 18px; } }
+
+/* ---- Sala (lobby) compacta: todo cabe en pantallas bajas; el botón EMPEZAR siempre visible ---- */
+.page.lobby { gap: calc(var(--u) * 2.4); padding-top: calc(var(--u) * 14.5); padding-bottom: calc(var(--u) * 3); }
+.lb2-side { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; max-width: 520px; padding: 10px 12px; gap: 8px; min-height: 0; }
+.lb2-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 9px; }
+.lb2-code { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.28); border: 1.5px solid rgba(233,196,106,.25); border-radius: 14px; padding: 6px 10px; }
+.lb2-codebox { flex: 1 1 auto; min-width: 0; }
+.lb2-codebox .fr-lbl { font-size: 10px; opacity: .85; }
+.lb2-codetxt { font-family: "Archivo Black"; color: #f3d06a; text-shadow: 0 3px 0 #3b2604; line-height: 1.05; letter-spacing: 3px; font-size: clamp(22px, calc(var(--u) * 7.5), 44px); white-space: nowrap; }
+.lb2-ico { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+.lb2-ico .btn { padding: 5px 12px; font-size: 12px; justify-content: center; white-space: nowrap; }
+.lb2-host { display: flex; flex-direction: column; gap: 8px; }
+.lb2-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 10px; align-items: center; }
+.lb2-grid > .fr-lbl { font-size: 10px; }
+.lb2-grid > .seg { justify-self: start; }
+.lb2-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lb2-field .fr-lbl { font-size: 10px; }
+.lb2-seg button { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+select.lb2-sel { font-size: 13px; padding: 6px 10px; border-radius: 12px; width: 100%; min-width: 0; height: 33px; }
+.lobby .lb-btns .btn { font-size: 12px; padding: 6px 8px; }
+.lb2-info { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; background: rgba(0,0,0,.25); border-radius: 12px; padding: 6px 10px; font-size: 12px; color: #cfe8d2; }
+.lb2-info #mapInfo { color: #f3d06a; font-weight: 600; }
+.lb2-start { flex: 0 0 auto; align-self: stretch; justify-content: center; padding: 9px 12px; font-size: 16px; }
+.lb2-players { display: flex; flex-direction: column; flex: 1.35 1 0; min-width: 0; min-height: 0; padding: 10px 12px; gap: 8px; }
+.lb2-count { font-size: clamp(14px, calc(var(--u) * 3.4), 22px); }
+.lobby .plist { flex: 1 1 auto; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.lobby .pitem { font-size: 12px; padding: 6px; }
+@media (max-width: 640px) and (orientation: portrait) {
+  .page.lobby { flex-direction: column; }
+  .lb2-side { max-width: none; flex: 0 1 auto; max-height: 62%; }
+}

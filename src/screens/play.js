@@ -80,23 +80,26 @@ export function playScreen() {
 export function lobbyScreen(code) {
   app.room = code;
   backend.setPresence(code, app.user.uid);
-  const el = h(`<div>${jungleBg()}<div class="page">
-    <div class="glass col lb-side">
-      <div class="lb-code"><div class="fr-lbl">Código de la sala</div><div class="code-big">${code}</div></div>
-      <div class="lb-btns"><button class="btn gold sm" id="share"><span class="e">📤</span> Compartir</button><button class="btn ghost sm" id="mic"><span class="e">🎙️</span> Voz</button></div>
-      <div class="col" id="hostCtl" style="display:none;gap:8px;align-self:stretch">
-        <div class="fr-lbl" style="text-align:center">Modo de juego</div>
-        <div class="seg" id="mode" style="align-self:center"><button data-m="normal" class="on">Normal</button><button data-m="torneo"><span class="e">🏆</span> Torneo (5)</button></div>
-        <div class="fr-lbl" style="text-align:center">Mapa</div>
-        <select id="mapSel" style="align-self:center;width:auto;min-width:60%">${MAP_OPTS().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select>
-        <div class="lb-btns"><button class="btn ghost sm" id="invF"><span class="e">📨</span> Invitar amigos</button><button class="btn ghost sm" id="addBot"><span class="e">🤖</span> Agregar bot</button></div>
+  const el = h(`<div>${jungleBg()}<div class="page lobby">
+    <div class="glass lb2-side">
+      <div class="lb2-scroll">
+        <div class="lb2-code">
+          <div class="lb2-codebox"><div class="fr-lbl">Código de la sala</div><div class="lb2-codetxt">${code}</div></div>
+          <div class="lb2-ico"><button class="btn gold sm" id="share" aria-label="Compartir"><span class="e">📤</span> Compartir</button><button class="btn ghost sm" id="mic" aria-label="Voz"><span class="e">🎙️</span> Voz</button></div>
+        </div>
+        <div id="hostCtl" class="lb2-host" style="display:none">
+          <div class="lb2-grid">
+            <div class="fr-lbl">Modo</div><div class="seg lb2-seg" id="mode"><button data-m="normal" class="on">Normal</button><button data-m="torneo"><span class="e">🏆</span> Torneo (5)</button></div>
+            <div class="fr-lbl">Mapa</div><select id="mapSel" class="lb2-sel">${MAP_OPTS().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select>
+          </div>
+          <div class="lb-btns"><button class="btn ghost sm" id="invF"><span class="e">📨</span> Invitar amigos</button><button class="btn ghost sm" id="addBot"><span class="e">🤖</span> Agregar bot</button></div>
+        </div>
+        <div class="lb2-info"><span id="mapInfo">🗺️ Mapa: 🎲 Aleatorio</span><span id="status">Esperando jugadores…</span></div>
       </div>
-      <div class="muted small" id="mapInfo" style="text-align:center">🗺️ Mapa: 🎲 Aleatorio</div>
-      <div class="lb-status muted small" id="status">Esperando jugadores…</div>
-      <button class="btn" id="start" style="display:none">¡EMPEZAR!</button>
+      <button class="btn lb2-start" id="start" style="display:none">¡EMPEZAR!</button>
     </div>
-    <div class="glass col" style="flex:1.4;padding:14px;gap:8px;min-width:0">
-      <div class="h2" style="font-size:calc(var(--u)*3.6)" id="count">JUGADORES</div>
+    <div class="glass lb2-players">
+      <div class="h2 lb2-count" id="count">JUGADORES</div>
       <div class="plist" id="plist"></div>
     </div>
   </div></div>`);
