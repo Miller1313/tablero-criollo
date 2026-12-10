@@ -167,7 +167,7 @@ export default function caracas(k) {
     if (front) { rim(X1 - X0 + 0.16, 0.16, 0, Z1); rim(0.16, Z1 - Z0, X0, 0); rim(0.16, Z1 - Z0, X1, 0); rim(X1 - X0 + 0.16, 0.16, 0, Z0); }
     const bottom = k.mesh(new THREE.PlaneGeometry(X1 - X0, zA - zEnd).rotateX(Math.PI / 2), rimM); bottom.position.set(0, B, (zA + zEnd) / 2);
   }
-  walls(Z1, Z0, true);                                               // la maqueta termina en el borde trasero
+  // (sin paredes ni marco: la ciudad continúa alrededor del tablero, ver CIUDAD ALREDEDOR)
 
   // ---------------- FONDO: imagen del Ávila (public/fondos/caracas.jpg) parada detrás del tablero.
   // Para cambiarla: reemplaza ese archivo por otra imagen con el mismo nombre (horizontal, ~16:9).
@@ -209,34 +209,6 @@ export default function caracas(k) {
     };
     img.onerror = () => { if (plane.parent) plane.parent.remove(plane); fitPts.length = 0; avila3D(); };
     img.src = "fondos/caracas.jpg";
-  }
-  // ---------------- BASE (opcional): public/fondos/caracas-base.jpg — ciudad/edificios que se ven a los LADOS
-  // y por debajo del tablero, para que no parezca que flota. Va pegada debajo de la montaña, a la misma
-  // distancia, así que el tablero la tapa en el centro y solo asoma por los costados.
-  // BASE_CROP: qué fracción de ARRIBA de la foto se descarta (cielo/montaña, que ya están en el fondo).
-  // Si el archivo no existe, no se muestra nada (todo queda como está).
-  {
-    const BH = 22, BASE_CROP = 0.36;                                     // alto en el mundo; recorte de arriba
-    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false, fog: false, toneMapped: false });
-    const img = new Image();
-    img.onload = () => {
-      const sy = img.height * BASE_CROP, sh = img.height - sy, asp = img.width / sh, BW = BH * asp;   // ancho según la foto (sin deformarla)
-      const W = 2048, H = Math.max(64, Math.round(W / asp)), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-      const g = cv.getContext("2d");
-      g.drawImage(img, 0, sy, img.width, sh, 0, 0, W, H);
-      g.globalCompositeOperation = "destination-in";                     // se funde arriba con la montaña y en los bordes
-      const fy = g.createLinearGradient(0, 0, 0, H); fy.addColorStop(0, "rgba(0,0,0,0)"); fy.addColorStop(0.08, "#000"); fy.addColorStop(1, "#000");
-      g.fillStyle = fy; g.fillRect(0, 0, W, H);
-      const fx = g.createLinearGradient(0, 0, W, 0); fx.addColorStop(0, "rgba(0,0,0,0)"); fx.addColorStop(0.03, "#000"); fx.addColorStop(0.97, "#000"); fx.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = fx; g.fillRect(0, 0, W, H);
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-      mat.map = t;
-      const base = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH).translate(0, -BH / 2 + 0.6, 0), mat);
-      base.rotation.x = -TILT; base.position.copy(FB); base.position.z -= 0.02; base.renderOrder = -11;
-      k.add(base);
-      k.shadowsDirty && k.shadowsDirty();
-    };
-    img.src = "fondos/caracas-base.jpg";
   }
 
   // ---------------- texturas de fachadas (3 estilos) y techos
@@ -281,6 +253,65 @@ export default function caracas(k) {
       return [t, c];
     });
     slot(k, "palmera", palms.map(([x, y, z, s]) => ({ x, y, z, h: 2.6 * s, ry: hash(z, x) * 6 })), () => track(() => k.chaguaramos(palms)));
+  }
+
+  // ---------------- CIUDAD ALREDEDOR: el suelo, las calles, los edificios y los árboles siguen fuera del
+  // tablero (a los lados y al frente), con el mismo estilo y la misma perspectiva, para que el tablero
+  // sea parte de la ciudad y no parezca que flota. Se desvanece hacia los bordes con la bruma del cielo.
+  {
+    const EX0 = -46, EX1 = 46, EZ0 = Z0 - 8, EZ1 = Z1 + 16;
+    const inBoardX = (x, pad = 0) => x > X0 - pad && x < X1 + pad, inBoardZ = (z, pad = 0) => z > Z0 - pad && z < Z1 + pad;
+    const OUT = [                                                         // calles de afuera (continúan las del tablero)
+      { w: 0.52, pts: [[EX0, 9.1], [EX1, 9.1]] }, { w: 0.46, pts: [[EX0, -9.52], [EX1, -9.52]] },
+      { w: 0.7, pts: [[EX0, 6], [X0, 6]] }, { w: 0.8, pts: [[1.75, Z1], [1.75, EZ1]] },
+      { w: 0.4, pts: [[EX0, 1.2], [X0, 1.2]] }, { w: 0.4, pts: [[X1, 1.2], [EX1, 1.2]] }, { w: 0.4, pts: [[X1, 5.4], [EX1, 5.4]] },
+      { w: 0.4, pts: [[EX0, -4.4], [X0, -4.4]] }, { w: 0.4, pts: [[X1, -4.2], [EX1, -4.2]] }, { w: 0.4, pts: [[EX0, 13.6], [EX1, 13.6]] },
+      ...[-30, -22, -16.5, 16.5, 22, 30].map((x) => ({ w: 0.42, pts: [[x, EZ0], [x, EZ1]] })),
+      ...[-8, 9].map((x) => ({ w: 0.42, pts: [[x, Z1], [x, EZ1]] })),
+    ];
+    const onOut = (x, z, pad) => OUT.some((r) => segD(x, z, r.pts[0], r.pts[1]) < r.w / 2 + pad);
+    const PX = 22, TW2 = 2048, TH2 = Math.round(TW2 * (EZ1 - EZ0) / (EX1 - EX0));
+    const qx = (x) => ((x - EX0) / (EX1 - EX0)) * TW2, qz = (z) => ((z - EZ0) / (EZ1 - EZ0)) * TH2;
+    const tex = k.tex(TW2, TH2, (g, w, h) => {
+      g.fillStyle = "#bdb8ab"; g.fillRect(0, 0, w, h);
+      const B = 0.57 * PX;
+      for (let gx = 0; gx < w; gx += B) for (let gz = 0; gz < h; gz += B) { const r = hash(gx * 0.37, gz * 0.73), x = gx + 1.5, z = gz + 1.5, sz = B - 3; g.fillStyle = r > 0.62 ? "#6f9248" : r > 0.3 ? "#a8a396" : "#c4bfb2"; g.fillRect(x, z, sz, sz); }
+      g.lineCap = "round";
+      for (const r of OUT) { g.beginPath(); g.moveTo(qx(r.pts[0][0]), qz(r.pts[0][1])); g.lineTo(qx(r.pts[1][0]), qz(r.pts[1][1])); g.strokeStyle = "#d6d1c4"; g.lineWidth = (r.w + 0.22) * PX; g.stroke(); g.strokeStyle = "#44464b"; g.lineWidth = r.w * PX; g.stroke(); g.setLineDash([0.2 * PX, 0.16 * PX]); g.strokeStyle = "rgba(240,240,236,.85)"; g.lineWidth = 1; g.stroke(); g.setLineDash([]); }
+      // se desvanece hacia los bordes (lados, fondo y frente) para fundirse con la bruma
+      g.globalCompositeOperation = "destination-in";
+      const fx = g.createLinearGradient(0, 0, w, 0); fx.addColorStop(0, "rgba(0,0,0,0)"); fx.addColorStop(0.16, "#000"); fx.addColorStop(0.84, "#000"); fx.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = fx; g.fillRect(0, 0, w, h);
+      const fz = g.createLinearGradient(0, 0, 0, h); fz.addColorStop(0, "rgba(0,0,0,0)"); fz.addColorStop(0.2, "#000"); fz.addColorStop(0.85, "#000"); fz.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = fz; g.fillRect(0, 0, w, h);
+    }, false);
+    tex.anisotropy = 4;
+    const gm = new THREE.Mesh(new THREE.PlaneGeometry(EX1 - EX0, EZ1 - EZ0).rotateX(-Math.PI / 2), S("#ffffff", { map: tex, transparent: true, depthWrite: false, roughness: 0.95 }));
+    gm.position.set((EX0 + EX1) / 2, -0.06, (EZ0 + EZ1) / 2); gm.renderOrder = -12;                                          // antes que la montaña: la montaña queda delante gm.receiveShadow = k.Q.shadows; k.add(gm);
+    // edificios de afuera: en la franja cercana al tablero (lo que se ve en pantalla), más bajos hacia el frente
+    const list = [], step = 1.25;
+    for (let x = -31; x <= 31; x += step) for (let z = Z0 - 4.5; z <= Z1 + 6; z += step) {
+      const jx = x + (hash(x, z) - 0.5) * 0.4, jz = z + (hash(z, x) - 0.5) * 0.4;
+      if ((inBoardX(jx, 0.9) && inBoardZ(jz, 0.9)) || (jz < Z0 && Math.abs(jx) < 14)) continue;   // ni encima del tablero ni tapados por la montaña
+      if (hash(jx * 3.1, jz * 1.7) < 0.38 || onOut(jx, jz, 0.55)) continue;
+      const s = 0.62 + hash(jx, jz * 2) * 0.35, tall = jz < 0 ? 3.2 : 2.2;
+      list.push({ x: jx, y: -0.05, z: jz, w: s, h: s * (1.2 + hash(jz, jx) * tall), ry: (Math.round(hash(jx, 7) * 4) * Math.PI) / 2 });
+    }
+    slot(k, "edificio_bajo", list, () => {
+      const out = [], groups = new Map();
+      list.forEach((b) => { const hf = Math.max(1, Math.min(6, Math.round(b.h / (floors * 4)))), st = Math.floor(hash(b.x, b.z * 3) * 3), key = hf + ":" + st; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(b); });
+      for (const [key, L] of groups) { const [hf, st] = key.split(":").map(Number); out.push(k.inst(buildingGeo(hf), [FACM[st], FACM[st], roofM, roofM, FACM[st], FACM[st]], L, (o, b) => { o.position.set(b.x, b.y, b.z); o.scale.set(b.w, 1, b.w * 0.85); o.rotation.y = b.ry; }, { shadow: false })); }
+      return out;
+    }, { fit: "w" });
+    // árboles de afuera (copas sencillas, baratas)
+    const tl = [];
+    for (let x = -30; x <= 30; x += 0.9) for (let z = Z0 - 4; z <= Z1 + 6; z += 0.9) {
+      const jx = x + (hash(z, x * 2) - 0.5) * 0.6, jz = z + (hash(x * 2, z) - 0.5) * 0.6;
+      if ((inBoardX(jx, 0.5) && inBoardZ(jz, 0.5)) || hash(jx * 5.3, jz * 2.9) < 0.72 || onOut(jx, jz, 0.35) || list.some((b) => Math.abs(b.x - jx) < 0.55 && Math.abs(b.z - jz) < 0.55)) continue;
+      tl.push([jx, -0.05, jz, 0.4 + hash(jx, jz) * 0.25]);
+    }
+    const crown = new THREE.IcosahedronGeometry(0.42, 0).translate(0, 0.62, 0);
+    k.inst(crown, S("#ffffff", { roughness: 0.95, flatShading: true }), tl, (o, [x, y, z, sc], i) => { o.position.set(x, y, z); o.scale.setScalar(sc); o.rotation.y = i; return ["#3d6a2c", "#4a7a34", "#35602a", "#56843a"][i % 4]; }, { shadow: false });
   }
 
   // ---------------- Esfera de Soto (varillas metálicas) en su redoma
