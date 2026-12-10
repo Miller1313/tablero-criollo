@@ -7,6 +7,7 @@ import { homeScreen } from "./home.js";
 import { gameScreen } from "./game.js";
 import { newGame } from "../game/engine.js";
 import { BOARD_KEYS } from "../data/board.js";
+import { THEMES } from "../render/board.js";
 import { inviteFriends } from "./friends.js";
 import { PAWNS, FIGS } from "../render/pawns.js";
 import { sfx } from "../fx/sound.js";
@@ -21,6 +22,10 @@ export function makeBot(existing) {
   return ["bot_" + Math.random().toString(36).slice(2, 9), { name: nm, pawn, joinedAt: Date.now(), online: true, bot: true }];
 }
 export const randomBoard = (not) => { const ks = BOARD_KEYS.filter((k) => k !== not); return ks[Math.floor(Math.random() * ks.length)]; };
+// mapa elegido en la sala: "random" (o vacío) = aleatorio; si no, el escenario escogido por el anfitrión
+const mapName = (k) => (THEMES[k] && THEMES[k].name) || k;
+const MAP_OPTS = () => [["random", "🎲 Aleatorio"], ...BOARD_KEYS.map((k) => [k, mapName(k)]).sort((a, b) => a[1].localeCompare(b[1], "es"))];
+const pickedMap = (room) => (room && room.map && room.map !== "random" && BOARD_KEYS.includes(room.map) ? room.map : null);
 
 export const myPlayer = () => me();
 const me = () => ({ uid: app.user.uid, name: app.user.name, pawn: (app.profile && app.profile.pawn) || { id: "rubi" }, dice: (app.profile && app.profile.dice) || "clasico", cos: myCos() });
@@ -82,8 +87,11 @@ export function lobbyScreen(code) {
       <div class="col" id="hostCtl" style="display:none;gap:8px;align-self:stretch">
         <div class="fr-lbl" style="text-align:center">Modo de juego</div>
         <div class="seg" id="mode" style="align-self:center"><button data-m="normal" class="on">Normal</button><button data-m="torneo"><span class="e">🏆</span> Torneo (5)</button></div>
+        <div class="fr-lbl" style="text-align:center">Mapa</div>
+        <select id="mapSel" style="align-self:center;width:auto;min-width:60%">${MAP_OPTS().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select>
         <div class="lb-btns"><button class="btn ghost sm" id="invF"><span class="e">📨</span> Invitar amigos</button><button class="btn ghost sm" id="addBot"><span class="e">🤖</span> Agregar bot</button></div>
       </div>
+      <div class="muted small" id="mapInfo" style="text-align:center">🗺️ Mapa: 🎲 Aleatorio</div>
       <div class="lb-status muted small" id="status">Esperando jugadores…</div>
       <button class="btn" id="start" style="display:none">¡EMPEZAR!</button>
     </div>
@@ -123,6 +131,9 @@ export function lobbyScreen(code) {
     el.querySelector("#hostCtl").style.display = isHost ? "flex" : "none";
     const mode = room.mode || "normal";
     el.querySelectorAll("#mode button").forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
+    const pm = pickedMap(room), ms = el.querySelector("#mapSel");
+    if (ms && document.activeElement !== ms) ms.value = pm || "random";
+    el.querySelector("#mapInfo").textContent = "🗺️ Mapa: " + (pm ? mapName(pm) : "🎲 Aleatorio");
     if (!isHost) el.querySelector("#status").textContent = mode === "torneo" ? "🏆 Modo torneo: 5 partidas. ¡El que gane más es el campeón!" : "Esperando a que el anfitrión empiece…";
     if (isHost) el.querySelector("#status").textContent = players.length < 2 ? "Agrega bots 🤖 o espera a tus panas" : "¡Todo listo! Empieza cuando quieras";
     if (room.status === "playing" && room.state && !started) {
@@ -133,6 +144,7 @@ export function lobbyScreen(code) {
   });
   let curRoom = null;
   el.querySelectorAll("#mode button").forEach((b) => b.onclick = () => backend.updateRoom(code, { mode: b.dataset.m }));
+  el.querySelector("#mapSel").onchange = (e) => backend.updateRoom(code, { map: e.target.value }).catch((err) => toast(err.message));
   el.querySelector("#invF").onclick = async () => {
     const prof = (await backend.getProfile(app.user.uid).catch(() => null)) || {};
     const fr = Object.entries(prof.friends || {});
@@ -181,5 +193,5 @@ export async function startMatch(code, room, fresh = false, prevTheme = null) {
   const torneo = (room.mode || "normal") === "torneo";
   const tour = torneo ? (fresh || !room.tour || room.tour.done ? { total: 5, n: 1, wins: {} } : { ...room.tour, n: (room.tour.n || 1) + 1 }) : null;
   await backend.updateRoom(code, { tour: tour || null });
-  await backend.startGame(code, newGame(players, Math.random, randomBoard(prevTheme)));
+  await backend.startGame(code, newGame(players, Math.random, pickedMap(room) || randomBoard(prevTheme)));
 }
