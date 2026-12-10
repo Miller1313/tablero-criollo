@@ -193,7 +193,8 @@ export default function caracas(k) {
       const dw = Math.min(W, H * img.width / sh), x0 = (W - dw) / 2, side = x0;   // imagen al centro, reflejos a los lados
       g.drawImage(img, 0, sy, img.width, sh, x0, 0, dw, H);
       if (side > 0) {
-        const sw = Math.min(img.width, side * img.width / dw);
+        // solo se refleja el borde de la montaña (el 22 % de cada lado), estirado: así no se repiten el letrero ni el hotel
+        const sw = Math.min(img.width * 0.22, side * img.width / dw);
         g.save(); g.translate(x0, 0); g.scale(-1, 1); g.drawImage(img, 0, sy, sw, sh, 0, 0, side, H); g.restore();
         g.save(); g.translate(x0 + dw, 0); g.scale(-1, 1); g.drawImage(img, img.width - sw, sy, sw, sh, -side, 0, side, H); g.restore();
       }
@@ -208,6 +209,31 @@ export default function caracas(k) {
     };
     img.onerror = () => { if (plane.parent) plane.parent.remove(plane); fitPts.length = 0; avila3D(); };
     img.src = "fondos/caracas.jpg";
+  }
+  // ---------------- BASE (opcional): public/fondos/caracas-base.jpg — ciudad/edificios que se ven a los LADOS
+  // y por debajo del tablero, para que no parezca que flota. Va pegada debajo de la montaña, a la misma
+  // distancia, así que el tablero la tapa en el centro y solo asoma por los costados.
+  // Si el archivo no existe, no se muestra nada (todo queda como está).
+  {
+    const BW = 64, BH = 26;                                             // ancho y alto en el mundo
+    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH).translate(0, -BH / 2 + 0.6, 0), mat);
+    base.rotation.x = -TILT; base.position.copy(FB); base.position.z -= 0.02; base.renderOrder = -11;
+    const img = new Image();
+    img.onload = () => {
+      const W = 2048, H = Math.round(W * BH / BW), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const g = cv.getContext("2d"), sc = Math.max(W / img.width, H / img.height);
+      g.drawImage(img, (W - img.width * sc) / 2, (H - img.height * sc) / 2, img.width * sc, img.height * sc);
+      g.globalCompositeOperation = "destination-in";                     // se funde arriba con la montaña y en los bordes
+      const fy = g.createLinearGradient(0, 0, 0, H); fy.addColorStop(0, "rgba(0,0,0,0)"); fy.addColorStop(0.05, "#000"); fy.addColorStop(1, "#000");
+      g.fillStyle = fy; g.fillRect(0, 0, W, H);
+      const fx = g.createLinearGradient(0, 0, W, 0); fx.addColorStop(0, "rgba(0,0,0,0)"); fx.addColorStop(0.04, "#000"); fx.addColorStop(0.96, "#000"); fx.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = fx; g.fillRect(0, 0, W, H);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      mat.map = t; mat.opacity = 1; mat.needsUpdate = true; k.add(base);
+      k.shadowsDirty && k.shadowsDirty();
+    };
+    img.src = "fondos/caracas-base.jpg";
   }
 
   // ---------------- texturas de fachadas (3 estilos) y techos
