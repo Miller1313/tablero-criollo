@@ -16,8 +16,8 @@ const own = (k, name, list, fallback) => { if (fallback) fallback(); };
 export default function caracas(k) {
   const { THREE, hash, fbm, C } = k;
   const HI = k.Q.terrain >= 150;                                     // calidad media/alta: más detalle
-  k.lights({ sky: "#dcecff", ground: "#5c564a", hemi: 0.5, sun: "#fff0d8", sunI: 2.05, dir: [-11, 20, 12] });
-  k.fog("#dde8ee", 55, 120);
+  k.lights({ sky: "#d4e2f4", ground: "#1c2a3a", hemi: 0.58, sun: "#fff1dc", sunI: 2.1, dir: [-11, 20, 12] });   // luz con tono azulado que armoniza con el piso
+  k.fog("#3a4c62", 60, 135);
   const X0 = -12.6, X1 = 12.6, Z0 = -9.8, Z1 = 9.8, ZB = -17;
   const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   // materiales PBR compartidos
@@ -69,26 +69,27 @@ export default function caracas(k) {
   const px = (x) => ((x - X0) / (X1 - X0)) * TW, pz = (z) => ((z - Z0) / (Z1 - Z0)) * TH, pw = (w) => (w / (X1 - X0)) * TW;
   const speck = (g, x, y, w, h, n, cols, a = 0.25) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = a * Math.random(); g.fillRect(x + Math.random() * w, y + Math.random() * h, 1 + Math.random() * 2 * K, 1 + Math.random() * 2 * K); } g.globalAlpha = 1; };
   const groundTex = k.tex(TW, TH, (g, w, h) => {
-    g.fillStyle = "#b9b4a8"; g.fillRect(0, 0, w, h);
+    // PISO: azul marino / pizarra azulada profunda, con manzanas y zonas verdes oscurecidas (no compiten con las casillas)
+    g.fillStyle = "#22334a"; g.fillRect(0, 0, w, h);
     const B = 46 * K;
     for (let gx = 0; gx < w; gx += B) for (let gz = 0; gz < h; gz += B) {
       const r = hash(gx, gz), x = gx + 4 * K, z = gz + 4 * K, s = B - 8 * K;
-      if (r > 0.64) { g.fillStyle = "#6f9248"; g.fillRect(x, z, s, s); speck(g, x, z, s, s, 60 * K, ["#5a7a38", "#86a85a", "#4a6a30"], 0.5); }
-      else { g.fillStyle = r > 0.32 ? "#a8a396" : "#c4bfb2"; g.fillRect(x, z, s, s); g.fillStyle = "rgba(0,0,0,.08)"; g.fillRect(x + s * 0.15, z + s * 0.15, s * 0.3, s * 0.25); }
+      if (r > 0.64) { g.fillStyle = r > 0.82 ? "#2e4f3c" : "#264234"; g.fillRect(x, z, s, s); speck(g, x, z, s, s, 50 * K, ["#1f3a2c", "#355a44"], 0.5); }
+      else { g.fillStyle = r > 0.32 ? "#1c2a3a" : "#27394d"; g.fillRect(x, z, s, s); g.fillStyle = "rgba(0,0,0,.14)"; g.fillRect(x + s * 0.15, z + s * 0.15, s * 0.3, s * 0.25); }
     }
-    speck(g, 0, 0, w, h, 9000 * K, ["#ffffff", "#5a5a5a"], 0.18);
-    const blob = (x, z, rx, rz, c, tex = true) => { g.fillStyle = c; g.beginPath(); g.ellipse(px(x), pz(z), pw(rx), pw(rz), 0, 0, Math.PI * 2); g.fill(); if (tex) speck(g, px(x - rx), pz(z - rz), pw(rx * 2), pw(rz * 2), 400 * K, ["#5a7a38", "#86a85a"], 0.4); };
-    blob(RX, RZ, 2.05, 1.95, "#6f9248"); blob(SP.fuente[0], SP.fuente[1], 0.95, 0.88, "#d4cec0", false); blob(SP.bolivar[0], SP.bolivar[1], 0.85, 0.5, "#d9d2c2", false);
-    blob(SP.ucv[0], SP.ucv[1], 1.25, 1.05, "#6f9248"); blob(SP.parque[0], SP.parque[1], 1.65, 1.6, "#6a8c44");
-    g.fillStyle = "#d9d2c2"; g.fillRect(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05), pw(2.4), pw(2.1));                    // Plaza Bolívar: piso de la plaza
-    g.strokeStyle = "#c2b9a4"; g.lineWidth = pw(0.12); g.beginPath(); g.moveTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] + 1.05)); g.moveTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] + 1.05)); g.stroke();
-    for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.fillStyle = "#6f9248"; g.fillRect(px(SP.bolivar[0] + qx * 0.62 - 0.38), pz(SP.bolivar[1] + qz * 0.55 - 0.3), pw(0.76), pw(0.6)); }
-    g.fillStyle = "#b9a98a"; g.fillRect(px(SP.colonial[0] - 1.1), pz(SP.colonial[1] - 1.05), pw(2.2), pw(2.1));                // complejo colonial
+    speck(g, 0, 0, w, h, 7000 * K, ["#5a6c84", "#0e1520"], 0.16);
+    const blob = (x, z, rx, rz, c, tex = true) => { g.fillStyle = c; g.beginPath(); g.ellipse(px(x), pz(z), pw(rx), pw(rz), 0, 0, Math.PI * 2); g.fill(); if (tex) speck(g, px(x - rx), pz(z - rz), pw(rx * 2), pw(rz * 2), 400 * K, ["#1f3a2c", "#355a44"], 0.4); };
+    blob(RX, RZ, 2.05, 1.95, "#2e4f3c"); blob(SP.fuente[0], SP.fuente[1], 0.95, 0.88, "#3a4a5e", false);
+    blob(SP.ucv[0], SP.ucv[1], 1.25, 1.05, "#2e4f3c"); blob(SP.parque[0], SP.parque[1], 1.65, 1.6, "#264234");
+    g.fillStyle = "#3d4b5e"; g.fillRect(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05), pw(2.4), pw(2.1));                    // Plaza Bolívar: piso de la plaza
+    g.strokeStyle = "#4c5b70"; g.lineWidth = pw(0.12); g.beginPath(); g.moveTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] + 1.05)); g.moveTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] + 1.05)); g.stroke();
+    for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.fillStyle = "#2e4f3c"; g.fillRect(px(SP.bolivar[0] + qx * 0.62 - 0.38), pz(SP.bolivar[1] + qz * 0.55 - 0.3), pw(0.76), pw(0.6)); }
+    g.fillStyle = "#3a4456"; g.fillRect(px(SP.colonial[0] - 1.1), pz(SP.colonial[1] - 1.05), pw(2.2), pw(2.1));                // complejo colonial
     const path = (r) => { g.beginPath(); r.pts.forEach(([x, z], i) => (i ? g.lineTo(px(x), pz(z)) : g.moveTo(px(x), pz(z)))); if (r.loop) g.closePath(); };
     g.lineCap = "round"; g.lineJoin = "round";
-    for (const r of ROADS) { path(r); g.strokeStyle = "#d6d1c4"; g.lineWidth = pw(r.w + 0.22); g.stroke(); }
-    for (const r of ROADS) { path(r); g.strokeStyle = "#8e897e"; g.lineWidth = pw(r.w + 0.06); g.stroke(); }
-    for (const r of ROADS) { path(r); g.strokeStyle = r.hw ? "#3c3e43" : "#46484d"; g.lineWidth = pw(r.w); g.stroke(); }
+    for (const r of ROADS) { path(r); g.strokeStyle = "#3a4656"; g.lineWidth = pw(r.w + 0.22); g.stroke(); }     // acera
+    for (const r of ROADS) { path(r); g.strokeStyle = "#2c3644"; g.lineWidth = pw(r.w + 0.06); g.stroke(); }     // bordillo
+    for (const r of ROADS) { path(r); g.strokeStyle = "#232830"; g.lineWidth = pw(r.w); g.stroke(); }            // asfalto gris carbón azulado
     g.save(); for (const r of ROADS) { path(r); g.lineWidth = pw(r.w); g.strokeStyle = "rgba(255,255,255,.04)"; g.setLineDash([2 * K, 3 * K]); g.stroke(); } g.restore(); g.setLineDash([]);
     for (const r of ROADS) {
       path(r); g.setLineDash([pw(0.2), pw(0.16)]); g.strokeStyle = "rgba(240,240,236,.9)"; g.lineWidth = Math.max(1.5, pw(0.03)); g.stroke(); g.setLineDash([]);
@@ -103,12 +104,11 @@ export default function caracas(k) {
       for (let i = 0; i < w; i++) {
         const x = X0 + ((i + 0.5) / w) * (X1 - X0), d = k.distPath(x, z), o = (j * w + i) * 4;
         let r = D[o], gg = D[o + 1], b = D[o + 2];
-        if (d < 0.07) { r = 30; gg = 31; b = 34; }                                    // sombra/contorno de la casilla
-        else if (d < 0.27) {                                                            // asfalto
-          const n = (hash(i * 0.7, j * 0.7) - 0.5) * 10; r = 56 + n; gg = 58 + n; b = 63 + n;
+        if (d < 0.07) { r = 12; gg = 16; b = 22; }                                    // sombra/contorno de la casilla
+        else if (d < 0.27) {                                                            // asfalto #232830
+          const n = (hash(i * 0.7, j * 0.7) - 0.5) * 8; r = 35 + n; gg = 40 + n; b = 48 + n;
           if (Math.abs(d - 0.17) < 0.011 && ((x * 3.2 + z * 3.2) % 1 + 1) % 1 < 0.55) { r = 226; gg = 222; b = 205; }   // raya
-        } else if (d < 0.31) { r = 176; gg = 172; b = 162; }                           // bordillo/acera
-        else { r *= 0.8; gg *= 0.8; b *= 0.8; }                                         // resto del suelo, más oscuro
+        } else if (d < 0.31) { r = 74; gg = 88; b = 106; }                             // bordillo/acera
         D[o] = r; D[o + 1] = gg; D[o + 2] = b;
       }
     }
@@ -366,6 +366,41 @@ export default function caracas(k) {
     for (const x of [bx - 0.62, bx + 0.62]) { const h = arc((x - (bx - span / 2)) / span) + 0.03; const pil = k.mesh(new THREE.BoxGeometry(0.1, h, wid * 0.8), S("#bdb6a8"), { shadow: true }); pil.position.set(x, h / 2 - 0.02, bz); }
   }
 
+  // ---------------- POSTES DE LUZ con efecto de luz: bombillo encendido, halo y charco de luz en el suelo
+  // (luz "pintada", barata para cualquier teléfono); en calidad media/alta, algunos además dan luz real.
+  {
+    const cand = [];
+    for (const [x, z] of k.freeSpots(0.27, [X0 + 0.3, X1 - 0.3, Z0 + 0.3, Z1 - 0.3], 0.45, 0.4)) cand.push([x, z]);       // en la acera de las avenidas
+    ROADS.forEach((r) => { const c = new THREE.CatmullRomCurve3(r.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), !!r.loop), L = c.getLength(), n = Math.floor(L / 1.3);
+      for (let i = 0; i <= n; i++) { const u = i / Math.max(1, n), p = c.getPointAt(u), t = c.getTangentAt(u), sd = i % 2 ? 1 : -1; cand.push([p.x - t.z * sd * (r.w / 2 + 0.13), p.z + t.x * sd * (r.w / 2 + 0.13)]); } });
+    const LP = [], MAXL = HI ? 56 : 32, H0 = 0.46;
+    for (const [x, z] of cand) {
+      if (LP.length >= MAXL) break;
+      if (!inBoard(x, z) || k.distPath(x, z) < 0.24 || kept(x, z, 0.1) || !k.notReserved2([x, z]) || blocked(x, z, 0.12) || onRoad(x, z, 0.02)) continue;
+      if (clearBack(x, z, 0.08) * HF < H0) continue;                     // tampoco tapan casillas
+      if (LP.some(([a, b]) => Math.hypot(a - x, b - z) < 1.5)) continue;
+      LP.push([x, z, hash(x, z) * Math.PI * 2]);
+    }
+    const pole = k.merge([new THREE.CylinderGeometry(0.011, 0.016, H0, 5).translate(0, H0 / 2, 0), new THREE.BoxGeometry(0.13, 0.012, 0.012).translate(0.06, H0, 0), new THREE.CylinderGeometry(0.03, 0.022, 0.025, 6).translate(0.12, H0 - 0.015, 0)]);
+    const at = (o, [x, z, r]) => { o.position.set(x, -0.02, z); o.rotation.y = r; };
+    k.inst(pole, S("#2a2f38", { roughness: 0.5, metalness: 0.6 }), LP, at, { shadow: true, dens: false });
+    const tip = (x, z, r) => [x + Math.cos(r) * 0.12, z - Math.sin(r) * 0.12];
+    k.inst(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: "#fff3c8", toneMapped: false }), LP, (o, [x, z, r]) => { const [bx, bz] = tip(x, z, r); o.position.set(bx, H0 - 0.04, bz); }, { shadow: false, dens: false });
+    const glowT = k.tex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,226,160,1)"); gr.addColorStop(0.35, "rgba(255,200,110,.45)"); gr.addColorStop(1, "rgba(255,180,80,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, false);
+    const add = (o) => new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, ...o });
+    // halo alrededor del bombillo (mira a la cámara) y charco de luz en el piso
+    const halo = k.inst(new THREE.PlaneGeometry(0.22, 0.22), add({ opacity: 0.85 }), LP, (o, [x, z, r]) => { const [bx, bz] = tip(x, z, r); o.position.set(bx, H0 - 0.04, bz); o.rotation.x = -TILT; }, { shadow: false, dens: false });
+    const pool = k.inst(new THREE.PlaneGeometry(0.75, 0.75).rotateX(-Math.PI / 2), add({ opacity: 0.55 }), LP, (o, [x, z, r]) => { const [bx, bz] = tip(x, z, r); o.position.set(bx, 0.004, bz); }, { shadow: false, dens: false });
+    halo.renderOrder = 3; pool.renderOrder = 2;
+    k.anim((t) => { halo.material.opacity = 0.78 + Math.sin(t * 2.1) * 0.05; });                                   // titileo muy suave
+    // luz real (pocas, porque cada luz cuesta en el teléfono): media 2, alta 5
+    const nReal = k.Q.fx >= 1 ? 5 : k.Q.fx >= 0.7 ? 2 : 0;
+    for (let i = 0; i < nReal && i < LP.length; i++) {
+      const [x, z, r] = LP[Math.floor((i + 0.5) * LP.length / nReal)], [bx, bz] = tip(x, z, r);
+      const pl = new THREE.PointLight("#ffcf8a", 0.9, 2.4, 2); pl.position.set(bx, H0 - 0.08, bz); k.add(pl);
+    }
+  }
+
   // ---------------- Esfera de Soto (varillas metálicas) en su redoma
   {
     const [ex, ez] = SP.esfera;
@@ -493,5 +528,6 @@ export default function caracas(k) {
     label("Universidad Central de Venezuela (UCV)", SP.ucv[0], SP.ucv[1] + 0.85, 0.16);
   }
 
-  return { sky: "linear-gradient(#78aee0, #c9e2f2 58%, #eef2f0)", hfn, env, fitPts, look: { rail: "#9a6a3e", rungs: ["#c89a62", "#b08452"], sat: 1.3, lift: 1.06, tileDark: 0.5 } };   // casillas más vivas y con borde más marcado
+  return { sky: "linear-gradient(#78aee0, #c9e2f2 58%, #eef2f0)", hfn, env, fitPts, look: { rail: "#9a6a3e", rungs: ["#c89a62", "#b08452"], tileRough: 0.85, faceRough: 0.8, tileDark: 0.42, glint: 0.1,
+    cols: { T: "#9d3cff", P: "#00d9ff", B: "#ff8a00", R: "#19e8d0", X: "#ff2fa0", plus: "#ffcc12", minus: "#ff5a1f", pt: "#9cf01e", v: "#f4f1e6", start: "#ffffff", finish: "#ffd23d" } } };   // matte, saturadas, con base oscura definida   // casillas de alto contraste
 }

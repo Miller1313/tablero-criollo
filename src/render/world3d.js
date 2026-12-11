@@ -125,9 +125,10 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
 
   // ---------------------------------------------------------------- casillas de caramelo (datos reales del juego)
   const DEPTH = 0.3, FACE = DEPTH + 0.1;
-  inst(roundTile(0.9, 0.16, DEPTH, 0.05), std("#ffffff", { roughness: LOOK.tileRough }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x, -0.02, z); cc.set(satC(COL[typeOf(n)])).multiplyScalar(LOOK.tileDark); return "#" + cc.getHexString(); });
-  inst(roundTile(0.8, 0.14, 0.04, 0.03), std("#ffffff", { roughness: LOOK.faceRough }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x, FACE - 0.06, z); return satC(COL[typeOf(n)]); });
-  const gl = inst(new THREE.CircleGeometry(0.14, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.32, depthWrite: false }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x - 0.24, FACE + 0.05, z - 0.24); o.scale.set(1.3, 1, 0.55); o.rotation.y = 0.6; }, false);
+  const PAL = { ...COL, ...(LOOK.cols || {}) };                     // un escenario puede pedir su propia paleta de casillas
+  inst(roundTile(0.9, 0.16, DEPTH, 0.05), std("#ffffff", { roughness: LOOK.tileRough }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x, -0.02, z); cc.set(satC(PAL[typeOf(n)])).multiplyScalar(LOOK.tileDark); return "#" + cc.getHexString(); });
+  inst(roundTile(0.8, 0.14, 0.04, 0.03), std("#ffffff", { roughness: LOOK.faceRough }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x, FACE - 0.06, z); return satC(PAL[typeOf(n)]); });
+  const gl = inst(new THREE.CircleGeometry(0.14, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: LOOK.glint ?? 0.32, depthWrite: false }), cells, (o, n) => { const [x, z] = cellXZ(n); o.position.set(x - 0.24, FACE + 0.05, z - 0.24); o.scale.set(1.3, 1, 0.55); o.rotation.y = 0.6; }, false);
   gl.receiveShadow = false;
   // números e íconos (un solo atlas, una sola malla)
   {
