@@ -42,13 +42,13 @@ export function fotoBase(k, o) {
     k.inst(new THREE.CylinderGeometry(0.035, 0.04, 0.16, 5).translate(0, -0.02, 0), new THREE.MeshLambertMaterial({ color: "#5e3f22" }), posts, (ob, [x, z]) => { ob.position.set(x, -0.03, z); }, { shadow: true, dens: false });
   }
   // ---------------- vegetación con tus modelos (palmeras / árboles); si no cargan, árboles hechos por código
-  const veg = (name, list, hk, counts) => {
+  const veg = (name, list, hk, counts, shadow = true) => {
     const pts = fit(list, hk, tier(counts));
     if (!pts.length) return;
     slot(KC, name, pts.map(([x, y, z, s]) => ({ x, y, z, h: hk * s, ry: hash(z, x) * 6 })), () => track(() => {
       if (name === "palmera") k.palms(pts);
-      else k.inst(new THREE.IcosahedronGeometry(0.42, 1).translate(0, 0.62, 0), new THREE.MeshLambertMaterial({ color: "#ffffff" }), pts, (ob, [x, y, z, s], i) => { ob.position.set(x, y, z); ob.scale.setScalar(s); return ["#3d6a2c", "#4a7a34", "#35602a"][i % 3]; }, { shadow: true, dens: false });
-    }));
+      else k.inst(new THREE.IcosahedronGeometry(0.42, 1).translate(0, 0.62, 0), new THREE.MeshLambertMaterial({ color: "#ffffff" }), pts, (ob, [x, y, z, s], i) => { ob.position.set(x, y, z); ob.scale.setScalar(s); return ["#3d6a2c", "#4a7a34", "#35602a"][i % 3]; }, { shadow, dens: false });
+    }), { shadow });
   };
   // ---------------- agua cayendo sobre las cascadas pintadas: una cinta de agua que corre hacia abajo, con espuma al pie
   if (o.falls && o.falls.length) {
@@ -70,7 +70,7 @@ export function fotoBase(k, o) {
   }
   // ---------------- botes sobre el agua (ranura "bote" de tu carpeta de modelos; si no hay modelo, no se pone nada)
   if (o.boats && o.boats.length) slot(KC, "bote", o.boats.filter(([x, z]) => k.distPath(x, z) > 0.8).map(([x, z, ry]) => ({ x, y: -0.03, z, w: 0.75, h: 0.3, ry })), () => [], { fit: "w" });
-  for (const v of o.veg || []) veg(v.slot, v.pts, v.slot === "palmera" ? 2.4 : 1.0, v.n);
+  for (const v of o.veg || []) veg(v.slot, v.pts, v.slot === "palmera" ? 2.4 : 1.0, v.n, v.shadow !== false);
 
   const look = { rail: "#9a6a3e", rungs: ["#c89a62", "#b08452"], tileRough: 0.85, faceRough: 0.8, tileDark: 0.42, glint: 0.1,
     cols: { T: "#9d3cff", P: "#00d9ff", B: "#ff8a00", R: "#19e8d0", X: "#ff2fa0", plus: "#ffcc12", minus: "#ff5a1f", pt: "#9cf01e", v: "#f4f1e6", start: "#ffffff", finish: "#ffd23d" } };

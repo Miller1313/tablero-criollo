@@ -60,7 +60,7 @@ export default function caracasfoto(k) {
       const s = Math.min(s0, clearBack(x, z) * 0.6 - 0.05);
       if (s >= 0.25) B2.push([x, -0.03, z, s]);
     }
-    const trees = T.slice(0, ALTO ? 84 : HI ? 60 : 34).concat(B2.slice(0, ALTO ? 260 : HI ? 150 : 60));
+    const trees = T.slice(0, ALTO ? 60 : HI ? 40 : 22).concat(B2.slice(0, ALTO ? 100 : HI ? 56 : 18));
     slot(KC, "arbol", trees.map(([x, y, z, s]) => ({ x, y, z, h: 1.0 * s, ry: hash(x, z) * 6 })), () => track(() => {
       const crown = new THREE.IcosahedronGeometry(0.42, 1).translate(0, 0.62, 0);
       k.inst(new THREE.CylinderGeometry(0.04, 0.06, 0.4, 5).translate(0, 0.2, 0), new THREE.MeshLambertMaterial({ color: "#5a4030" }), trees, (o, [x, y, z, s]) => { o.position.set(x, y, z); o.scale.setScalar(s); }, { shadow: true, dens: false });

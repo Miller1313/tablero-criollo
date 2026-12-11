@@ -49,9 +49,9 @@ export default function choroni(k) {
   }
   // ---------------- palmeras (tus modelos, ranura "palmera") y árboles (ranura "arbol"), sin tapar casillas
   {
-    const palms = fit(PALMS, 2.4, ALTO ? 90 : HI ? 60 : 32).concat(fit(BOSQUE_P, 2.4, ALTO ? 160 : HI ? 92 : 36));
+    const palms = fit(PALMS, 2.4, ALTO ? 56 : HI ? 38 : 20).concat(fit(BOSQUE_P, 2.4, ALTO ? 60 : HI ? 34 : 12));
     slot(KC, "palmera", palms.map(([x, y, z, s]) => ({ x, y, z, h: 2.4 * s, ry: hash(z, x) * 6 })), () => track(() => k.palms(palms)));
-    const trees = fit(TREES, 1.0, ALTO ? 19 : HI ? 14 : 8).concat(fit(BOSQUE_A, 1.0, ALTO ? 100 : HI ? 58 : 24));
+    const trees = fit(TREES, 1.0, ALTO ? 16 : HI ? 12 : 6).concat(fit(BOSQUE_A, 1.0, ALTO ? 40 : HI ? 22 : 8));
     slot(KC, "arbol", trees.map(([x, y, z, s]) => ({ x, y, z, h: 1.0 * s, ry: hash(x, z) * 6 })), () => track(() => {
       k.inst(new THREE.IcosahedronGeometry(0.42, 1).translate(0, 0.62, 0), new THREE.MeshLambertMaterial({ color: "#ffffff" }), trees, (o, [x, y, z, s], i) => { o.position.set(x, y, z); o.scale.setScalar(s); return ["#3d6a2c", "#4a7a34", "#35602a"][i % 3]; }, { shadow: true, dens: false });
     }));

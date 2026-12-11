@@ -31,7 +31,7 @@ const DPR = () => window.devicePixelRatio || 1;
 export const TIERS = {
   1: { name: "bajo", pr: () => Math.min(DPR(), 1), shadows: false, shadowSize: 0, density: 0.4, birds: 0.45, fx: 0.35, wind: false, waves: false, waterSegs: 1, terrain: 96, fps: 30 },
   2: { name: "medio", pr: () => Math.min(DPR(), 1.3), shadows: true, shadowSize: 1024, density: 0.72, birds: 0.75, fx: 0.7, wind: true, waves: true, waterSegs: 40, terrain: 150, fps: 30 },
-  3: { name: "alto", pr: () => Math.min(DPR(), 1.75), shadows: true, shadowSize: 2048, density: 1, birds: 1, fx: 1, wind: true, waves: true, waterSegs: 72, terrain: 170, fps: 60 },
+  3: { name: "alto", pr: () => Math.min(DPR(), 1.5), shadows: true, shadowSize: 2048, density: 1, birds: 1, fx: 1, wind: true, waves: true, waterSegs: 72, terrain: 170, fps: 60 },
 };
 const LEVEL = { bajo: 1, medio: 2, alto: 3 };
 // punto de partida (luego manda la medición real de FPS)
@@ -109,7 +109,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
     notReserved2: ([x, z]) => !nearRes(x, z),
     add: (o) => { scene.add(o); return o; },
     shadowsDirty: () => { renderer.shadowMap.needsUpdate = true; dirty = true; },
-    biomeId,
+    biomeId, decor,
     anim: (f) => anims.push(f),
     birds: (flocks) => { const before = scene.children.length; addBirds(scene, uTime, anims, flocks, { ...QB, birds: 1 }, disposables); scene.children.slice(before).forEach((m) => { if (m.isInstancedMesh) { m.userData.full = m.count; birdMeshes.push(m); } }); },
   });
@@ -590,7 +590,13 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
     winFrames++;
     if (now - winStart >= 2000) {
       measuredFps = (winFrames * 1000) / (now - winStart); winStart = now; winFrames = 0;
-      if (!manual) {
+      if (manual) {
+        // calidad elegida a mano: no se quitan efectos, pero si los FPS caen se baja la resolución (y se recupera si sobra)
+        const target = TIERS[level].fps, cur = renderer.getPixelRatio();
+        if (measuredFps < target * 0.75 && cur > 0.75) { bad++; if (bad >= 2) { bad = 0; renderer.setPixelRatio(Math.max(0.75, cur - 0.25)); renderer.setSize(W, H, false); dirty = true; } }
+        else if (measuredFps >= target * 0.97 && cur < TIERS[level].pr()) { good++; if (good >= 8) { good = 0; renderer.setPixelRatio(Math.min(TIERS[level].pr(), cur + 0.25)); renderer.setSize(W, H, false); dirty = true; } }
+        else { bad = 0; good = 0; }
+      } else {
         const target = TIERS[level].fps;
         if (measuredFps < target * 0.78) { bad++; good = 0; if (bad >= 2 && level > 1) { bad = 0; applyLevel(level - 1); } }
         else if (measuredFps >= target * 0.95 && level < built) { good++; bad = 0; if (good >= 5) { good = 0; applyLevel(level + 1); } }

@@ -61,12 +61,22 @@ async function loadOne(k, f, lim, perCopy) {
   } catch (e) { console.warn(`[modelos] no se pudo cargar ${f}`, e); return null; }
 }
 
+const liteCache = new WeakMap();
+function lite(THREE, m) {
+  if (Array.isArray(m)) return m.map((x) => lite(THREE, x));
+  if (!m || m.isMeshLambertMaterial || m.isMeshBasicMaterial) return m;
+  if (liteCache.has(m)) return liteCache.get(m);
+  const L = new THREE.MeshLambertMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || (m.map && m.transparent ? 0.5 : 0), side: m.side, vertexColors: !!m.vertexColors });
+  if (L.alphaTest) L.transparent = false;
+  liteCache.set(m, L); return L;
+}
+
 // list: [{ x, y, z, w, h, ry }] (w = ancho que debe ocupar, h = alto)
 // fallback(): construye el modelo hecho por código y devuelve los objetos creados (se quitan si llega el .glb)
 // En modelos.json cada ranura puede ser un archivo ("barco.glb") o una lista de archivos: con lista,
 // a cada copia le toca el modelo de proporción alto/ancho más parecida, alternando para variar.
 // "<ranura>_bajo" (opcional) se usa en calidad baja; si no existe, se usa la lista normal.
-export function slot(k, name, list, fallback, { fit = "h" } = {}) {
+export function slot(k, name, list, fallback, { fit = "h", shadow = true } = {}) {
   const fb = (fallback && fallback()) || [];
   if (!list.length) return;
   manifest(k.biomeId).then(async (man) => {
@@ -100,13 +110,17 @@ export function slot(k, name, list, fallback, { fit = "h" } = {}) {
       const n = Math.max(1, keep.length);
       for (const p of md.parts) {
         const geo = p.geometry.clone(); geo.applyMatrix4(p.matrixWorld); geo.applyMatrix4(md.norm);
-        const im = new THREE.InstancedMesh(geo, p.material, n);
+        // con muchas copias (árboles, palmas…) el material PBR del modelo se cambia por uno simple (Lambert):
+        // se ve casi igual y cuesta mucho menos por pixel en el teléfono
+        const mat = perCopy ? lite(THREE, p.material) : p.material;
+        const im = new THREE.InstancedMesh(geo, mat, n);
         (keep.length ? keep : md.items.slice(0, 1)).forEach((it, i) => {
           const s = fit === "w" ? (it.w || 1) / Math.max(md.size.x, md.size.z, 0.001) : (it.h || 1) / Math.max(md.size.y, 0.001);
           S.makeScale(s, s, s); R.makeRotationY(it.ry || 0); T.makeTranslation(it.x, it.y || 0, it.z);
           M.copy(T).multiply(R).multiply(S); im.setMatrixAt(i, M);
         });
-        im.castShadow = k.Q.shadows; im.receiveShadow = k.Q.shadows;
+        if (perCopy && k.decor && dens > 0) { im.userData.full = n / dens; k.decor.push(im); im.count = Math.min(n, Math.max(1, Math.round(im.userData.full * (k.Q.density || 1)))); }  // el ajuste automático de calidad también puede quitar copias
+        im.castShadow = k.Q.shadows && shadow; im.receiveShadow = k.Q.shadows && shadow && !perCopy;
         k.add(im);
       }
     }

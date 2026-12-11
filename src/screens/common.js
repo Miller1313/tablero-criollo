@@ -23,3 +23,14 @@ export function topBar(title, onBack, extra = "") {
   el.querySelector("button").onclick = onBack;
   return el;
 }
+
+// Fondo del inicio y del login (rediseño): las ilustraciones de los mapas pasando una tras otra,
+// con un acercamiento lento y el nombre del lugar abajo. Solo CSS (opacidad/transform): barato en teléfonos.
+const SLIDES = [["canaima", "Salto Ángel"], ["playa", "Playa de Choroní"], ["maracaibo", "Maracaibo"], ["pico", "Pico Bolívar"], ["roques", "Los Roques"], ["delta", "Delta Amacuro"], ["tovar", "Colonia Tovar"], ["caracas", "Caracas"]];
+export function mapsBg() {
+  ambient.start();
+  const n = SLIDES.length;
+  return `<div class="mbg" style="--n:${n}">${SLIDES.map(([k], i) => `<div class="mbg-i" style="background-image:url(bg/mapas/${k}.jpg);--d:${i * 6}s"></div>`).join("")}
+    <div class="mbg-tint"></div>
+    <div class="mbg-cap">${SLIDES.map(([, t], i) => `<span style="--d:${i * 6}s"><i class="e">📍</i> ${t}</span>`).join("")}</div></div>`;
+}

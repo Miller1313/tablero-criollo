@@ -1,28 +1,31 @@
 import { h, show, esc } from "../ui.js";
 import { backend, isLocalMode } from "../net/backend.js";
-import { menuBg } from "./common.js";
+import { mapsBg } from "./common.js";
 import { ambient } from "../fx/ambient.js";
 import { logoFull } from "../render/logo.js";
 
 export function loginScreen() {
   ambient.start(); // mismo ambiente sonoro que antes (lo encendía jungleBg)
   // Login (Fase 3): mismo diseño que el menú. La lógica, los IDs y las validaciones no cambian.
-  const el = h(`<div class="login5">${menuBg()}
-    <div class="l5-wrap">
-      <section class="l5-brand">
-        <img class="h5-logo" src="logo.png" alt="Cocotazo">
-        <p class="h5-tag">El juego de mesa para jugar<br>con tus panas desde cualquier ciudad</p>
+  // Login (rediseño): fondo con los mapas pasando, marca a la izquierda y tarjeta a la derecha.
+  // La lógica, los IDs y las validaciones no cambian.
+  const el = h(`<div class="lg6">${mapsBg()}
+    <div class="lg6-wrap">
+      <section class="lg6-brand">
+        <img class="lg6-logo" src="logo.png" alt="Cocotazo">
+        <p class="lg6-tag">El juego de mesa criollo para jugar con tus panas desde cualquier ciudad</p>
+        <ul class="lg6-feat"><li><span class="e">🎲</span> Partidas en línea con amigos</li><li><span class="e">🗺️</span> Mapas de toda Venezuela</li><li><span class="e">🤖</span> Juega también contra bots</li></ul>
         ${isLocalMode() ? `<div class="l5-warn">Modo de prueba local: falta pegar la configuración de Firebase</div>` : ""}
       </section>
-      <section class="l5-card login-card">
-        <div class="l5-head"><b>Bienvenido</b><small>Entra para guardar tu progreso</small></div>
-        <div class="tabs"><button class="on" data-t="in">Entrar</button><button data-t="up">Crear cuenta</button><button data-t="guest">Invitado</button></div>
-        <label class="l5-field"><span class="e">👤</span><input id="name" placeholder="Nombre de usuario" maxlength="16" autocomplete="username"></label>
-        <label class="l5-field" id="passRow"><span class="e">🔒</span><input id="pass" type="password" placeholder="Contraseña (mínimo 6)" maxlength="40" autocomplete="current-password"></label>
+      <section class="lg6-card login-card">
+        <div class="lg6-head"><b>¡Bienvenido!</b><small>Entra para guardar tu progreso</small></div>
+        <div class="tabs lg6-tabs"><button class="on" data-t="in">Entrar</button><button data-t="up">Crear cuenta</button><button data-t="guest">Invitado</button></div>
+        <label class="lg6-field"><span class="e">👤</span><input id="name" placeholder="Nombre de usuario" maxlength="16" autocomplete="username"></label>
+        <label class="lg6-field" id="passRow"><span class="e">🔒</span><input id="pass" type="password" placeholder="Contraseña (mínimo 6)" maxlength="40" autocomplete="current-password"></label>
         <div class="err" id="err"></div>
-        <button class="btn" id="go">ENTRAR</button>
-        <div class="l5-or"><span>o continúa con</span></div>
-        <div class="social"><button data-p="google"><span class="e">🟢</span> Gmail</button><button data-p="facebook"><span class="e">🔵</span> Facebook</button></div>
+        <button class="lg6-go" id="go">ENTRAR</button>
+        <div class="lg6-or"><span>o continúa con</span></div>
+        <div class="social lg6-social"><button data-p="google"><span class="e">🟢</span> Gmail</button><button data-p="facebook"><span class="e">🔵</span> Facebook</button></div>
       </section>
     </div></div>`);
   let mode = "in";
