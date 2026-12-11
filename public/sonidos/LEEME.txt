@@ -1,0 +1,38 @@
+TUS PROPIOS SONIDOS - Cocotazo
+==============================
+
+1) Copia tu archivo de sonido (.mp3, .ogg o .wav, ideal que dure menos de 3 segundos y pese menos de 300 KB)
+   en esta carpeta: public/sonidos/
+
+2) Abre public/sonidos/sonidos.json y anótalo con el nombre del sonido que quieres cambiar. Ejemplo:
+
+   {
+     "risa": "mi-risa.mp3",
+     "enojo": "grrr.mp3",
+     "aplausos": { "archivo": "aplausos.ogg", "volumen": 0.6 }
+   }
+
+   - Las comillas y las comas son obligatorias (la última línea va sin coma).
+   - "volumen" es opcional: 1 = normal, 0.5 = mitad, 1.5 = más fuerte.
+   - Si quitas un nombre de la lista, vuelve a sonar el sonido original del juego.
+
+NOMBRES QUE PUEDES USAR
+-----------------------
+Reacciones (emojis):
+  risa (😂)   carcajada (🤣, si no lo pones usa "risa")   enojo (😡)   sorpresa (😱)   genial (😎)
+  coco (🥥)   fuego (🔥)   aplausos (👏)   llanto (😭)   popo (💩)   gracias (🙏)   dormir (😴)
+
+Juego:
+  dado, dado-cae, rodar, paso, ficha-salta, ficha-cae, turno, moneda, perder, puntos, escalera, tunel,
+  remolino, tarjeta, pregunta, correcto, incorrecto, reloj, premio, victoria, misterio, eliminar, golpe
+
+Botones y tienda:
+  click, pop, seleccionar, tienda, comprar, bolsa, entra-jugador
+
+Efectos:
+  trueno, lluvia, viento, explosion, rayo, resbalon, estrella, escudo, hongo, cambur, cambio, mecha,
+  lanzar-coco, pito, fuegos, cocos
+
+Notas:
+  - En el APK: el sonido nuevo aparece en la próxima versión que compile GitHub.
+  - Si el archivo no existe o está dañado, el juego usa el sonido original (no se rompe nada).

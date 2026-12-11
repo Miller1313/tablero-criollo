@@ -1015,3 +1015,93 @@ select.lb2-sel { font-size: 13px; padding: 6px 10px; border-radius: 12px; width:
   .page.lobby { flex-direction: column; }
   .lb2-side { max-width: none; flex: 0 1 auto; max-height: 62%; }
 }
+
+/* ======================================================================
+   SALA (rediseño): fondo con la ilustración del mapa elegido, colores
+   noche-turquesa con acentos coral, carrusel de mapas y asientos.
+   ====================================================================== */
+.sala { --s-bg: rgba(10, 16, 34, .72); --s-line: rgba(120, 230, 220, .28); --s-tq: #34e3c8; --s-tq2: #9ff6e6; --s-co: #ff6b57; --s-co2: #ffb36b; --s-tx: #eef6ff;
+  position: fixed; inset: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: calc(var(--u) * 1.8);
+  padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 2.4); padding-left: max(calc(var(--u) * 3), env(safe-area-inset-left)); padding-right: max(calc(var(--u) * 3), env(safe-area-inset-right));
+  color: var(--s-tx); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+.sala-bg { position: absolute; inset: 0; z-index: -1; background: #0b1426; overflow: hidden; }
+.sala-img { position: absolute; inset: -4%; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.2s ease; animation: salaPan 26s ease-in-out infinite alternate; will-change: transform, opacity; }
+.sala-img.on { opacity: 1; }
+@keyframes salaPan { from { transform: scale(1.04) translate3d(-1.5%, 0, 0); } to { transform: scale(1.12) translate3d(1.5%, -1%, 0); } }
+.sala-tint { position: absolute; inset: 0; background:
+  linear-gradient(180deg, rgba(8, 12, 30, .78) 0%, rgba(8, 12, 30, .25) 34%, rgba(8, 12, 30, .35) 58%, rgba(6, 10, 26, .9) 100%),
+  radial-gradient(120% 90% at 50% 40%, transparent 40%, rgba(4, 6, 18, .6) 100%); }
+/* barra de arriba */
+.sala-top { display: flex; align-items: center; gap: calc(var(--u) * 1.6); }
+.sala-back, .sala-ic { flex: 0 0 auto; width: calc(var(--u) * 9); height: calc(var(--u) * 9); min-width: 40px; min-height: 40px; border-radius: 50%; border: 1.5px solid var(--s-line); background: var(--s-bg); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; font-size: calc(var(--u) * 3.6); display: grid; place-items: center; }
+.sala-ic.on { background: linear-gradient(160deg, var(--s-tq), #139c8c); border-color: transparent; }
+.sala-tt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.05; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.sala-tt small { font-size: calc(var(--u) * 2.2); letter-spacing: .3em; color: var(--s-tq2); font-weight: 800; }
+.sala-tt b { font-family: "Archivo Black", sans-serif; font-size: clamp(16px, calc(var(--u) * 5), 34px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sala-code { flex: 0 0 auto; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: calc(var(--u) * .8) calc(var(--u) * 2.4); border-radius: 16px; border: 0;
+  background: linear-gradient(135deg, var(--s-co), #e2405e); color: #fff; box-shadow: 0 6px 18px rgba(255, 90, 90, .35), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.sala-code small { grid-column: 1; font-size: calc(var(--u) * 1.9); letter-spacing: .25em; opacity: .9; font-weight: 800; text-align: left; }
+.sala-code b { grid-column: 1; font-family: "Archivo Black", sans-serif; font-size: clamp(18px, calc(var(--u) * 5.2), 36px); letter-spacing: .14em; line-height: 1; }
+.sala-code .e { grid-column: 2; grid-row: 1 / 3; font-size: calc(var(--u) * 4); }
+/* carrusel de mapas */
+.sala-maps { min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
+.sala-sec { display: flex; align-items: center; gap: 12px; }
+.sala-sec > span { font-size: calc(var(--u) * 2.3); letter-spacing: .3em; font-weight: 800; color: var(--s-tq2); }
+.sala-mode { display: flex; padding: 3px; border-radius: 999px; background: var(--s-bg); border: 1px solid var(--s-line); }
+.sala-mode button { border: 0; background: transparent; color: #cfe3ee; font-weight: 700; font-size: calc(var(--u) * 2.4); padding: calc(var(--u) * .7) calc(var(--u) * 2.2); border-radius: 999px; white-space: nowrap; }
+.sala-mode button.on { background: linear-gradient(160deg, var(--s-tq), #16a593); color: #062a26; }
+.sala-mode button[disabled] { opacity: .4; }
+.sala-strip { display: flex; gap: calc(var(--u) * 1.6); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; padding: 4px 2px calc(var(--u) * 1.2); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.sala-strip::-webkit-scrollbar { display: none; }
+.mcard { position: relative; flex: 0 0 auto; width: calc(var(--u) * 27); min-width: 112px; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; border: 2px solid rgba(255, 255, 255, .14); background: #1a2440; padding: 0; scroll-snap-align: center;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .35); transition: transform .18s, border-color .18s, box-shadow .18s; }
+.mcard i { position: absolute; inset: 0; background-size: cover; background-position: center; transition: transform .4s; }
+.mcard em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: calc(var(--u) * 7); background: rgba(10, 16, 34, .45); }
+.mcard span { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 6px; font-size: calc(var(--u) * 2.3); font-weight: 800; color: #fff; text-align: left; line-height: 1.1; background: linear-gradient(transparent, rgba(4, 8, 20, .92)); }
+.mcard.on { border-color: var(--s-tq); transform: translateY(-3px) scale(1.04); box-shadow: 0 0 0 3px rgba(52, 227, 200, .35), 0 10px 22px rgba(0, 0, 0, .5); }
+.mcard.on i { transform: scale(1.08); }
+.mcard.on::after { content: "✔"; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--s-tq); color: #062a26; font-size: 13px; font-weight: 900; display: grid; place-items: center; }
+.mcard.lock:not(.on) { filter: saturate(.55) brightness(.75); }
+/* parte de abajo: asientos + panel para empezar */
+.sala-bottom { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, calc(var(--u) * 44)); gap: calc(var(--u) * 1.8); }
+.sala-seats { min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(var(--u) * 1.2); padding: calc(var(--u) * 1.2); border-radius: 20px; background: var(--s-bg); border: 1px solid var(--s-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); overflow: auto; }
+.seat { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; border-radius: 14px; background: linear-gradient(170deg, rgba(52, 227, 200, .16), rgba(52, 227, 200, .04)); border: 1.5px solid rgba(52, 227, 200, .35); animation: popIn .35s; text-align: center; overflow: hidden; }
+.seat .av { flex: 0 1 auto; min-height: 0; display: grid; place-items: center; max-height: 64%; }
+.seat .av > * { max-height: 100%; }
+.seat b { font-size: calc(var(--u) * 2.3); font-weight: 800; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat small { font-size: calc(var(--u) * 1.9); color: var(--s-tq2); opacity: .85; }
+.seat.me { background: linear-gradient(170deg, rgba(255, 107, 87, .3), rgba(255, 107, 87, .06)); border-color: rgba(255, 140, 110, .7); }
+.seat.me small { color: var(--s-co2); }
+.seat.bot { background: linear-gradient(170deg, rgba(150, 140, 255, .2), rgba(150, 140, 255, .04)); border-color: rgba(170, 160, 255, .45); }
+.seat.off { opacity: .45; }
+.seat .crown { position: absolute; top: 3px; left: 6px; font-size: 14px; }
+.seat .vc { position: absolute; top: 3px; right: 26px; font-size: 12px; }
+.seat .kick { position: absolute; top: 3px; right: 4px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(255, 90, 90, .85); color: #fff; font-size: 11px; font-weight: 900; line-height: 1; }
+.seat.empty { background: rgba(255, 255, 255, .03); border: 1.5px dashed rgba(255, 255, 255, .18); color: #9fb4c8; }
+.seat.empty .dots { font-size: calc(var(--u) * 4); letter-spacing: 2px; opacity: .5; }
+.seat.add { cursor: pointer; color: #fff; }
+.seat.add .e { font-size: calc(var(--u) * 4.4); filter: saturate(.2) brightness(1.6); }
+.seat.add:active { transform: scale(.96); background: rgba(52, 227, 200, .12); }
+.sala-go { min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); padding: calc(var(--u) * 1.4); border-radius: 20px; background: var(--s-bg); border: 1px solid var(--s-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.sala-sum { display: flex; flex-direction: column; align-items: center; line-height: 1; padding-top: 4px; }
+.sala-sum b { font-family: "Archivo Black", sans-serif; font-size: clamp(26px, calc(var(--u) * 9), 60px); background: linear-gradient(180deg, #fff, var(--s-tq2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sala-sum small { font-size: calc(var(--u) * 1.9); letter-spacing: .3em; font-weight: 800; color: var(--s-tq2); margin-top: 2px; }
+.sala-sum span { margin-top: 6px; font-size: calc(var(--u) * 2.3); font-weight: 700; color: var(--s-co2); }
+.sala-status { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; text-align: center; font-size: calc(var(--u) * 2.5); line-height: 1.3; color: #d9ecf5; }
+.sala-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sbtn { border: 1px solid var(--s-line); background: rgba(52, 227, 200, .1); color: #fff; font-weight: 800; font-size: calc(var(--u) * 2.4); padding: calc(var(--u) * 1.2) 6px; border-radius: 12px; white-space: nowrap; }
+.sbtn:active { transform: scale(.97); }
+.sala-start { border: 0; border-radius: 16px; padding: calc(var(--u) * 2) 10px; font-family: "Archivo Black", sans-serif; font-size: clamp(16px, calc(var(--u) * 4.2), 28px); letter-spacing: .04em; color: #fff;
+  background: linear-gradient(135deg, var(--s-co2), var(--s-co) 45%, #e0306a); box-shadow: 0 8px 20px rgba(255, 90, 90, .45), inset 0 1px 0 rgba(255, 255, 255, .5); animation: salaPulse 1.8s ease-in-out infinite; }
+.sala-start:active { transform: translateY(2px); }
+.sala-start[disabled] { filter: grayscale(.7) brightness(.7); animation: none; }
+@keyframes salaPulse { 0%, 100% { box-shadow: 0 8px 20px rgba(255, 90, 90, .45), inset 0 1px 0 rgba(255, 255, 255, .5); } 50% { box-shadow: 0 8px 30px rgba(255, 110, 90, .85), 0 0 0 6px rgba(255, 107, 87, .18), inset 0 1px 0 rgba(255, 255, 255, .5); } }
+/* teléfono vertical */
+@media (orientation: portrait) {
+  .sala { grid-template-rows: auto auto minmax(0, 1fr); }
+  .sala-bottom { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .sala-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mcard { width: 38vw; }
+  .sala-code small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sala-img, .sala-start { animation: none; } }

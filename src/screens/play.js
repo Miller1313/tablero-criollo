@@ -12,6 +12,7 @@ import { inviteFriends } from "./friends.js";
 import { PAWNS, FIGS } from "../render/pawns.js";
 import { sfx } from "../fx/sound.js";
 import { voice } from "../net/voice.js";
+import { ambient } from "../fx/ambient.js";
 
 const BOT_NAMES = ["Pedrito", "La Chama", "El Catire", "Doña Rosa", "Juancho", "Mariela", "El Gocho", "Yoli"];
 export function makeBot(existing) {
@@ -80,34 +81,50 @@ export function playScreen() {
 export function lobbyScreen(code) {
   app.room = code;
   backend.setPresence(code, app.user.uid);
-  const el = h(`<div>${jungleBg()}<div class="page lobby">
-    <div class="glass lb2-side">
-      <div class="lb2-scroll">
-        <div class="lb2-code">
-          <div class="lb2-codebox"><div class="fr-lbl">Código de la sala</div><div class="lb2-codetxt">${code}</div></div>
-          <div class="lb2-ico"><button class="btn gold sm" id="share" aria-label="Compartir"><span class="e">📤</span> Compartir</button><button class="btn ghost sm" id="mic" aria-label="Voz"><span class="e">🎙️</span> Voz</button></div>
-        </div>
-        <div id="hostCtl" class="lb2-host" style="display:none">
-          <div class="lb2-grid">
-            <div class="fr-lbl">Modo</div><div class="seg lb2-seg" id="mode"><button data-m="normal" class="on">Normal</button><button data-m="torneo"><span class="e">🏆</span> Torneo (5)</button></div>
-            <div class="fr-lbl">Mapa</div><select id="mapSel" class="lb2-sel">${MAP_OPTS().map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select>
-          </div>
-          <div class="lb-btns"><button class="btn ghost sm" id="invF"><span class="e">📨</span> Invitar amigos</button><button class="btn ghost sm" id="addBot"><span class="e">🤖</span> Agregar bot</button></div>
-        </div>
-        <div class="lb2-info"><span id="mapInfo">🗺️ Mapa: 🎲 Aleatorio</span><span id="status">Esperando jugadores…</span></div>
-      </div>
-      <button class="btn lb2-start" id="start" style="display:none">¡EMPEZAR!</button>
-    </div>
-    <div class="glass lb2-players">
-      <div class="h2 lb2-count" id="count">JUGADORES</div>
-      <div class="plist" id="plist"></div>
-    </div>
-  </div></div>`);
-  let started = false, lastCount = 0;
+  ambient.start();
+  const SEATS = 8;
+  // Sala (rediseño): fondo = la ilustración del mapa elegido; arriba el código; carrusel de mapas;
+  // abajo los asientos de los jugadores (los vacíos sirven para agregar bots) y el panel para empezar.
+  const el = h(`<div class="sala">
+    <div class="sala-bg"><div class="sala-img a"></div><div class="sala-img b"></div><div class="sala-tint"></div></div>
+    <header class="sala-top">
+      <button class="sala-back" id="back" aria-label="Salir de la sala"><span class="e">⬅️</span></button>
+      <div class="sala-tt"><small>SALA</small><b id="mapTitle">Elige el mapa</b></div>
+      <button class="sala-code" id="share" aria-label="Compartir código"><small>CÓDIGO</small><b>${code}</b><span class="e">📤</span></button>
+      <button class="sala-ic" id="mic" aria-label="Voz"><span class="e">🎙️</span></button>
+    </header>
+    <section class="sala-maps">
+      <div class="sala-sec"><span>MAPA</span><div class="sala-mode" id="mode"><button data-m="normal" class="on">Partida normal</button><button data-m="torneo"><span class="e">🏆</span> Torneo · 5</button></div></div>
+      <div class="sala-strip" id="strip">${MAP_OPTS().map(([k, n]) => `<button class="mcard" data-k="${k}">
+        <i style="background-image:url(${k === "random" ? "bg/mapas/mini/canaima.jpg" : `bg/mapas/mini/${k}.jpg`})"></i>${k === "random" ? '<em class="e">🎲</em>' : ""}<span>${esc(k === "random" ? "Aleatorio" : n)}</span></button>`).join("")}</div>
+    </section>
+    <section class="sala-bottom">
+      <div class="sala-seats" id="seats"></div>
+      <aside class="sala-go">
+        <div class="sala-sum"><b id="cnt">1/8</b><small>JUGADORES</small><span id="modeTxt">Partida normal</span></div>
+        <div class="sala-status" id="status">Esperando jugadores…</div>
+        <div class="sala-acts"><button class="sbtn" id="invF"><span class="e">📨</span> Invitar</button><button class="sbtn" id="addBot"><span class="e">🤖</span> Bot</button></div>
+        <button class="sala-start" id="start" style="display:none"><span class="e">🎲</span> ¡EMPEZAR!</button>
+      </aside>
+    </section>
+  </div>`);
+  let started = false, lastCount = 0, curRoom = null, isHost = false, shownBg = null, flip = false;
   const leave = async () => {
     if (await confirmBox("¿Salir de la sala?")) { voice.leave(); await backend.leaveRoom(code, app.user.uid).catch(() => {}); app.room = null; homeScreen(); }
   };
-  el.appendChild(topBar("SALA", leave));
+  el.querySelector("#back").onclick = leave;
+  // fondo: la ilustración del mapa elegido (con "Aleatorio" van pasando todos)
+  const imgA = el.querySelector(".sala-img.a"), imgB = el.querySelector(".sala-img.b");
+  const setBg = (k) => {
+    if (k === shownBg) return; shownBg = k;
+    const nxt = flip ? imgA : imgB, cur = flip ? imgB : imgA; flip = !flip;
+    nxt.style.backgroundImage = `url(bg/mapas/${k}.jpg)`; nxt.classList.add("on"); cur.classList.remove("on");
+  };
+  let slide = 0, randomTimer = null;
+  const randomShow = (on) => {
+    if (on && !randomTimer) { const run = () => { const ks = BOARD_KEYS; setBg(ks[slide++ % ks.length]); }; run(); randomTimer = setInterval(run, 4500); }
+    if (!on && randomTimer) { clearInterval(randomTimer); randomTimer = null; }
+  };
   el.querySelector("#share").onclick = async () => {
     const text = `¡Juega conmigo! Abre la app y entra con el código ${code}`;
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(code); toast("Código copiado"); } }
@@ -115,39 +132,68 @@ export function lobbyScreen(code) {
   };
   const mic = el.querySelector("#mic");
   voice.join(code, app.user.uid).catch(() => {});
-  mic.onclick = () => voice.toggle(code, app.user.uid).then(() => { mic.classList.toggle("gold", voice.micOn); toast(voice.micOn ? "Micrófono encendido" : "Micrófono apagado"); }).catch((e) => toast(e.message));
-  if (voice.micOn) mic.classList.add("gold");
+  mic.onclick = () => voice.toggle(code, app.user.uid).then(() => { mic.classList.toggle("on", voice.micOn); toast(voice.micOn ? "Micrófono encendido" : "Micrófono apagado"); }).catch((e) => toast(e.message));
+  if (voice.micOn) mic.classList.add("on");
+  const addBot = () => {
+    const ps = (curRoom && curRoom.players) || {};
+    if (Object.keys(ps).length >= SEATS) return toast("La sala está llena");
+    if (Object.values(ps).filter((p) => p.bot).length >= 6) return toast("Máximo 6 bots");
+    const [id, b] = makeBot(ps);
+    sfx.select && sfx.select();
+    backend.updatePlayer(code, id, b).catch((e) => toast(e.message));
+  };
   const unsub = backend.watchRoom(code, (room) => {
     if (!room) { toast("La sala ya no existe"); homeScreen(); return; }
     const players = Object.entries(room.players || {}).sort((a, b) => a[1].joinedAt - b[1].joinedAt);
     if (!room.players || !room.players[app.user.uid]) { if (!started) { toast("Saliste de la sala"); homeScreen(); } return; }
     if (players.length > lastCount && lastCount) sfx.join();
     lastCount = players.length;
-    el.querySelector("#count").textContent = `JUGADORES · ${players.length}`;
-    const isHost = room.host === app.user.uid;
+    isHost = room.host === app.user.uid;
     curRoom = room;
-    el.querySelector("#plist").innerHTML = players.map(([uid, p]) => `<div class="pitem ${p.online === false ? "off" : ""}">
-      ${uid === room.host ? '<span class="host e">👑</span>' : ""}${pawnIcon(p.pawn, 54, 70)}<div>${esc(p.name)}${uid === app.user.uid ? " (tú)" : ""}</div>${p.voice ? '<span class="e small">🎙️</span>' : ""}${p.bot && isHost ? `<button class="xbtn kick" data-k="${uid}">✕</button>` : ""}</div>`).join("");
-    el.querySelectorAll(".kick").forEach((b) => b.onclick = () => backend.leaveRoom(code, b.dataset.k));
-    const st = el.querySelector("#start");
-    st.style.display = isHost ? "" : "none";
-    el.querySelector("#hostCtl").style.display = isHost ? "flex" : "none";
+    el.classList.toggle("host", isHost);
+    // asientos
+    const seats = [];
+    for (let i = 0; i < Math.max(SEATS, players.length); i++) {
+      const pl = players[i];
+      if (pl) {
+        const [uid, p] = pl;
+        seats.push(`<div class="seat ${p.online === false ? "off" : ""} ${uid === app.user.uid ? "me" : ""} ${p.bot ? "bot" : ""}">
+          ${uid === room.host ? '<span class="crown e">👑</span>' : ""}${p.voice ? '<span class="vc e">🎙️</span>' : ""}
+          <div class="av">${pawnIcon(p.pawn, 46, 60)}</div><b>${esc(p.name)}</b><small>${uid === app.user.uid ? "Tú" : p.bot ? "Bot" : uid === room.host ? "Anfitrión" : p.online === false ? "Desconectado" : "Listo"}</small>
+          ${p.bot && isHost ? `<button class="kick" data-k="${uid}" aria-label="Quitar bot">✕</button>` : ""}</div>`);
+      } else seats.push(isHost ? `<button class="seat empty add" aria-label="Agregar bot"><span class="e">➕</span><small>Agregar bot</small></button>` : `<div class="seat empty"><span class="dots">•••</span><small>Libre</small></div>`);
+    }
+    el.querySelector("#seats").innerHTML = seats.join("");
+    el.querySelectorAll(".kick").forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); backend.leaveRoom(code, b.dataset.k); });
+    el.querySelectorAll(".seat.add").forEach((b) => b.onclick = addBot);
+    el.querySelector("#start").style.display = isHost ? "" : "none";
+    el.querySelector(".sala-acts").style.display = isHost ? "" : "none";
     const mode = room.mode || "normal";
-    el.querySelectorAll("#mode button").forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
-    const pm = pickedMap(room), ms = el.querySelector("#mapSel");
-    if (ms && document.activeElement !== ms) ms.value = pm || "random";
-    el.querySelector("#mapInfo").textContent = "🗺️ Mapa: " + (pm ? mapName(pm) : "🎲 Aleatorio");
-    if (!isHost) el.querySelector("#status").textContent = mode === "torneo" ? "🏆 Modo torneo: 5 partidas. ¡El que gane más es el campeón!" : "Esperando a que el anfitrión empiece…";
-    if (isHost) el.querySelector("#status").textContent = players.length < 2 ? "Agrega bots 🤖 o espera a tus panas" : "¡Todo listo! Empieza cuando quieras";
+    el.querySelectorAll("#mode button").forEach((b) => { b.classList.toggle("on", b.dataset.m === mode); b.disabled = !isHost && b.dataset.m !== mode; });
+    const pm = pickedMap(room), sel = pm || "random";
+    el.querySelectorAll(".mcard").forEach((c) => { c.classList.toggle("on", c.dataset.k === sel); c.classList.toggle("lock", !isHost); });
+    el.querySelector("#mapTitle").textContent = pm ? mapName(pm) : "🎲 Mapa aleatorio";
+    if (pm) { randomShow(false); setBg(pm); } else randomShow(true);
+    el.querySelector("#cnt").textContent = `${players.length}/${SEATS}`;
+    el.querySelector("#modeTxt").textContent = mode === "torneo" ? "🏆 Torneo de 5 partidas" : "Partida normal";
+    const st = el.querySelector("#status");
+    if (!isHost) st.textContent = mode === "torneo" ? "🏆 Torneo: 5 partidas. ¡El que gane más es el campeón!" : "Esperando a que el anfitrión empiece…";
+    else st.textContent = players.length < 2 ? "Toca un asiento libre para agregar un bot, o invita a tus panas" : `¡Todo listo! ${players.length} jugadores`;
     if (room.status === "playing" && room.state && !started) {
       started = true;
       unsub && unsub();
+      randomShow(false);
       gameScreen(code);
     }
   });
-  let curRoom = null;
-  el.querySelectorAll("#mode button").forEach((b) => b.onclick = () => backend.updateRoom(code, { mode: b.dataset.m }));
-  el.querySelector("#mapSel").onchange = (e) => backend.updateRoom(code, { map: e.target.value }).catch((err) => toast(err.message));
+  // centrar la tarjeta elegida la primera vez
+  setTimeout(() => { const on = el.querySelector(".mcard.on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" }); }, 400);
+  el.querySelectorAll("#mode button").forEach((b) => b.onclick = () => { if (isHost) backend.updateRoom(code, { mode: b.dataset.m }); });
+  el.querySelectorAll(".mcard").forEach((c) => c.onclick = () => {
+    if (!isHost) return toast("Solo el anfitrión elige el mapa");
+    sfx.select && sfx.select();
+    backend.updateRoom(code, { map: c.dataset.k }).catch((err) => toast(err.message));
+  });
   el.querySelector("#invF").onclick = async () => {
     const prof = (await backend.getProfile(app.user.uid).catch(() => null)) || {};
     const fr = Object.entries(prof.friends || {});
@@ -175,18 +221,13 @@ export function lobbyScreen(code) {
     c.querySelector("#nx").onclick = () => m.close();
     go.onclick = () => { inviteFriends(code, [...sel]); m.close(); };
   };
-  el.querySelector("#addBot").onclick = () => {
-    const ps = (curRoom && curRoom.players) || {};
-    if (Object.values(ps).filter((p) => p.bot).length >= 6) return toast("Máximo 6 bots");
-    const [id, b] = makeBot(ps);
-    backend.updatePlayer(code, id, b).catch((e) => toast(e.message));
-  };
+  el.querySelector("#addBot").onclick = addBot;
   el.querySelector("#start").onclick = async (e) => {
-    e.target.disabled = true;
+    e.currentTarget.disabled = true;
     const snapshot = await new Promise((res) => { const u = backend.watchRoom(code, (r) => { setTimeout(() => u && u(), 0); res(r); }); });
     await startMatch(code, snapshot, true);
   };
-  show(el, () => unsub && unsub());
+  show(el, () => { unsub && unsub(); randomShow(false); });
 }
 
 // Empieza una partida en la sala (también sirve para la revancha y la siguiente partida del torneo)

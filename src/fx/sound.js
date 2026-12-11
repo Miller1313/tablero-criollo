@@ -24,7 +24,7 @@ const MAXV = 36;
 const busy = () => voices >= MAXV;
 const track = (node) => { voices++; node.onended = () => { voices--; }; };
 
-export function unlockAudio() { ac(); }
+export function unlockAudio() { ac(); manifestP.then(preloadAll); }
 export function audioCtx() { return ac(); }
 
 function tone(freq, t0, dur, { type = "sine", vol = 0.3, slide = 0, attack = 0.005 } = {}) {
@@ -72,15 +72,33 @@ function syl(t0, dur, { f0 = 220, f1 = null, vow = "a", vol = 0.22, breath = 0.2
   env.connect(master); track(src);
   src.start(T); src.stop(T + dur + 0.05);
 }
-// archivos de audio opcionales: si algún día se agregan grabaciones propias en public/sfx/<nombre>.ogg
-// basta con listarlas aquí y se usan en lugar del sonido sintetizado.
+// ---------- TUS PROPIOS SONIDOS ----------
+// Pon tus archivos (.mp3, .ogg o .wav) en public/sonidos/ y anótalos en public/sonidos/sonidos.json:
+//   { "risa": "mi-risa.mp3", "enojo": { "archivo": "grrr.mp3", "volumen": 0.7 } }
+// Si un sonido está anotado, suena tu archivo; si no (o si el archivo falla), suena el sintetizado de siempre.
+// La lista de nombres está en public/sonidos/LEEME.txt.
 const FILES = {};
+const VOLS = {};
 const bufs = {};
+const ALIAS = { "v-risa": "risa", "v-llanto": "llanto", "v-molesto": "enojo", "v-enfado": "enojo", "v-sorpresa": "sorpresa", "v-celebra": "aplausos", "v-dolor": "dolor", dice: "dado" };
+const manifestP = fetch("sonidos/sonidos.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).then((j) => {
+  for (const k in j) { const v = j[k]; if (!v) continue; FILES[k] = typeof v === "string" ? v : v.archivo; if (v && v.volumen != null) VOLS[k] = +v.volumen; }
+  if (ctx) preloadAll();
+}).catch(() => {});
+function load(name) {
+  const c = ctx; if (!c || !FILES[name] || bufs[name]) return;
+  bufs[name] = "cargando";
+  fetch(`sonidos/${FILES[name]}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => c.decodeAudioData(b)).then((d) => { bufs[name] = d; })
+    .catch(() => { console.warn(`[sonidos] no se pudo cargar ${FILES[name]}`); delete FILES[name]; delete bufs[name]; });
+}
+function preloadAll() { for (const k in FILES) load(k); }
 function file(name) {
+  if (!FILES[name] && ALIAS[name] && FILES[ALIAS[name]]) name = ALIAS[name];
   if (!FILES[name]) return false;
   const c = ac(); if (!c) return false;
-  if (bufs[name]) { const s = c.createBufferSource(); s.buffer = bufs[name]; s.connect(master); s.start(); return true; }
-  fetch(`sfx/${FILES[name]}`).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)).then((d) => { bufs[name] = d; }).catch(() => { delete FILES[name]; });
+  const b = bufs[name];
+  if (b && b !== "cargando") { const s = c.createBufferSource(), g = c.createGain(); g.gain.value = VOLS[name] ?? 1; s.buffer = b; s.connect(g); g.connect(master); s.start(); return true; }
+  load(name);
   return false;
 }
 // golpes realistas de dado: rebotes que se acortan (física de caída), cuerpo del dado y la mesa, y el rodar final
@@ -108,6 +126,8 @@ export const sfx = {
     noise(0.4, 1.6, { vol: 0.45, freq: 160, q: 0.5, type: "lowpass" });
   },
   emo(e) {
+    const nombre = { "😂": "risa", "🤣": "carcajada", "😡": "enojo", "😱": "sorpresa", "😎": "genial", "🥥": "coco", "🔥": "fuego", "👏": "aplausos", "😭": "llanto", "💩": "popo", "🙏": "gracias", "😴": "dormir" }[e];
+    if (nombre && (file(nombre) || (nombre === "carcajada" && file("risa")))) return;
     switch (e) {
       case "😂": case "🤣": this.voice("risa"); break;
       case "😡": this.voice("molesto"); break;
@@ -226,6 +246,18 @@ export const sfx = {
   fireworks() { if (file("fuegos")) return; for (let k = 0; k < 3; k++) { const t = k * 0.35; tone(900, t, 0.9, { vol: 0.05, slide: 2.4, attack: 0.1 }); noise(t, 0.9, { vol: 0.06, freq: 3000, q: 4, sweep: 1.8 }); noise(t + 0.95, 0.9, { vol: 0.45, freq: 900, q: 0.5, type: "lowpass", sweep: 0.2 }); tone(70, t + 0.95, 0.5, { vol: 0.25, slide: 0.5 }); for (let i = 0; i < 10; i++) noise(t + 1.1 + Math.random() * 0.8, 0.03, { vol: 0.12, freq: 4000 + Math.random() * 4000, q: 4 }); } },
   cocoRain() { if (file("cocos")) return; for (let i = 0; i < 6; i++) { const t = 0.35 + i * 0.17 + Math.random() * 0.08; tone(170 + Math.random() * 50, t, 0.12, { vol: 0.25, slide: 0.55 }); noise(t, 0.07, { vol: 0.25, freq: 800, q: 1.2 }); tone(700 + i * 50, t + 0.02, 0.18, { type: "sine", vol: 0.05, slide: 1.6 }); } this.voice("sorpresa"); },
 };
+
+// nombre en español de cada efecto (el que se usa en sonidos.json)
+const ES = { coin: "moneda", win: "victoria", lose: "perder", ladder: "escalera", tunnel: "tunel", whirl: "remolino", card: "tarjeta", question: "pregunta", correct: "correcto", wrong: "incorrecto",
+  step: "paso", turn: "turno", join: "entra-jugador", click: "click", pop: "pop", select: "seleccionar", buy: "comprar", shop: "tienda", points: "puntos", thunder: "trueno", boom: "explosion",
+  rain: "lluvia", wind: "viento", throwCoco: "lanzar-coco", splat: "golpe", kill: "eliminar", whistle: "pito", tick: "reloj", clock: "reloj", reward: "premio", land: "ficha-cae", hop: "ficha-salta",
+  diceLand: "dado-cae", diceStop: "dado-cae", mystery: "misterio", zap: "rayo", slip: "resbalon", star: "estrella", shield: "escudo", mushroom: "hongo", banana: "cambur", swap: "cambio",
+  fuse: "mecha", bag: "bolsa", roll: "rodar", fireworks: "fuegos", cocoRain: "cocos" };
+for (const m of Object.keys(sfx)) {
+  if (m === "emo" || m === "voice" || m === "booster" || m === "diceSkin" || m === "dice") continue;
+  const orig = sfx[m], n = ES[m] || m;
+  sfx[m] = function (...a) { if (FILES[n] && file(n)) return; return orig.apply(this, a); };
+}
 
 export function vibrate(ms) {
   if (settings.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch {}

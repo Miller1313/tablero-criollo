@@ -68,6 +68,8 @@ export function fotoBase(k, o) {
     });
     k.anim((tt) => { for (const [t, s] of maps) t.offset.y = tt * s; for (const [f, i] of foams) { const s = 1 + Math.sin(tt * 4 + i) * 0.12; f.scale.set(s, 1, 0.6 * s); f.material.opacity = 0.35 + Math.sin(tt * 3 + i * 2) * 0.12; } });
   }
+  // ---------------- botes sobre el agua (ranura "bote" de tu carpeta de modelos; si no hay modelo, no se pone nada)
+  if (o.boats && o.boats.length) slot(KC, "bote", o.boats.filter(([x, z]) => k.distPath(x, z) > 0.8).map(([x, z, ry]) => ({ x, y: -0.03, z, w: 0.75, h: 0.3, ry })), () => [], { fit: "w" });
   for (const v of o.veg || []) veg(v.slot, v.pts, v.slot === "palmera" ? 2.4 : 1.0, v.n);
 
   const look = { rail: "#9a6a3e", rungs: ["#c89a62", "#b08452"], tileRough: 0.85, faceRough: 0.8, tileDark: 0.42, glint: 0.1,
