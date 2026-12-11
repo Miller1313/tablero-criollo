@@ -16,13 +16,15 @@ const own = (k, name, list, fallback) => { if (fallback) fallback(); };
 export default function caracas(k) {
   const { THREE, hash, fbm, C } = k;
   const HI = k.Q.terrain >= 150;                                     // calidad media/alta: más detalle
-  k.lights({ sky: "#d4e2f4", ground: "#1c2a3a", hemi: 0.58, sun: "#fff1dc", sunI: 2.1, dir: [-11, 20, 12] });   // luz con tono azulado que armoniza con el piso
-  k.fog("#3a4c62", 60, 135);
+  k.lights({ sky: "#d4e2f4", ground: "#3a4250", hemi: 0.6, sun: "#fff1dc", sunI: 2.1, dir: [-11, 20, 12] });   // luz con tono azulado que armoniza con el piso
+  k.fog("#4a5666", 60, 135);
   const X0 = -12.6, X1 = 12.6, Z0 = -9.8, Z1 = 9.8, ZB = -17;
   const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   // materiales PBR compartidos
   const MC = new Map();
-  const S = (color, o = {}) => { const key = color + JSON.stringify(o); if (!MC.has(key)) MC.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o })); return MC.get(key); };
+  // Materiales Lambert (iluminación sencilla, mucho más rápida en el teléfono). Solo lo muy pulido
+  // (agua) sigue con material PBR. Las opciones de PBR se ignoran en Lambert.
+  const S = (color, o = {}) => { const key = color + JSON.stringify(o); if (!MC.has(key)) { const { roughness = 0.85, metalness = 0, envMapIntensity, ...rest } = o; MC.set(key, roughness < 0.12 ? new THREE.MeshStandardMaterial({ color, roughness, metalness, ...rest }) : new THREE.MeshLambertMaterial({ color, ...rest })); } return MC.get(key); };
   const ridge = (x, z) => { const n = 1 - Math.abs(fbm(x * 0.09, z * 0.11) * 2 - 1); return n * n; };
   // ---------------- el Ávila
   const avila = (x, z) => { const t = Math.max(0, Math.min(1, (Z0 - z) / (Z0 - ZB))); const rise = sm(0, 0.55, t); return Math.max(0, (3.6 + ridge(x + 7, z) * 3.2 + fbm(x * 0.35, z * 0.35) * 0.7 - Math.pow(x / 15, 2) * 2.0) * rise * (1 - 0.15 * sm(0.78, 1, t))); };
@@ -55,7 +57,7 @@ export default function caracas(k) {
 
   // ---------------- reflejo del cielo para los materiales (no en calidad baja)
   let env = null;
-  if (HI) {
+  if (k.Q.fx >= 1) {                                                  // solo en calidad alta (en media/baja cuesta mucho)
     env = new THREE.Scene();
     const sg = new THREE.SphereGeometry(50, 32, 16), cols = [], c = new THREE.Color(), p = sg.attributes.position;
     for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; if (y > 0) c.set("#8ab8e8").lerp(new THREE.Color("#f2f6fa"), Math.pow(1 - y, 3)); else c.set("#8a8a7a").lerp(new THREE.Color("#c9c4b4"), Math.pow(1 + y, 4)); cols.push(c.r, c.g, c.b); }
@@ -69,27 +71,27 @@ export default function caracas(k) {
   const px = (x) => ((x - X0) / (X1 - X0)) * TW, pz = (z) => ((z - Z0) / (Z1 - Z0)) * TH, pw = (w) => (w / (X1 - X0)) * TW;
   const speck = (g, x, y, w, h, n, cols, a = 0.25) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = a * Math.random(); g.fillRect(x + Math.random() * w, y + Math.random() * h, 1 + Math.random() * 2 * K, 1 + Math.random() * 2 * K); } g.globalAlpha = 1; };
   const groundTex = k.tex(TW, TH, (g, w, h) => {
-    // PISO: azul marino / pizarra azulada profunda, con manzanas y zonas verdes oscurecidas (no compiten con las casillas)
-    g.fillStyle = "#22334a"; g.fillRect(0, 0, w, h);
+    // PISO: gris pizarra (un poco azulado), con manzanas y zonas verdes oscurecidas (no compiten con las casillas)
+    g.fillStyle = "#3f4753"; g.fillRect(0, 0, w, h);
     const B = 46 * K;
     for (let gx = 0; gx < w; gx += B) for (let gz = 0; gz < h; gz += B) {
       const r = hash(gx, gz), x = gx + 4 * K, z = gz + 4 * K, s = B - 8 * K;
-      if (r > 0.64) { g.fillStyle = r > 0.82 ? "#2e4f3c" : "#264234"; g.fillRect(x, z, s, s); speck(g, x, z, s, s, 50 * K, ["#1f3a2c", "#355a44"], 0.5); }
-      else { g.fillStyle = r > 0.32 ? "#1c2a3a" : "#27394d"; g.fillRect(x, z, s, s); g.fillStyle = "rgba(0,0,0,.14)"; g.fillRect(x + s * 0.15, z + s * 0.15, s * 0.3, s * 0.25); }
+      if (r > 0.64) { g.fillStyle = r > 0.82 ? "#37594a" : "#2f4d3c"; g.fillRect(x, z, s, s); speck(g, x, z, s, s, 50 * K, ["#1f3a2c", "#355a44"], 0.5); }
+      else { g.fillStyle = r > 0.32 ? "#383f4a" : "#46505c"; g.fillRect(x, z, s, s); g.fillStyle = "rgba(0,0,0,.14)"; g.fillRect(x + s * 0.15, z + s * 0.15, s * 0.3, s * 0.25); }
     }
-    speck(g, 0, 0, w, h, 7000 * K, ["#5a6c84", "#0e1520"], 0.16);
+    speck(g, 0, 0, w, h, 7000 * K, ["#77818f", "#22272f"], 0.16);
     const blob = (x, z, rx, rz, c, tex = true) => { g.fillStyle = c; g.beginPath(); g.ellipse(px(x), pz(z), pw(rx), pw(rz), 0, 0, Math.PI * 2); g.fill(); if (tex) speck(g, px(x - rx), pz(z - rz), pw(rx * 2), pw(rz * 2), 400 * K, ["#1f3a2c", "#355a44"], 0.4); };
-    blob(RX, RZ, 2.05, 1.95, "#2e4f3c"); blob(SP.fuente[0], SP.fuente[1], 0.95, 0.88, "#3a4a5e", false);
-    blob(SP.ucv[0], SP.ucv[1], 1.25, 1.05, "#2e4f3c"); blob(SP.parque[0], SP.parque[1], 1.65, 1.6, "#264234");
-    g.fillStyle = "#3d4b5e"; g.fillRect(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05), pw(2.4), pw(2.1));                    // Plaza Bolívar: piso de la plaza
-    g.strokeStyle = "#4c5b70"; g.lineWidth = pw(0.12); g.beginPath(); g.moveTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] + 1.05)); g.moveTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] + 1.05)); g.stroke();
-    for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.fillStyle = "#2e4f3c"; g.fillRect(px(SP.bolivar[0] + qx * 0.62 - 0.38), pz(SP.bolivar[1] + qz * 0.55 - 0.3), pw(0.76), pw(0.6)); }
-    g.fillStyle = "#3a4456"; g.fillRect(px(SP.colonial[0] - 1.1), pz(SP.colonial[1] - 1.05), pw(2.2), pw(2.1));                // complejo colonial
+    blob(RX, RZ, 2.05, 1.95, "#37594a"); blob(SP.fuente[0], SP.fuente[1], 0.95, 0.88, "#555f6d", false);
+    blob(SP.ucv[0], SP.ucv[1], 1.25, 1.05, "#37594a"); blob(SP.parque[0], SP.parque[1], 1.65, 1.6, "#2f4d3c");
+    g.fillStyle = "#59626f"; g.fillRect(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05), pw(2.4), pw(2.1));                    // Plaza Bolívar: piso de la plaza
+    g.strokeStyle = "#6a7380"; g.lineWidth = pw(0.12); g.beginPath(); g.moveTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] + 1.05)); g.moveTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] + 1.05)); g.stroke();
+    for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.fillStyle = "#37594a"; g.fillRect(px(SP.bolivar[0] + qx * 0.62 - 0.38), pz(SP.bolivar[1] + qz * 0.55 - 0.3), pw(0.76), pw(0.6)); }
+    g.fillStyle = "#525a66"; g.fillRect(px(SP.colonial[0] - 1.1), pz(SP.colonial[1] - 1.05), pw(2.2), pw(2.1));                // complejo colonial
     const path = (r) => { g.beginPath(); r.pts.forEach(([x, z], i) => (i ? g.lineTo(px(x), pz(z)) : g.moveTo(px(x), pz(z)))); if (r.loop) g.closePath(); };
     g.lineCap = "round"; g.lineJoin = "round";
-    for (const r of ROADS) { path(r); g.strokeStyle = "#3a4656"; g.lineWidth = pw(r.w + 0.22); g.stroke(); }     // acera
-    for (const r of ROADS) { path(r); g.strokeStyle = "#2c3644"; g.lineWidth = pw(r.w + 0.06); g.stroke(); }     // bordillo
-    for (const r of ROADS) { path(r); g.strokeStyle = "#232830"; g.lineWidth = pw(r.w); g.stroke(); }            // asfalto gris carbón azulado
+    for (const r of ROADS) { path(r); g.strokeStyle = "#636c78"; g.lineWidth = pw(r.w + 0.22); g.stroke(); }     // acera
+    for (const r of ROADS) { path(r); g.strokeStyle = "#4a525e"; g.lineWidth = pw(r.w + 0.06); g.stroke(); }     // bordillo
+    for (const r of ROADS) { path(r); g.strokeStyle = "#2b3039"; g.lineWidth = pw(r.w); g.stroke(); }            // asfalto gris carbón
     g.save(); for (const r of ROADS) { path(r); g.lineWidth = pw(r.w); g.strokeStyle = "rgba(255,255,255,.04)"; g.setLineDash([2 * K, 3 * K]); g.stroke(); } g.restore(); g.setLineDash([]);
     for (const r of ROADS) {
       path(r); g.setLineDash([pw(0.2), pw(0.16)]); g.strokeStyle = "rgba(240,240,236,.9)"; g.lineWidth = Math.max(1.5, pw(0.03)); g.stroke(); g.setLineDash([]);
@@ -104,11 +106,11 @@ export default function caracas(k) {
       for (let i = 0; i < w; i++) {
         const x = X0 + ((i + 0.5) / w) * (X1 - X0), d = k.distPath(x, z), o = (j * w + i) * 4;
         let r = D[o], gg = D[o + 1], b = D[o + 2];
-        if (d < 0.07) { r = 12; gg = 16; b = 22; }                                    // sombra/contorno de la casilla
+        if (d < 0.07) { r = 16; gg = 19; b = 24; }                                    // sombra/contorno de la casilla
         else if (d < 0.27) {                                                            // asfalto #232830
-          const n = (hash(i * 0.7, j * 0.7) - 0.5) * 8; r = 35 + n; gg = 40 + n; b = 48 + n;
+          const n = (hash(i * 0.7, j * 0.7) - 0.5) * 8; r = 43 + n; gg = 48 + n; b = 57 + n;
           if (Math.abs(d - 0.17) < 0.011 && ((x * 3.2 + z * 3.2) % 1 + 1) % 1 < 0.55) { r = 226; gg = 222; b = 205; }   // raya
-        } else if (d < 0.31) { r = 74; gg = 88; b = 106; }                             // bordillo/acera
+        } else if (d < 0.31) { r = 99; gg = 108; b = 120; }                             // bordillo/acera
         D[o] = r; D[o + 1] = gg; D[o + 2] = b;
       }
     }
@@ -295,6 +297,7 @@ export default function caracas(k) {
     while (s >= 0.3 && onRoad(x, z, s * 0.5)) s -= 0.08;
     if (s < 0.3 || blocked(x, z, s / 2)) { if (d > 0.16 && !onRoad(x, z, 0.12) && !blocked(x, z, 0.15) && hash(x * 7, z * 3) > 0.35) addTree(x, z, Math.min(0.7, 0.35 + d * 0.5)); continue; }
     const edgeBack = z < -8.5, edgeSide = Math.abs(x) > 11.0, front = z > 8.5;
+    if (!edgeBack && !edgeSide && !front && hash(x * 2.7, z * 4.3) < 0.3) { addTree(x, z, Math.min(0.55, 0.3 + d * 0.4)); continue; }   // menos edificios en el centro
     const hlim = edgeBack || (edgeSide && z < 4.2 && !colorful(x, z)) ? 9 : clearBack(x, z, s / 2) * HF - 0.08;
     const ry = (hash(x, z) > 0.5 ? 0 : Math.PI / 2) + (hash(z, x) - 0.5) * 0.08;
     const r = hash(x * 1.3, z * 2.1);
@@ -329,7 +332,7 @@ export default function caracas(k) {
     for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + 0.2; const x = RX + Math.cos(a) * 1.85, z = RZ + Math.sin(a) * 1.75; if (k.distPath(x, z) > 0.2 && !onRoad(x, z, 0.1)) addTree(x, z, 0.5); }
     // palmeras solo donde hay espacio libre detrás (son más altas que los árboles)
     const isPalm = (t, i) => i % 5 === 4 && t[3] / 2.6 >= 0.26;
-    const trees = TREES.filter((t, i) => !isPalm(t, i)).slice(0, HI ? 220 : 120), palms = TREES.filter(isPalm).map(([x, y, z, sc]) => [x, y, z, sc / 2.6]).slice(0, 30);
+    const trees = TREES.filter((t, i) => !isPalm(t, i)).slice(0, k.Q.fx >= 1 ? 90 : HI ? 60 : 36), palms = TREES.filter(isPalm).map(([x, y, z, sc]) => [x, y, z, sc / 2.6]).slice(0, HI ? 12 : 6);
     const [lx, lz] = SP.parque; for (let i = 0; i < 6; i++) { const a = 0.2 * Math.PI + (i / 5) * 0.6 * Math.PI; palms.push([lx + Math.cos(a) * 1.42, -0.02, lz + Math.sin(a) * 1.3, 0.42]); }   // solo del lado de adelante (no tapan casillas)
     slot(k, "arbol", trees.map(([x, y, z, s]) => ({ x, y, z, h: 1.0 * s, ry: hash(x, z) * 6 })), () => {
       const parts = []; for (let i = 0; i < 4; i++) { const g = new THREE.IcosahedronGeometry(0.26, 1); g.translate(Math.cos(i * 2.1) * 0.14 * (i ? 1 : 0), 0.72 + (i ? 0 : 0.12) + hash(i, 1) * 0.06, Math.sin(i * 2.1) * 0.14 * (i ? 1 : 0)); parts.push(g); }
@@ -373,7 +376,7 @@ export default function caracas(k) {
     for (const [x, z] of k.freeSpots(0.27, [X0 + 0.3, X1 - 0.3, Z0 + 0.3, Z1 - 0.3], 0.45, 0.4)) cand.push([x, z]);       // en la acera de las avenidas
     ROADS.forEach((r) => { const c = new THREE.CatmullRomCurve3(r.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), !!r.loop), L = c.getLength(), n = Math.floor(L / 1.3);
       for (let i = 0; i <= n; i++) { const u = i / Math.max(1, n), p = c.getPointAt(u), t = c.getTangentAt(u), sd = i % 2 ? 1 : -1; cand.push([p.x - t.z * sd * (r.w / 2 + 0.13), p.z + t.x * sd * (r.w / 2 + 0.13)]); } });
-    const LP = [], MAXL = HI ? 56 : 32, H0 = 0.46;
+    const LP = [], MAXL = k.Q.fx >= 1 ? 26 : HI ? 16 : 0, H0 = 0.46;          // en calidad baja no hay postes
     for (const [x, z] of cand) {
       if (LP.length >= MAXL) break;
       if (!inBoard(x, z) || k.distPath(x, z) < 0.24 || kept(x, z, 0.1) || !k.notReserved2([x, z]) || blocked(x, z, 0.12) || onRoad(x, z, 0.02)) continue;
@@ -392,13 +395,6 @@ export default function caracas(k) {
     const halo = k.inst(new THREE.PlaneGeometry(0.22, 0.22), add({ opacity: 0.85 }), LP, (o, [x, z, r]) => { const [bx, bz] = tip(x, z, r); o.position.set(bx, H0 - 0.04, bz); o.rotation.x = -TILT; }, { shadow: false, dens: false });
     const pool = k.inst(new THREE.PlaneGeometry(0.75, 0.75).rotateX(-Math.PI / 2), add({ opacity: 0.55 }), LP, (o, [x, z, r]) => { const [bx, bz] = tip(x, z, r); o.position.set(bx, 0.004, bz); }, { shadow: false, dens: false });
     halo.renderOrder = 3; pool.renderOrder = 2;
-    k.anim((t) => { halo.material.opacity = 0.78 + Math.sin(t * 2.1) * 0.05; });                                   // titileo muy suave
-    // luz real (pocas, porque cada luz cuesta en el teléfono): media 2, alta 5
-    const nReal = k.Q.fx >= 1 ? 5 : k.Q.fx >= 0.7 ? 2 : 0;
-    for (let i = 0; i < nReal && i < LP.length; i++) {
-      const [x, z, r] = LP[Math.floor((i + 0.5) * LP.length / nReal)], [bx, bz] = tip(x, z, r);
-      const pl = new THREE.PointLight("#ffcf8a", 0.9, 2.4, 2); pl.position.set(bx, H0 - 0.08, bz); k.add(pl);
-    }
   }
 
   // ---------------- Esfera de Soto (varillas metálicas) en su redoma
@@ -492,18 +488,22 @@ export default function caracas(k) {
   // ---------------- carros en las calles
   {
     const curves = ROADS.map((r) => new THREE.CatmullRomCurve3(r.pts.map(([x, z]) => new THREE.Vector3(x, 0.01, z)), !!r.loop, "catmullrom", 0.2));
-    const lanes = [];
-    curves.forEach((c, ci) => { const L = c.getLength(), n = Math.max(3, Math.round(L / 1.1)); for (let i = 0; i < n; i++) lanes.push({ c, ci, lo: ROADS[ci].w >= 0.8 && i % 4 > 1 ? 0.3 : 0.12, off: i / n + hash(ci, i) * 0.1, dir: i % 2 ? 1 : -1, L, sp: 0.6 + hash(i, ci) * 0.35 }); });
+    // cada recorrido se calcula UNA vez (puntos y ángulos); en cada cuadro solo se lee la tabla
+    const NS = 256, TAB = curves.map((c) => { const pts = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { const u = i / (NS - 1), p = c.getPointAt(u), t = c.getTangentAt(u); pts[i * 3] = p.x; pts[i * 3 + 1] = p.z; pts[i * 3 + 2] = Math.atan2(t.x, t.z); } return pts; });
+    const every = k.Q.fx >= 1 ? 2.4 : HI ? 3.2 : 4.5, lanes = [];
+    curves.forEach((c, ci) => { const L = c.getLength(), n = Math.max(2, Math.round(L / every)); for (let i = 0; i < n; i++) lanes.push({ ci, lo: ROADS[ci].w >= 0.8 && i % 4 > 1 ? 0.3 : 0.12, off: i / n + hash(ci, i) * 0.1, dir: i % 2 ? 1 : -1, L, sp: 0.6 + hash(i, ci) * 0.35 }); });
     const carGeo = k.merge([new THREE.BoxGeometry(0.16, 0.08, 0.3).translate(0, 0.07, 0), new THREE.BoxGeometry(0.13, 0.06, 0.15).translate(0, 0.14, -0.02)]);
-    const cars = k.inst(carGeo, S("#ffffff", { roughness: 0.25, metalness: 0.4 }), lanes, (o, l, i) => { o.position.set(0, -5, 0); return ["#c8302f", "#2a6cd4", "#ddb220", "#ece8e0", "#299e4e", "#22242a"][i % 6]; }, { dens: false });
-    const o = new THREE.Object3D(), P = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3();
+    const cars = k.inst(carGeo, S("#ffffff"), lanes, (o, l, i) => { o.position.set(0, -5, 0); return ["#c8302f", "#2a6cd4", "#ddb220", "#ece8e0", "#299e4e", "#22242a"][i % 6]; }, { dens: false, shadow: false });
+    const o = new THREE.Object3D();
     k.anim((t) => {
-      lanes.forEach((l, i) => {
+      for (let i = 0; i < lanes.length; i++) {
+        const l = lanes[i], T = TAB[l.ci];
         let u = ((t * l.sp) / l.L + l.off) % 1; if (l.dir < 0) u = 1 - u;
-        l.c.getPointAt(u, P); l.c.getTangentAt(u, T); if (l.dir < 0) T.negate();
-        N.set(-T.z, 0, T.x).multiplyScalar(l.lo * (l.dir > 0 ? 1 : -1));
-        o.position.set(P.x + N.x, 0.0, P.z + N.z); o.rotation.set(0, Math.atan2(T.x, T.z), 0); o.updateMatrix(); cars.setMatrixAt(i, o.matrix);
-      });
+        const f = u * (NS - 1), a = Math.floor(f), b = Math.min(NS - 1, a + 1), w = f - a;
+        const x = T[a * 3] + (T[b * 3] - T[a * 3]) * w, z = T[a * 3 + 1] + (T[b * 3 + 1] - T[a * 3 + 1]) * w;
+        const ang = T[a * 3 + 2] + (l.dir < 0 ? Math.PI : 0), side = l.lo * (l.dir > 0 ? 1 : -1), tx = Math.sin(T[a * 3 + 2]), tz = Math.cos(T[a * 3 + 2]);
+        o.position.set(x - tz * side, 0.0, z + tx * side); o.rotation.set(0, ang, 0); o.updateMatrix(); cars.setMatrixAt(i, o.matrix);
+      }
       cars.instanceMatrix.needsUpdate = true;
     });
   }
