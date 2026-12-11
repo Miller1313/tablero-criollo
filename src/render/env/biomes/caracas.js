@@ -94,6 +94,25 @@ export default function caracas(k) {
       path(r); g.setLineDash([pw(0.2), pw(0.16)]); g.strokeStyle = "rgba(240,240,236,.9)"; g.lineWidth = Math.max(1.5, pw(0.03)); g.stroke(); g.setLineDash([]);
       if (r.hw && !r.loop) { for (const off of [-1, 1]) { g.save(); g.translate(off * pw(r.w * 0.42), 0); path(r); g.strokeStyle = "rgba(240,240,236,.85)"; g.lineWidth = Math.max(1, pw(0.018)); g.stroke(); g.restore(); } }
     }
+    // AVENIDAS ENTRE LAS CASILLAS y fondo más oscuro: alrededor de todo el recorrido corre una avenida de asfalto
+    // con raya discontinua, bordillo claro y una sombra oscura pegada a cada casilla, para que las casillas resalten.
+    // El resto del suelo se oscurece un poco.
+    const img = g.getImageData(0, 0, w, h), D = img.data;
+    for (let j = 0; j < h; j++) {
+      const z = Z0 + ((j + 0.5) / h) * (Z1 - Z0);
+      for (let i = 0; i < w; i++) {
+        const x = X0 + ((i + 0.5) / w) * (X1 - X0), d = k.distPath(x, z), o = (j * w + i) * 4;
+        let r = D[o], gg = D[o + 1], b = D[o + 2];
+        if (d < 0.07) { r = 30; gg = 31; b = 34; }                                    // sombra/contorno de la casilla
+        else if (d < 0.27) {                                                            // asfalto
+          const n = (hash(i * 0.7, j * 0.7) - 0.5) * 10; r = 56 + n; gg = 58 + n; b = 63 + n;
+          if (Math.abs(d - 0.17) < 0.011 && ((x * 3.2 + z * 3.2) % 1 + 1) % 1 < 0.55) { r = 226; gg = 222; b = 205; }   // raya
+        } else if (d < 0.31) { r = 176; gg = 172; b = 162; }                           // bordillo/acera
+        else { r *= 0.8; gg *= 0.8; b *= 0.8; }                                         // resto del suelo, más oscuro
+        D[o] = r; D[o + 1] = gg; D[o + 2] = b;
+      }
+    }
+    g.putImageData(img, 0, 0);
   }, false);
   groundTex.anisotropy = 4;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-Math.PI / 2), S("#ffffff", { map: groundTex, roughness: 0.92 }));
@@ -474,5 +493,5 @@ export default function caracas(k) {
     label("Universidad Central de Venezuela (UCV)", SP.ucv[0], SP.ucv[1] + 0.85, 0.16);
   }
 
-  return { sky: "linear-gradient(#78aee0, #c9e2f2 58%, #eef2f0)", hfn, env, fitPts, look: { rail: "#9a6a3e", rungs: ["#c89a62", "#b08452"] } };
+  return { sky: "linear-gradient(#78aee0, #c9e2f2 58%, #eef2f0)", hfn, env, fitPts, look: { rail: "#9a6a3e", rungs: ["#c89a62", "#b08452"], sat: 1.3, lift: 1.06, tileDark: 0.5 } };   // casillas más vivas y con borde más marcado
 }
