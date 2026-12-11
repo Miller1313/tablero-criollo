@@ -11,17 +11,24 @@ export const BIOMES = {
   caracas: () => import("./caracas.js"),
   caracasfoto: () => import("./caracasfoto.js"),
   choroni: () => import("./choroni.js"),
+  medanosfoto: () => import("./medanosfoto.js"),
+  paramo: () => import("./paramo.js"),
+  tovarfoto: () => import("./tovarfoto.js"),
+  canaimafoto: () => import("./canaimafoto.js"),
+  avilafoto: () => import("./avilafoto.js"),
+  roraimafoto: () => import("./roraimafoto.js"),
+  llanosfoto: () => import("./llanosfoto.js"),
   coro: () => import("./coro.js"),
   costa: () => import("./costa.js"),
 };
 // tema del juego -> escenario 3D
 export const BIOME_OF = {
-  canaima: "canaima", roques: "roques", medanos: "medanos",
-  andes: "andes", pico: "andes", tovar: "andes",
-  roraima: "gransabana", llanos: "gransabana",
+  canaima: "canaimafoto", roques: "roques", medanos: "medanosfoto",
+  andes: "paramo", pico: "andes", tovar: "tovarfoto",
+  roraima: "roraimafoto", llanos: "llanosfoto",
   morrocoy: "morrocoy",
   selva: "amazonas", delta: "amazonas",
-  caracas: "caracasfoto", avila: "caracas", teleferico: "caracas",
+  caracas: "caracasfoto", avila: "caracas", teleferico: "avilafoto",
   coro: "coro",
   playa: "choroni", maracaibo: "costa",
 };
