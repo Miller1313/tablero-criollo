@@ -10,6 +10,7 @@ export const BIOMES = {
   amazonas: () => import("./amazonas.js"),
   caracas: () => import("./caracas.js"),
   caracasfoto: () => import("./caracasfoto.js"),
+  choroni: () => import("./choroni.js"),
   coro: () => import("./coro.js"),
   costa: () => import("./costa.js"),
 };
@@ -22,6 +23,6 @@ export const BIOME_OF = {
   selva: "amazonas", delta: "amazonas",
   caracas: "caracasfoto", avila: "caracas", teleferico: "caracas",
   coro: "coro",
-  playa: "costa", maracaibo: "costa",
+  playa: "choroni", maracaibo: "costa",
 };
 export const biomeOf = (theme) => BIOME_OF[theme] || "canaima";

@@ -36,5 +36,6 @@
   "palmera": [
     "palma.glb",
     "palma2.glb"
-  ]
+  ],
+  "barco": "barco.glb"
 }
