@@ -20,28 +20,44 @@ export default function roques(k) {
   const SCN = k.add(new THREE.Group()).parent, track = (fn) => { const n = SCN.children.length; fn(); return SCN.children.slice(n); };
 
   // ---------------- islas: arena bajo las casillas (con canales de agua entre algunas) + islotes decorados
-  const ISLES = [                                                       // islotes [x, z, radio x, radio z]
-    [-10.2, -6.6, 2.0, 2.2], [-6.5, -0.6, 1.4, 1.9], [-0.6, -1.0, 2.9, 1.9], [7.4, -6.4, 1.4, 0.9], [7.4, 5.3, 2.2, 1.7],
-    [-7.6, 4.5, 2.1, 1.5], [-1.4, 6.3, 1.0, 0.9], [11.9, -8.8, 1.0, 1.1], [-11.7, 8.8, 1.2, 0.9], [11.8, 8.9, 0.9, 0.8],
+  // islotes SOLO en ciertos puntos (como en la referencia): formas irregulares deformadas con ruido;
+  // el resto de las casillas queda sobre el agua cristalina.
+  const ISLES = [                                                       // [x, z, radio x, radio z]
+    [-4.6, -6.1, 3.3, 2.5], [6.6, -6.4, 3.1, 2.0], [-10.6, -0.6, 1.5, 3.6], [-0.4, -1.1, 2.6, 1.9], [8.6, 1.6, 2.5, 1.7],
+    [-7.4, 5.6, 3.0, 2.1], [1.6, 6.0, 2.0, 1.8], [8.4, 7.3, 2.9, 1.5], [11.9, -8.8, 0.9, 1.0], [-11.7, 8.9, 1.2, 0.8],
   ];
-  const isleV = (x, z) => { let v = -9; for (const [a, b, rx, rz] of ISLES) v = Math.max(v, 1 - Math.hypot((x - a) / rx, (z - b) / rz)); return v; };
-  const pathV = (x, z) => { const r = 0.34 + 0.75 * (fbm(x * 0.21 + 3, z * 0.21) - 0.32); return (r - k.distPath(x, z)) / 0.45; };   // >0: arena
-  const land = (x, z) => Math.max(pathV(x, z), isleV(x, z) * 2.2);
-  const hfn = (x, z) => {
-    const v = land(x, z), floor = -0.72 + fbm(x * 0.35, z * 0.35) * 0.22;
-    const f = sm(-0.35, 0.3, v);
-    return floor + (-0.04 + Math.min(0.06, Math.max(0, v - 0.6) * 0.05) - floor) * f;
+  const isleV = (x, z) => {
+    let v = -9;
+    for (const [a, b, rx, rz] of ISLES) {
+      const dx = (x - a) / rx, dz = (z - b) / rz, ang = Math.atan2(dz, dx);
+      const wob = 0.28 * Math.sin(ang * 3 + a) + 0.16 * Math.sin(ang * 5 + b * 2) + (fbm(x * 0.55 + a, z * 0.55 + b) - 0.5) * 0.9;   // bordes irregulares, con bahías y puntas
+      v = Math.max(v, 1 + wob * 0.55 - Math.hypot(dx, dz));
+    }
+    return v;
   };
-  const dry = C("#f6ead0"), wetS = C("#e6d2a6"), foam = C("#ffffff"), shallow = C("#dff1e6"), deep = C("#3fb2c4"), grass = C("#9ccc6a");
+  // la arena del islote "abraza" las casillas que están sobre él (un poco más ancha alrededor del recorrido)
+  const land = (x, z) => { const iv = isleV(x, z); return iv > -0.35 ? Math.max(iv * 2.2, iv * 2.2 + (0.35 - k.distPath(x, z)) * 1.2) : iv * 2.2; };
+  const hfn = (x, z) => {
+    const v = land(x, z), floor = -0.78 + fbm(x * 0.35, z * 0.35) * 0.26;
+    const f = sm(-0.35, 0.3, v);
+    return floor + (-0.04 + Math.min(0.05, Math.max(0, v - 0.6) * 0.05) - floor) * f;
+  };
+  // colores de la referencia: arena dorada clara, orilla húmeda, agua turquesa cristalina sobre arena, azul más hondo
+  const dry = C("#ead4a2"), dry2 = C("#e2c48c"), wetS = C("#d4b47c"), foam = C("#f4f1e4"), shallow = C("#8fe6d6"), mid = C("#2fc0c8"), deep = C("#0d78a6"), grass = C("#6fa53e");
   k.terrain(hfn, (c, x, y, z) => {
-    if (y > WATER_Y + 0.04) { c.copy(dry); const g = isleV(x, z); if (g > 0.35 && k.distPath(x, z) > 0.5) c.lerp(grass, Math.min(0.55, (g - 0.35) * 1.4) * fbm(x * 0.9, z * 0.9)); }
-    else if (y > WATER_Y - 0.03) c.copy(foam);                          // espuma en la orilla
-    else if (y > WATER_Y - 0.12) c.copy(wetS);
-    else c.copy(shallow).lerp(deep, Math.min(1, (WATER_Y - 0.12 - y) / 0.5));
+    if (y > WATER_Y + 0.04) { c.copy(dry).lerp(dry2, fbm(x * 1.3, z * 1.3)); const g = isleV(x, z); if (g > 0.3 && k.distPath(x, z) > 0.45) c.lerp(grass, Math.min(0.85, (g - 0.3) * 2.2) * sm(0.45, 0.7, fbm(x * 0.8 + 9, z * 0.8))); }
+    else if (y > WATER_Y - 0.025) c.copy(foam);                         // espuma en la orilla
+    else if (y > WATER_Y - 0.1) c.copy(wetS);
+    else { const d = WATER_Y - 0.1 - y; c.copy(shallow).lerp(mid, Math.min(1, d / 0.25)); if (d > 0.25) c.lerp(deep, Math.min(1, (d - 0.25) / 0.35)); }
   }, { w: 34, d: 27, gain: 1 });
   // lecho marino lejano (fuera del tablero) y el mar
-  const far = k.mesh(new THREE.PlaneGeometry(170, 170).rotateX(-Math.PI / 2), L("#5cc3cc")); far.position.y = -0.95;
-  k.water({ y: WATER_Y, color: "#1fc6d4", opacity: 0.6, amp: 0.025, shine: 90 });
+  const far = k.mesh(new THREE.PlaneGeometry(170, 170).rotateX(-Math.PI / 2), L("#0f7eaa")); far.position.y = -1.1;
+  const wm = k.water({ y: WATER_Y, color: "#22b4d0", opacity: 0.34, amp: 0.018, shine: 120 });
+  if (wm && wm.material) {                                              // reflejos de luz del fondo (cáusticas) en vez de rayas
+    const caus = k.tex(256, 256, (g, w, h) => { g.fillStyle = "#e9f6f6"; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(255,255,255,${0.25 + hash(i, 7) * 0.35})`; g.lineWidth = 1 + hash(i, 3) * 2.5; g.beginPath(); const x = hash(i, 1) * w, y = hash(i, 2) * h, r = 8 + hash(i, 4) * 22; g.ellipse(x, y, r, r * (0.5 + hash(i, 5) * 0.5), hash(i, 6) * 3, 0, Math.PI * (1 + hash(i, 8))); g.stroke(); } });
+    caus.repeat.set(26, 26); wm.material.map = caus; wm.material.needsUpdate = true;
+    k.anim((t) => { caus.offset.set(t * 0.006, -t * 0.004); });
+  }
 
   // ---------------- utilidades: espacio libre y altura que no tapa casillas
   const clearBack = (x, z, half = 0.15) => { for (let t = 0.05; t <= 4; t += 0.05) { const zz = z - half - t; if (zz < Z0 + 0.05) return 9; if (k.distPath(x, zz) < 0.03 || k.distPath(x - half, zz) < 0.03 || k.distPath(x + half, zz) < 0.03) return t; } return 9; };
@@ -53,22 +69,23 @@ export default function roques(k) {
   // ---------------- palmeras (las de tus modelos de Caracas, ranura "palmera"; si no, de código)
   {
     const P = [];
-    for (const [x, z] of k.freeSpots(0.32, [X0 - 1.5, X1 + 1.5, Z0 - 1, Z1 + 1], 0.62)) {
-      if (!onSand(x, z) || hash(x * 3, z * 5) < 0.45) continue;
+    for (const [x, z] of k.freeSpots(0.3, [X0 - 1.5, X1 + 1.5, Z0 - 1, Z1 + 1], 0.5)) {
+      if (!onSand(x, z) || hash(x * 3, z * 5) < 0.2) continue;
       const s = Math.min(0.5, (clearBack(x, z, 0.15) * HF - 0.05) / 2.4);
       if (s < 0.26 || blocked(x, z, 0.3)) continue;
       P.push([x, hfn(x, z), z, s]); used.push([x, z, 0.3]);
     }
-    const palms = P.slice(0, ALTO ? 60 : HI ? 40 : 22);
+    const palms = P.slice(0, ALTO ? 95 : HI ? 65 : 34);
     slot(k, "palmera", palms.map(([x, y, z, s]) => ({ x, y, z, h: 2.4 * s, ry: hash(z, x) * 6 })), () => track(() => k.palms(palms)));
-    const bush = []; for (const [x, z] of k.freeSpots(0.3, [X0, X1, Z0, Z1], 0.7)) if (onSand(x, z) && isleV(x, z) > 0.2 && !blocked(x, z, 0.2) && clearBack(x, z) * HF > 0.2) bush.push([x, hfn(x, z), z, 0.55]);
-    k.bushes(bush.slice(0, HI ? 40 : 18), ["#4f9e3a", "#6fb648"], 0.22);
+    const bush = []; for (const [x, z] of k.freeSpots(0.3, [X0, X1, Z0, Z1], 0.7)) if (onSand(x, z) && isleV(x, z) > 0.2 && !blocked(x, z, 0.2) && clearBack(x, z) * HF > 0.2) bush.push([x, hfn(x, z), z, 0.5 + hash(x, z) * 0.3]);
+    k.bushes(bush.slice(0, HI ? 60 : 26), ["#4f9e3a", "#6fb648", "#3f8a34"], 0.22);
   }
 
   // ---------------- palafitos y chozas de palma (techo de paja)
   {
     const thatch = L("#c9a25e", { flatShading: true }), wallM = L("#b7834e"), post = L("#6b4a2c");
     const hut = (x, z, s, stilts) => {
+      stilts = stilts || !onSand(x, z);                                  // si cae en el agua, va sobre pilotes (palafito)
       const y = stilts ? WATER_Y + 0.12 : hfn(x, z);
       if (stilts) { for (const [dx, dz] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) { const p = k.mesh(new THREE.CylinderGeometry(0.025 * s, 0.025 * s, 0.5, 5), post); p.position.set(x + dx * s, y - 0.2, z + dz * s); }
         const deck = k.mesh(new THREE.BoxGeometry(0.75 * s, 0.04, 0.75 * s), L("#a8794a"), { shadow: true }); deck.position.set(x, y, z); }
@@ -113,6 +130,16 @@ export default function roques(k) {
     k.rocks(spots.filter((_, i) => i % 7 === 3).slice(0, 30).map(([x, y, z, s]) => [x, y - 0.05, z, s * 0.9]), "#8f8a80", 0.2);
   }
 
+  // ---------------- piedras que salen del agua
+  {
+    const R = [];
+    for (const [x, z] of k.freeSpots(0.7, [X0 - 2, X1 + 2, Z0 - 1.5, Z1 + 1.5], 1.1)) {
+      if (hfn(x, z) > WATER_Y - 0.08 || hash(x * 4.1, z * 2.7) < 0.55) continue;
+      const s = 0.8 + hash(z, x) * 1.0; if (clearBack(x, z, 0.3) * HF < 0.18 * s) continue;
+      R.push([x, WATER_Y - 0.12, z, s]); if (hash(x, z * 3) > 0.5) R.push([x + 0.28, WATER_Y - 0.15, z + 0.12, s * 0.6]);
+    }
+    k.rocks(R.slice(0, HI ? 40 : 20), "#8a8478", 0.26);
+  }
   // ---------------- el faro sobre las rocas (esquina de arriba a la derecha)
   {
     const fx = 11.9, fz = -8.9, fy = hfn(fx, fz);
@@ -212,5 +239,6 @@ export default function roques(k) {
   // ---------------- ambiente
   k.particles({ count: HI ? 140 : 60, box: [-28, 28, -0.1, 0.0, -22, 14], color: "#ffffff", size: 0.12, drift: [0.2, 0, 0], wobble: 0.1, twinkle: 1, opacity: 0.85 });
   k.birds([{ sp: "gaviota", n: 6, c: [2, -3], r: [12, 8], y: 4.2, speed: 0.3, seed: 2 }, { sp: "pelicano", n: 3, c: [-4, 2], r: [13, 8], y: 3.4, speed: 0.16 }]);
-  return { sky: "linear-gradient(#5fc6e6, #9ee3ee 55%, #cdf3f4)", hfn, fitPts, look: { rail: "#9a6a3e", rungs: ["#c89a62", "#b08452"] } };
+  return { sky: "linear-gradient(#5fc6e6, #9ee3ee 55%, #cdf3f4)", hfn, fitPts, look: { rail: "#9a6a3e", rungs: ["#c89a62", "#b08452"], tileRough: 0.55, faceRough: 0.5, tileDark: 0.72, glint: 0.18,
+    cols: { T: "#c9a9f2", P: "#9cc3f2", B: "#f4d77c", R: "#8fdcd6", X: "#f39cc0", plus: "#f7e08c", minus: "#f6ae8c", pt: "#b8e39a", v: "#f6f2e6", start: "#ffffff", finish: "#ffd23d" } } };
 }
