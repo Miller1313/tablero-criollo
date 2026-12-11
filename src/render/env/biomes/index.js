@@ -18,18 +18,21 @@ export const BIOMES = {
   avilafoto: () => import("./avilafoto.js"),
   roraimafoto: () => import("./roraimafoto.js"),
   llanosfoto: () => import("./llanosfoto.js"),
+  deltafoto: () => import("./deltafoto.js"),
+  maracaibofoto: () => import("./maracaibofoto.js"),
+  picofoto: () => import("./picofoto.js"),
   coro: () => import("./coro.js"),
   costa: () => import("./costa.js"),
 };
 // tema del juego -> escenario 3D
 export const BIOME_OF = {
   canaima: "canaimafoto", roques: "roques", medanos: "medanosfoto",
-  andes: "paramo", pico: "andes", tovar: "tovarfoto",
+  andes: "paramo", pico: "picofoto", tovar: "tovarfoto",
   roraima: "roraimafoto", llanos: "llanosfoto",
   morrocoy: "morrocoy",
-  selva: "amazonas", delta: "amazonas",
+  selva: "amazonas", delta: "deltafoto",
   caracas: "caracasfoto", avila: "caracas", teleferico: "avilafoto",
   coro: "coro",
-  playa: "choroni", maracaibo: "costa",
+  playa: "choroni", maracaibo: "maracaibofoto",
 };
 export const biomeOf = (theme) => BIOME_OF[theme] || "canaima";

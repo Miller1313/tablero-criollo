@@ -216,16 +216,36 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
     void cards;
   }
 
-  // ---------------------------------------------------------------- META: coco gigante abierto con bandera
-  if (metaSpot) {
-    const [bx, bz, bd] = metaSpot, coco = new THREE.Group();
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), std("#6b3e1f", { roughness: 0.95, side: THREE.DoubleSide })); shell.rotation.x = Math.PI; coco.add(shell);
-    const meat = new THREE.Mesh(new THREE.CircleGeometry(0.92, 22), std("#fff8ea", { roughness: 0.4 })); meat.rotation.x = -Math.PI / 2; meat.position.y = 0.01; coco.add(meat);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), std("#dddddd")); pole.position.y = 0.8; coco.add(pole);
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45, 6, 1), new THREE.MeshLambertMaterial({ color: "#ffd23d", side: THREE.DoubleSide })); flag.position.set(0.36, 1.35, 0); coco.add(flag);
-    coco.traverse((o) => { if (o.isMesh) o.castShadow = QB.shadows; });
-    coco.position.set(bx, hfn(bx, bz) + 0.75, bz); coco.scale.setScalar(Math.min(0.85, Math.max(0.45, bd * 0.6))); scene.add(coco);
-    anims.push((t) => { flag.rotation.y = Math.sin(t * 2.4) * 0.35; });
+  // ---------------------------------------------------------------- META: copa dorada brillante sobre la casilla final
+  // (oro con reflejo propio para brillar en cualquier escenario, halo que late, destellos alrededor; gira despacio)
+  if (P[FIN]) {
+    const [fx, fz] = cellXZ(FIN), cup = new THREE.Group();
+    const ec = document.createElement("canvas"); ec.width = 128; ec.height = 64; const eg = ec.getContext("2d");
+    const gr = eg.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "#fffdf2"); gr.addColorStop(0.3, "#ffdf70"); gr.addColorStop(0.47, "#fffbe6"); gr.addColorStop(0.56, "#c88a14"); gr.addColorStop(0.8, "#6a4206"); gr.addColorStop(1, "#2a1a02");
+    eg.fillStyle = gr; eg.fillRect(0, 0, 128, 64); eg.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 6; i++) eg.fillRect(i * 22 + 4, 8, 6, 20);
+    const envT = new THREE.CanvasTexture(ec); envT.mapping = THREE.EquirectangularReflectionMapping; envT.colorSpace = THREE.SRGBColorSpace;
+    const gold = new THREE.MeshStandardMaterial({ color: "#ffc82e", metalness: 1, roughness: 0.18, envMap: envT, envMapIntensity: 1.7, emissive: "#7a4c00", emissiveIntensity: 0.45 });
+    const prof = [[0, 0], [0.3, 0], [0.31, 0.04], [0.24, 0.08], [0.2, 0.13], [0.08, 0.17], [0.05, 0.3], [0.08, 0.37], [0.13, 0.42], [0.27, 0.54], [0.34, 0.72], [0.37, 0.9], [0.34, 0.91], [0.31, 0.76], [0.25, 0.6], [0.02, 0.5]].map(([x, y]) => new THREE.Vector2(x, y));
+    cup.add(new THREE.Mesh(new THREE.LatheGeometry(prof, built === 1 ? 20 : 32), gold));
+    for (const sd of [1, -1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.032, 8, 18, Math.PI * 1.15), gold); h.position.set(sd * 0.33, 0.69, 0); h.rotation.z = sd > 0 ? -Math.PI * 0.575 : Math.PI * 0.425; cup.add(h); }
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), new THREE.MeshBasicMaterial({ color: "#fff6c0", toneMapped: false })); star.position.set(0, 0.32, 0.075); star.scale.set(1, 1.3, 0.4); cup.add(star);
+    cup.traverse((o) => { if (o.isMesh) o.castShadow = QB.shadows; });
+    const gc = document.createElement("canvas"); gc.width = gc.height = 64; const gg = gc.getContext("2d"), rg = gg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rg.addColorStop(0, "rgba(255,240,170,.95)"); rg.addColorStop(0.35, "rgba(255,200,60,.45)"); rg.addColorStop(1, "rgba(255,180,0,0)"); gg.fillStyle = rg; gg.fillRect(0, 0, 64, 64);
+    const glowT = new THREE.CanvasTexture(gc); glowT.colorSpace = THREE.SRGBColorSpace;
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.8 }));
+    halo.scale.setScalar(1.7); halo.position.set(fx, FACE + 0.45, fz); halo.renderOrder = 3; scene.add(halo);
+    const SN = 10, sp = new Float32Array(SN * 3), sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+    const sparks = new THREE.Points(sg, new THREE.PointsMaterial({ map: glowT, size: 0.16, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: "#fff4b0" }));
+    sparks.frustumCulled = false; sparks.renderOrder = 4; scene.add(sparks);
+    cup.position.set(fx, FACE + 0.02, fz); cup.scale.setScalar(0.85); scene.add(cup);
+    disposables.push(envT, glowT);
+    anims.push((t) => {
+      cup.rotation.y = t * 0.8; cup.position.y = FACE + 0.02 + Math.sin(t * 2) * 0.03;
+      halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; halo.scale.setScalar(1.55 + Math.sin(t * 3) * 0.18);
+      for (let i = 0; i < SN; i++) { const a = t * 0.9 + (i / SN) * Math.PI * 2, r = 0.42 + Math.sin(t * 2 + i) * 0.06; sp[i * 3] = fx + Math.cos(a) * r; sp[i * 3 + 1] = FACE + 0.3 + ((t * 0.35 + i * 0.37) % 1) * 0.7; sp[i * 3 + 2] = fz + Math.sin(a) * r; }
+      sg.attributes.position.needsUpdate = true;
+    });
   }
 
   // ---------------------------------------------------------------- ALCABALAS: garita + barrera + guardia en cada casilla "pierdes dinero"
