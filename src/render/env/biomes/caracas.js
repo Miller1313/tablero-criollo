@@ -16,8 +16,8 @@ const own = (k, name, list, fallback) => { if (fallback) fallback(); };
 export default function caracas(k) {
   const { THREE, hash, fbm, C } = k;
   const HI = k.Q.terrain >= 150;                                     // calidad media/alta: más detalle
-  k.lights({ sky: "#d4e2f4", ground: "#3a4250", hemi: 0.6, sun: "#fff1dc", sunI: 2.1, dir: [-11, 20, 12] });   // luz con tono azulado que armoniza con el piso
-  k.fog("#4a5666", 60, 135);
+  k.lights({ sky: "#d4e2f4", ground: "#565e6b", hemi: 0.62, sun: "#fff1dc", sunI: 2.1, dir: [-11, 20, 12] });   // luz con tono azulado que armoniza con el piso
+  k.fog("#66717f", 60, 135);
   const X0 = -12.6, X1 = 12.6, Z0 = -9.8, Z1 = 9.8, ZB = -17;
   const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   // materiales PBR compartidos
@@ -72,26 +72,26 @@ export default function caracas(k) {
   const speck = (g, x, y, w, h, n, cols, a = 0.25) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = a * Math.random(); g.fillRect(x + Math.random() * w, y + Math.random() * h, 1 + Math.random() * 2 * K, 1 + Math.random() * 2 * K); } g.globalAlpha = 1; };
   const groundTex = k.tex(TW, TH, (g, w, h) => {
     // PISO: gris pizarra (un poco azulado), con manzanas y zonas verdes oscurecidas (no compiten con las casillas)
-    g.fillStyle = "#3f4753"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#5d6570"; g.fillRect(0, 0, w, h);
     const B = 46 * K;
     for (let gx = 0; gx < w; gx += B) for (let gz = 0; gz < h; gz += B) {
       const r = hash(gx, gz), x = gx + 4 * K, z = gz + 4 * K, s = B - 8 * K;
-      if (r > 0.64) { g.fillStyle = r > 0.82 ? "#37594a" : "#2f4d3c"; g.fillRect(x, z, s, s); speck(g, x, z, s, s, 50 * K, ["#1f3a2c", "#355a44"], 0.5); }
-      else { g.fillStyle = r > 0.32 ? "#383f4a" : "#46505c"; g.fillRect(x, z, s, s); g.fillStyle = "rgba(0,0,0,.14)"; g.fillRect(x + s * 0.15, z + s * 0.15, s * 0.3, s * 0.25); }
+      if (r > 0.64) { g.fillStyle = r > 0.82 ? "#4a7260" : "#41664f"; g.fillRect(x, z, s, s); speck(g, x, z, s, s, 50 * K, ["#1f3a2c", "#355a44"], 0.5); }
+      else { g.fillStyle = r > 0.32 ? "#565e69" : "#66707c"; g.fillRect(x, z, s, s); g.fillStyle = "rgba(0,0,0,.14)"; g.fillRect(x + s * 0.15, z + s * 0.15, s * 0.3, s * 0.25); }
     }
-    speck(g, 0, 0, w, h, 7000 * K, ["#77818f", "#22272f"], 0.16);
+    speck(g, 0, 0, w, h, 7000 * K, ["#949eab", "#3a4049"], 0.16);
     const blob = (x, z, rx, rz, c, tex = true) => { g.fillStyle = c; g.beginPath(); g.ellipse(px(x), pz(z), pw(rx), pw(rz), 0, 0, Math.PI * 2); g.fill(); if (tex) speck(g, px(x - rx), pz(z - rz), pw(rx * 2), pw(rz * 2), 400 * K, ["#1f3a2c", "#355a44"], 0.4); };
-    blob(RX, RZ, 2.05, 1.95, "#37594a"); blob(SP.fuente[0], SP.fuente[1], 0.95, 0.88, "#555f6d", false);
-    blob(SP.ucv[0], SP.ucv[1], 1.25, 1.05, "#37594a"); blob(SP.parque[0], SP.parque[1], 1.65, 1.6, "#2f4d3c");
-    g.fillStyle = "#59626f"; g.fillRect(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05), pw(2.4), pw(2.1));                    // Plaza Bolívar: piso de la plaza
-    g.strokeStyle = "#6a7380"; g.lineWidth = pw(0.12); g.beginPath(); g.moveTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] + 1.05)); g.moveTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] + 1.05)); g.stroke();
-    for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.fillStyle = "#37594a"; g.fillRect(px(SP.bolivar[0] + qx * 0.62 - 0.38), pz(SP.bolivar[1] + qz * 0.55 - 0.3), pw(0.76), pw(0.6)); }
-    g.fillStyle = "#525a66"; g.fillRect(px(SP.colonial[0] - 1.1), pz(SP.colonial[1] - 1.05), pw(2.2), pw(2.1));                // complejo colonial
+    blob(RX, RZ, 2.05, 1.95, "#4a7260"); blob(SP.fuente[0], SP.fuente[1], 0.95, 0.88, "#76808c", false);
+    blob(SP.ucv[0], SP.ucv[1], 1.25, 1.05, "#4a7260"); blob(SP.parque[0], SP.parque[1], 1.65, 1.6, "#41664f");
+    g.fillStyle = "#7a838f"; g.fillRect(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05), pw(2.4), pw(2.1));                    // Plaza Bolívar: piso de la plaza
+    g.strokeStyle = "#8d96a2"; g.lineWidth = pw(0.12); g.beginPath(); g.moveTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] + 1.05)); g.moveTo(px(SP.bolivar[0] + 1.2), pz(SP.bolivar[1] - 1.05)); g.lineTo(px(SP.bolivar[0] - 1.2), pz(SP.bolivar[1] + 1.05)); g.stroke();
+    for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.fillStyle = "#4a7260"; g.fillRect(px(SP.bolivar[0] + qx * 0.62 - 0.38), pz(SP.bolivar[1] + qz * 0.55 - 0.3), pw(0.76), pw(0.6)); }
+    g.fillStyle = "#717884"; g.fillRect(px(SP.colonial[0] - 1.1), pz(SP.colonial[1] - 1.05), pw(2.2), pw(2.1));                // complejo colonial
     const path = (r) => { g.beginPath(); r.pts.forEach(([x, z], i) => (i ? g.lineTo(px(x), pz(z)) : g.moveTo(px(x), pz(z)))); if (r.loop) g.closePath(); };
     g.lineCap = "round"; g.lineJoin = "round";
-    for (const r of ROADS) { path(r); g.strokeStyle = "#636c78"; g.lineWidth = pw(r.w + 0.22); g.stroke(); }     // acera
-    for (const r of ROADS) { path(r); g.strokeStyle = "#4a525e"; g.lineWidth = pw(r.w + 0.06); g.stroke(); }     // bordillo
-    for (const r of ROADS) { path(r); g.strokeStyle = "#2b3039"; g.lineWidth = pw(r.w); g.stroke(); }            // asfalto gris carbón
+    for (const r of ROADS) { path(r); g.strokeStyle = "#848d99"; g.lineWidth = pw(r.w + 0.22); g.stroke(); }     // acera
+    for (const r of ROADS) { path(r); g.strokeStyle = "#69717c"; g.lineWidth = pw(r.w + 0.06); g.stroke(); }     // bordillo
+    for (const r of ROADS) { path(r); g.strokeStyle = "#383d46"; g.lineWidth = pw(r.w); g.stroke(); }            // asfalto gris carbón
     g.save(); for (const r of ROADS) { path(r); g.lineWidth = pw(r.w); g.strokeStyle = "rgba(255,255,255,.04)"; g.setLineDash([2 * K, 3 * K]); g.stroke(); } g.restore(); g.setLineDash([]);
     for (const r of ROADS) {
       path(r); g.setLineDash([pw(0.2), pw(0.16)]); g.strokeStyle = "rgba(240,240,236,.9)"; g.lineWidth = Math.max(1.5, pw(0.03)); g.stroke(); g.setLineDash([]);
@@ -108,9 +108,9 @@ export default function caracas(k) {
         let r = D[o], gg = D[o + 1], b = D[o + 2];
         if (d < 0.07) { r = 16; gg = 19; b = 24; }                                    // sombra/contorno de la casilla
         else if (d < 0.27) {                                                            // asfalto #232830
-          const n = (hash(i * 0.7, j * 0.7) - 0.5) * 8; r = 43 + n; gg = 48 + n; b = 57 + n;
+          const n = (hash(i * 0.7, j * 0.7) - 0.5) * 8; r = 56 + n; gg = 61 + n; b = 70 + n;
           if (Math.abs(d - 0.17) < 0.011 && ((x * 3.2 + z * 3.2) % 1 + 1) % 1 < 0.55) { r = 226; gg = 222; b = 205; }   // raya
-        } else if (d < 0.31) { r = 99; gg = 108; b = 120; }                             // bordillo/acera
+        } else if (d < 0.31) { r = 132; gg = 140; b = 151; }                             // bordillo/acera
         D[o] = r; D[o + 1] = gg; D[o + 2] = b;
       }
     }
@@ -490,7 +490,7 @@ export default function caracas(k) {
     const curves = ROADS.map((r) => new THREE.CatmullRomCurve3(r.pts.map(([x, z]) => new THREE.Vector3(x, 0.01, z)), !!r.loop, "catmullrom", 0.2));
     // cada recorrido se calcula UNA vez (puntos y ángulos); en cada cuadro solo se lee la tabla
     const NS = 256, TAB = curves.map((c) => { const pts = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { const u = i / (NS - 1), p = c.getPointAt(u), t = c.getTangentAt(u); pts[i * 3] = p.x; pts[i * 3 + 1] = p.z; pts[i * 3 + 2] = Math.atan2(t.x, t.z); } return pts; });
-    const every = k.Q.fx >= 1 ? 2.4 : HI ? 3.2 : 4.5, lanes = [];
+    const every = k.Q.fx >= 1 ? 3.4 : HI ? 4.6 : 6, lanes = [];
     curves.forEach((c, ci) => { const L = c.getLength(), n = Math.max(2, Math.round(L / every)); for (let i = 0; i < n; i++) lanes.push({ ci, lo: ROADS[ci].w >= 0.8 && i % 4 > 1 ? 0.3 : 0.12, off: i / n + hash(ci, i) * 0.1, dir: i % 2 ? 1 : -1, L, sp: 0.6 + hash(i, ci) * 0.35 }); });
     const carGeo = k.merge([new THREE.BoxGeometry(0.16, 0.08, 0.3).translate(0, 0.07, 0), new THREE.BoxGeometry(0.13, 0.06, 0.15).translate(0, 0.14, -0.02)]);
     const cars = k.inst(carGeo, S("#ffffff"), lanes, (o, l, i) => { o.position.set(0, -5, 0); return ["#c8302f", "#2a6cd4", "#ddb220", "#ece8e0", "#299e4e", "#22242a"][i % 6]; }, { dens: false, shadow: false });
