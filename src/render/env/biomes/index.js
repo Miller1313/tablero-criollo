@@ -9,6 +9,7 @@ export const BIOMES = {
   morrocoy: () => import("./morrocoy.js"),
   amazonas: () => import("./amazonas.js"),
   caracas: () => import("./caracas.js"),
+  caracasfoto: () => import("./caracasfoto.js"),
   coro: () => import("./coro.js"),
   costa: () => import("./costa.js"),
 };
@@ -19,7 +20,7 @@ export const BIOME_OF = {
   roraima: "gransabana", llanos: "gransabana",
   morrocoy: "morrocoy",
   selva: "amazonas", delta: "amazonas",
-  caracas: "caracas", avila: "caracas", teleferico: "caracas",
+  caracas: "caracasfoto", avila: "caracas", teleferico: "caracas",
   coro: "coro",
   playa: "costa", maracaibo: "costa",
 };
