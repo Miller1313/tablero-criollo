@@ -47,7 +47,8 @@ async function kick() {
   try {
     if (!R) R = await makeRenderer();
     if (!R) { dead = true; running = false; return; }
-    const { makeModel } = await import("./models3d.js");
+    const { makeModel, glbReady } = await import("./models3d.js");
+    await Promise.race([glbReady, new Promise((r) => setTimeout(r, 6000))]);   // esperar las fichas .glb del usuario
     let n = 0;
     while (queue.length) {
       const k = queue.shift();

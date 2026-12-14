@@ -392,10 +392,50 @@ function template(key) {
   return t;
 }
 // copia lista para la escena (comparte geometría y materiales con la plantilla)
+// ---------------------------------------------------------------- fichas con TU modelo .glb
+// public/models/fichas/fichas.json  →  { "o-cohete": "cohete.glb", "rubi": { "archivo": "mi-ficha.glb", "girar": 90, "escala": 1.1 } }
+// El modelo se centra y se ajusta solo al tamaño de una ficha. Si falla o pesa demasiado, queda la ficha original.
+const GLB = new Map();
+let glbV = 0;
+export const glbVersion = () => glbV;
+export const glbReady = (async () => {
+  try {
+    const r = await fetch("models/fichas/fichas.json", { cache: "no-cache" });
+    if (!r.ok) return;
+    const j = await r.json(), ids = Object.keys(j).filter((k) => j[k]);
+    if (!ids.length) return;
+    const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+    const L = new GLTFLoader();
+    await Promise.all(ids.map(async (id) => {
+      const o = typeof j[id] === "string" ? { archivo: j[id] } : j[id];
+      try {
+        const g = await L.loadAsync(`models/fichas/${o.archivo}`), root = g.scene || g.scenes[0];
+        let tris = 0;
+        root.traverse((m) => {
+          if (!m.isMesh) return;
+          const gg = m.geometry; tris += (gg.index ? gg.index.count : gg.attributes.position.count) / 3;
+          m.castShadow = false;
+          for (const mt of [].concat(m.material)) if (mt && mt.metalness != null) { mt.metalness = Math.min(mt.metalness, 0.45); mt.roughness = Math.max(mt.roughness ?? 0.5, 0.3); }
+        });
+        if (tris > 120000) { console.warn(`[fichas] ${o.archivo} tiene ${Math.round(tris)} triángulos (máx. 120.000): se usa la ficha original`); return; }
+        const wrap = new THREE.Group(), inner = new THREE.Group(); inner.add(root); wrap.add(inner);
+        inner.rotation.y = ((+o.girar || 0) * Math.PI) / 180;
+        inner.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(inner), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+        const k = (1.0 / Math.max(sz.y, Math.max(sz.x, sz.z) * 1.2, 1e-6)) * (+o.escala || 1);
+        inner.position.set(-c.x * k, -bb.min.y * k, -c.z * k); inner.scale.setScalar(k);
+        GLB.set(id, wrap);
+      } catch (e) { console.warn(`[fichas] no se pudo cargar ${o.archivo}`, e); }
+    }));
+    if (GLB.size) { glbV++; for (const id of GLB.keys()) TCACHE.delete(id); }
+  } catch {}
+})();
+
 export function makeModel(key) {
   const [base, fin] = key.split("@");                        // "b:iman@oro" → modelo del imán con acabado dorado
   let o;
-  if (base === "b:bachaquero") o = antModel(); else o = template(base).clone();
+  if (GLB.has(base)) o = GLB.get(base).clone();
+  else if (base === "b:bachaquero") o = antModel(); else o = template(base).clone();
   if (fin) applyFinish(o, fin);
   return o;
 }

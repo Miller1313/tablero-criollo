@@ -12,7 +12,7 @@ import { P, U, BW, BH, TUNNEL_SPOTS } from "./board.js";
 import { makeKit, merge, hash } from "./env/kit.js";
 import { addBirds } from "./env/birds.js";
 import { BIOMES, biomeOf } from "./env/biomes/index.js";
-import { Baker, officer, booth, makeModel, customPawn, pawnKey, sharedMats } from "./models3d.js";
+import { Baker, officer, booth, makeModel, customPawn, pawnKey, sharedMats, glbVersion } from "./models3d.js";
 import { createParticles } from "./particles3d.js";
 THREE.ColorManagement.enabled = false; // mismos colores que la vista previa aprobada
 
@@ -350,7 +350,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
     const shadow = new THREE.Mesh(shGeo, shMat);
     scene.add(obj, shadow);
     const [x, z] = toW(it.x, it.y);
-    return { obj, shadow, uid: it.uid, kind: it.kind, h: 0, land: -9, yaw: it.kind === "pawn" ? 0 : 0, px: x, pz: z, react: null, burnt: false };
+    return { gv: glbVersion(), obj, shadow, uid: it.uid, kind: it.kind, h: 0, land: -9, yaw: it.kind === "pawn" ? 0 : 0, px: x, pz: z, react: null, burnt: false };
   }
   function kill(e) { scene.remove(e.obj, e.shadow); if (e.obj.userData.own) e.obj.userData.own.forEach((d) => d.dispose()); }
   function setBurnt(e, on) { e.burnt = on; e.obj.traverse((o) => { if (o.isMesh && o.userData.mat) o.material = on ? M.burnt : M[o.userData.mat]; }); }
@@ -361,7 +361,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
     seen.clear(); activeE = null;
     for (const it of list) {
       let e = live.get(it.key);
-      if (e && e.sig !== it.sig) { kill(e); e = null; }
+      if (e && (e.sig !== it.sig || (e.kind === "pawn" && e.gv !== glbVersion()))) { kill(e); e = null; }   // si llegó un modelo .glb nuevo, la ficha se rehace
       if (!e) { e = spawn(it); e.sig = it.sig; live.set(it.key, e); }
       seen.add(it.key);
       const [wx, wz] = toW(it.x, it.y), h = Math.max(0, it.lift || 0) / U * 0.85, S = it.scale || 0.6;

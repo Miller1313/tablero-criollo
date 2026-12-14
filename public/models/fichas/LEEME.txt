@@ -1,0 +1,80 @@
+TUS PROPIOS MODELOS DE FICHAS - Cocotazo
+========================================
+
+1) Sube tu modelo .glb a esta carpeta: public/models/fichas/
+2) Edita public/models/fichas/fichas.json y pon el código de la ficha que quieres reemplazar
+   y el nombre de tu archivo. Ejemplo (cambiar el Cohete):
+
+   { "o-cohete": "cohete.glb" }
+
+   Varias a la vez:
+   { "o-cohete": "cohete.glb", "f-dragon": "dragon.glb" }
+
+   Opciones (si sale de lado, muy grande o muy pequeña):
+   { "o-cohete": { "archivo": "cohete.glb", "girar": 90, "escala": 1.2 } }
+     - "girar": grados para voltearla (90, 180, 270...) si mira hacia otro lado.
+     - "escala": 1 = tamaño normal de una ficha; 1.2 = 20% más grande; 0.8 = más pequeña.
+
+   El modelo se centra y se ajusta SOLO al tamaño de una ficha, no tienes que medir nada.
+   Si el archivo falla o es muy pesado (más de 120.000 triángulos), el juego usa la ficha original.
+   Recomendado: menos de 30.000 triángulos y menos de 5 MB, para que no se ponga lento.
+   Para quitarlo, borra su línea: vuelve la ficha de siempre.
+
+CÓDIGOS DE LAS FICHAS
+---------------------
+rubi = Rubí
+zafiro = Zafiro
+esmeralda = Esmeralda
+sol = Sol
+mandarina = Mandarina
+uva = Uva
+chicle = Chicle
+turquesa = Turquesa
+carbon = Carbón
+nieve = Nieve
+oro = Oro
+plata = Plata
+tricolor = Tricolor
+galaxia = Galaxia
+arcoiris = Arcoíris
+lava = Lava
+o-carro = Carrito
+o-coco = Coco
+o-dado = Dado
+o-trompo = Trompo
+o-arepa = Arepa
+o-maraca = Maraca
+o-tambor = Tambor
+o-helado = Helado
+o-robot = Robot
+o-cohete = Cohete
+o-castillo = Castillo
+o-corona = Corona
+f-carro = Carro
+f-bus = Autobús
+f-moto = Moto
+f-tractor = Tractor
+f-leon = León
+f-tigre = Tigre
+f-rana = Rana
+f-tortuga = Morrocoy
+f-loro = Guacamaya
+f-mono = Mono
+f-pulpo = Pulpo
+f-pinguino = Pingüino
+f-patrulla = Patrulla
+f-formula = Fórmula 1
+f-caiman = Caimán
+f-perezoso = Perezoso
+f-moai = Moái
+f-avion = Avión
+f-robot = Robot
+f-estadio = Estadio
+f-estatua = Estatua
+f-torre = Torre
+f-cohete = Cohete
+f-alien = Marciano
+f-castillo = Castillo
+f-trex = T-Rex
+f-unicornio = Unicornio
+f-dragon = Dragón
