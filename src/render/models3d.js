@@ -434,7 +434,8 @@ export const glbReady = (async () => {
 export function makeModel(key) {
   const [base, fin] = key.split("@");                        // "b:iman@oro" → modelo del imán con acabado dorado
   let o;
-  if (GLB.has(base)) o = GLB.get(base).clone();
+  const gid = base.startsWith("h:") ? base.split(":")[1] : base;   // el muñequito personalizable: "chico" o "chica"
+  if (GLB.has(gid)) o = GLB.get(gid).clone();
   else if (base === "b:bachaquero") o = antModel(); else o = template(base).clone();
   if (fin) applyFinish(o, fin);
   return o;

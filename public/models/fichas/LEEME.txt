@@ -22,6 +22,10 @@ TUS PROPIOS MODELOS DE FICHAS - Cocotazo
 
 CÓDIGOS DE LAS FICHAS
 ---------------------
+chico = Muñequito personalizable (chico)
+chica = Muñequito personalizable (chica)
+   (ojo: con un modelo .glb propio, la ropa, el pelo y los accesorios que eliges en Personalizar
+    ya no se ven, porque el modelo es tu archivo tal cual)
 rubi = Rubí
 zafiro = Zafiro
 esmeralda = Esmeralda
