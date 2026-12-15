@@ -1,2 +1,4 @@
-{ "o-cohete": "cohete.glb" },
-{ "o-carro": "carro.glb" }
+{ 
+"o-cohete": "cohete.glb",
+"o-carro": "carro.glb"
+}
