@@ -6,5 +6,13 @@
 "o-robot": "robot.glb",
 "o-castillo": "castillo.glb",
 "f-moto": "moto.glb",
-"f-tractor": "tractor.glb"
+"f-tractor": "tractor.glb",
+"f-patrulla": "patrulla.glb",
+"f-avion": "avion.glb",
+"f-estadio": "estadio.glb",
+"f-estatua": "estatua.glb",
+"f-torre": "torre.glb",
+"f-alien": "alien.glb",
+"f-trex": "trex.glb",
+"f-unicornio": "unicornio.glb"
 }
