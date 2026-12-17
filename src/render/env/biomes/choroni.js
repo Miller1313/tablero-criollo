@@ -33,7 +33,7 @@ export default function choroni(k) {
     new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; m.map = t; m.color.set("#ffffff"); m.needsUpdate = true; k.shadowsDirty && k.shadowsDirty(); });
   };
   plane("fondos/choroni-entorno.jpg", -60, 60, -80, 30, -0.05, -9);
-  plane(HI ? "fondos/choroni-piso.jpg" : "fondos/choroni-piso-1k.jpg", -13.5, 13.5, -21, 11, -0.035, -8);
+  plane("fondos/choroni-piso.jpg", -13.5, 13.5, -21, 11, -0.035, -8);
   if (k.Q.shadows) { const sh = k.mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.26 })); sh.position.y = -0.028; sh.receiveShadow = true; }
   const SCN = k.add(new THREE.Group()).parent, track = (fn) => { const n = SCN.children.length; fn(); return SCN.children.slice(n); };
   const clearBack = (x, z, half = 0.15) => { for (let t = 0.05; t <= 4; t += 0.05) { const zz = z - half - t; if (zz < Z0 - 0.5) return 9; if (k.distPath(x, zz) < 0.03 || k.distPath(x - half, zz) < 0.03 || k.distPath(x + half, zz) < 0.03) return t; } return 9; };

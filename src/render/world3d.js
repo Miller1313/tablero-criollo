@@ -29,9 +29,9 @@ const fromW = (wx, wz) => [wx * U + BW / 2, wz * U + BH / 2];
 // ---------------------------------------------------------------- niveles de calidad
 const DPR = () => window.devicePixelRatio || 1;
 export const TIERS = {
-  1: { name: "bajo", pr: () => Math.min(DPR(), 1), shadows: false, shadowSize: 0, density: 0.4, birds: 0.45, fx: 0.35, wind: false, waves: false, waterSegs: 1, terrain: 96, fps: 30 },
-  2: { name: "medio", pr: () => Math.min(DPR(), 1.3), shadows: true, shadowSize: 1024, density: 0.72, birds: 0.75, fx: 0.7, wind: true, waves: true, waterSegs: 40, terrain: 150, fps: 30 },
-  3: { name: "alto", pr: () => Math.min(DPR(), 1.5), shadows: true, shadowSize: 2048, density: 1, birds: 1, fx: 1, wind: true, waves: true, waterSegs: 72, terrain: 170, fps: 60 },
+  1: { name: "bajo", pr: () => Math.min(DPR(), 1.5), shadows: false, shadowSize: 0, density: 0.4, birds: 0.45, fx: 0.35, wind: false, waves: false, waterSegs: 1, terrain: 96, fps: 30 },
+  2: { name: "medio", pr: () => Math.min(DPR(), 1.5), shadows: true, shadowSize: 1024, density: 0.72, birds: 0.75, fx: 0.7, wind: true, waves: true, waterSegs: 40, terrain: 150, fps: 30 },
+  3: { name: "alto", pr: () => Math.min(DPR(), 1.75), shadows: true, shadowSize: 2048, density: 1, birds: 1, fx: 1, wind: true, waves: true, waterSegs: 72, terrain: 170, fps: 60 },
 };
 const LEVEL = { bajo: 1, medio: 2, alto: 3 };
 // punto de partida (luego manda la medición real de FPS)
@@ -59,7 +59,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
 
   const canvas = document.createElement("canvas");
   canvas.className = "w3d";
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: built === 3, alpha: true, powerPreference: built === 3 ? "high-performance" : "low-power", stencil: false });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: built === 3 ? "high-performance" : "low-power", stencil: false });
   renderer.useLegacyLights = true;
   renderer.setPixelRatio(QB.pr());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -132,7 +132,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
   gl.receiveShadow = false;
   // números e íconos (un solo atlas, una sola malla)
   {
-    const C = 16, S = built === 1 ? 96 : 128, rows = Math.ceil((FIN + 1) / C), cv = document.createElement("canvas"); cv.width = C * S; cv.height = rows * S;
+    const C = 16, S = 128, rows = Math.ceil((FIN + 1) / C), cv = document.createElement("canvas"); cv.width = C * S; cv.height = rows * S;
     const g = cv.getContext("2d"); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.scale(S / 128, S / 128);
     for (const n of cells) {
       const cx = (n % C) * 128 + 64, cy = Math.floor(n / C) * 128 + 64, t = typeOf(n);
@@ -146,7 +146,7 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
       if (t === "pt") out("★+" + PUNTOS[n], 44);
       g.font = '24px "Archivo Black",sans-serif'; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.6)"; g.strokeText(n, cx + 40, cy + 44); g.fillStyle = "#fff"; g.fillText(n, cx + 40, cy + 44);
     }
-    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = Math.min(built === 1 ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const pos = [], uv = [], idx = [], hs = 0.8 * 0.44;
     for (const n of cells) {
       const [x, z] = cellXZ(n), y = FACE + 0.046, u0 = (n % C) / C, v0 = 1 - Math.floor(n / C) / rows, du = 1 / C, dv = 1 / rows, b = pos.length / 3;
@@ -593,12 +593,12 @@ export async function createWorld3D(host, { theme = "canaima", quality = "auto",
       if (manual) {
         // calidad elegida a mano: no se quitan efectos, pero si los FPS caen se baja la resolución (y se recupera si sobra)
         const target = TIERS[level].fps, cur = renderer.getPixelRatio();
-        if (measuredFps < target * 0.75 && cur > 0.75) { bad++; if (bad >= 2) { bad = 0; renderer.setPixelRatio(Math.max(0.75, cur - 0.25)); renderer.setSize(W, H, false); dirty = true; } }
+        if (measuredFps < target * 0.75 && cur > 1) { bad++; if (bad >= 2) { bad = 0; renderer.setPixelRatio(Math.max(1, cur - 0.25)); renderer.setSize(W, H, false); dirty = true; } }
         else if (measuredFps >= target * 0.97 && cur < TIERS[level].pr()) { good++; if (good >= 8) { good = 0; renderer.setPixelRatio(Math.min(TIERS[level].pr(), cur + 0.25)); renderer.setSize(W, H, false); dirty = true; } }
         else { bad = 0; good = 0; }
       } else {
         const target = TIERS[level].fps;
-        if (measuredFps < target * 0.78) { bad++; good = 0; if (bad >= 2 && level > 1) { bad = 0; applyLevel(level - 1); } }
+        if (measuredFps < target * 0.78) { bad++; good = 0; if (bad >= 2) { bad = 0; const cur = renderer.getPixelRatio(); if (level > 1) applyLevel(level - 1); else if (cur > 1) { renderer.setPixelRatio(Math.max(1, cur - 0.25)); renderer.setSize(W, H, false); dirty = true; } } }   // ya en bajo: solo baja la resolución, nunca de 1
         else if (measuredFps >= target * 0.95 && level < built) { good++; bad = 0; if (good >= 5) { good = 0; applyLevel(level + 1); } }
         else { bad = 0; good = 0; }
       }

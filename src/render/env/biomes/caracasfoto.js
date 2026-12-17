@@ -29,7 +29,7 @@ export default function caracasfoto(k) {
     new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; m.map = t; m.color.set("#ffffff"); m.needsUpdate = true; k.shadowsDirty && k.shadowsDirty(); });
   };
   plane("fondos/caracas-entorno.jpg", -60, 60, -80, 30, -0.05, -9);
-  plane(HI ? "fondos/caracas-piso.jpg" : "fondos/caracas-piso-1k.jpg", -13.2, 13.2, -20, 11.2, -0.035, -8);
+  plane("fondos/caracas-piso.jpg", -13.2, 13.2, -20, 11.2, -0.035, -8);
   if (k.Q.shadows) { const sh = k.mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.26 })); sh.position.y = -0.028; sh.receiveShadow = true; }
   const SCN = k.add(new THREE.Group()).parent, track = (fn) => { const n = SCN.children.length; fn(); return SCN.children.slice(n); };
 
